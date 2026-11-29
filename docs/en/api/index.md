@@ -32,7 +32,7 @@ The **`croppy-api`** module provides pure **Java 21** domain contracts, immutabl
                                     v
 +-----------------------------------------------------------------------+
 |                             croppy-paper                              |
-|   Paper 1.21.8+ adapter, PacketEvents displays, Bukkit events, SQLite |
+|   Paper 1.21.4–1.21.11 adapter, PacketEvents displays, Bukkit events, SQLite |
 +-----------------------------------------------------------------------+
 ```
 
@@ -52,7 +52,7 @@ java {
 
 dependencies {
     compileOnly("dev.darkblade.croppy:croppy-api:0.10.0")
-    compileOnly("io.papermc.paper:paper-api:1.21.8-R0.1-SNAPSHOT")
+    compileOnly("io.papermc.paper:paper-api:1.21.4-R0.1-SNAPSHOT")
 }
 ```
 

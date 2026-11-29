@@ -660,8 +660,7 @@ public class ItemFactory {
             Consumable.Builder consumableBuilder = Consumable.consumable()
                     .consumeSeconds(props.consumeSeconds())
                     .animation(mapAnimation(props.animation()))
-                    .hasConsumeParticles(props.hasConsumeParticles())
-                    .effects(List.of());
+                    .hasConsumeParticles(props.hasConsumeParticles()); // Keep vanilla consume-effects empty; Croppy handles effects server-side
 
             if (props.getSound().isPresent()) {
                 Key soundKey = props.getSound().get();

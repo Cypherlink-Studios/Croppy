@@ -32,7 +32,7 @@ El módulo **`croppy-api`** expone contratos puros de **Java 21**, DTOs inmutabl
                                     v
 +-----------------------------------------------------------------------+
 |                             croppy-paper                              |
-|   Adaptador Paper 1.21.8+, displays PacketEvents, eventos, SQLite     |
+|   Adaptador Paper 1.21.4–1.21.11, displays PacketEvents, eventos, SQLite |
 +-----------------------------------------------------------------------+
 ```
 
@@ -52,7 +52,7 @@ java {
 
 dependencies {
     compileOnly("dev.darkblade.croppy:croppy-api:0.10.0")
-    compileOnly("io.papermc.paper:paper-api:1.21.8-R0.1-SNAPSHOT")
+    compileOnly("io.papermc.paper:paper-api:1.21.4-R0.1-SNAPSHOT")
 }
 ```
 

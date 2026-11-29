@@ -285,6 +285,13 @@ public class CroppyPlugin extends JavaPlugin {
                 getServer().getName() + " " + getServer().getMinecraftVersion(),
                 System.getProperty("java.version"));
 
+        if (!dev.darkblade.croppy.platform.paper.compat.MinecraftVersionGuard.logAndCheckProceed(
+                dev.darkblade.croppy.platform.paper.compat.MinecraftVersionGuard.evaluateRuntime(getServer()),
+                logger)) {
+            getServer().getPluginManager().disablePlugin(this);
+            return;
+        }
+
         this.core = new CroppyCore(logger);
         try {
             preloadShutdownClasses();

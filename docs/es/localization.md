@@ -34,7 +34,7 @@ Croppy sigue una estricta **Arquitectura Hexagonal (Puertos y Adaptadores)** par
                            | adaptado por
 +--------------------------v-----------------------------+
 |                     croppy-paper                       |
-|   Adaptador de plataforma Paper (Paper 1.21.8+)        |
+|   Adaptador de plataforma Paper (Paper 1.21.4–1.21.11) |
 |   * PaperMessageService (MiniMessage & Adventure)      |
 |   * Sanitización de argumentos (previene inyecciones)  |
 |   * Resolvedor de reemplazos de contenido localizado   |

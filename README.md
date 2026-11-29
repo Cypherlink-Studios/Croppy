@@ -5,7 +5,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Minecraft-1.21.8+-55FF55?style=flat-square&logo=minecraft" alt="Minecraft" />
+  <img src="https://img.shields.io/badge/Minecraft-1.21.4--1.21.11-55FF55?style=flat-square&logo=minecraft" alt="Minecraft" />
   <img src="https://img.shields.io/badge/Java-21%20LTS-ED8B00?style=flat-square&logo=openjdk" alt="Java 21" />
   <img src="https://img.shields.io/badge/Platform-Paper%20%2F%20Purpur-orange?style=flat-square" alt="Platform" />
   <img src="https://img.shields.io/badge/Architecture-Hexagonal%20Ports%20%26%20Adapters-blue?style=flat-square" alt="Hexagonal Architecture" />
@@ -17,9 +17,9 @@
 
 ## What is Croppy?
 
-**Croppy** is an advanced agricultural and culinary simulation engine designed specifically for modern Paper 1.21.8+ servers. It replaces basic vanilla farming with a living ecological simulation and bridges raw harvest goods directly into physical cooking workstations and dynamic culinary crafting.
+**Croppy** is an advanced agricultural and culinary simulation engine designed specifically for modern Paper 1.21.4–1.21.11 servers. It replaces basic vanilla farming with a living ecological simulation and bridges raw harvest goods directly into physical cooking workstations and dynamic culinary crafting.
 
-Built on modern Minecraft technical foundations, Croppy does not require client-side mods (Forge/Fabric). It pairs an uncompromised server architecture with the **Croppy Companion Resource Pack** (leveraging Minecraft 1.21.8 item definition assets and PacketEvents virtual displays) to bring fluid 3D visuals and immersive mechanics to standard vanilla clients.
+Built on modern Minecraft technical foundations, Croppy does not require client-side mods (Forge/Fabric). It pairs an uncompromised server architecture with the **Croppy Companion Resource Pack** (leveraging Minecraft 1.21.4+ item definition assets and PacketEvents virtual displays) to bring fluid 3D visuals and immersive mechanics to standard vanilla clients, including mixed 1.21.4–1.21.11 clients connected via ViaVersion.
 
 ---
 
@@ -102,7 +102,7 @@ Croppy (Root)
 ├── croppy-api          # Pure Java 21 contracts, ports, coordinates, and immutable records
 ├── croppy-core         # Pure Java 21 domain engine, simulation, codecs, and registries
 ├── croppy-integrations # Modular third-party integration adapters (WorldGuard, PAPI, Vault)
-└── croppy-paper   # Paper 1.21.8 adapter, PacketEvents displays, PDC/SQLite, & listeners
+└── croppy-paper   # Paper 1.21.4–1.21.11 adapter, PacketEvents displays, PDC/SQLite, & listeners
 ```
 
 1. **Zero Bukkit in Core & API**: The domain simulation (`croppy-core`) and public API (`croppy-api`) contain zero references to Bukkit, Paper, or Minecraft internals. This guarantees 100% deterministic unit testing and portable simulation logic.
@@ -115,7 +115,7 @@ Croppy (Root)
 
 ## System Requirements
 
-- **Server Platform**: Paper 1.21.8+ or Purpur 1.21.8+ *(Folia is not supported)*.
+- **Server Platform**: Paper 1.21.4–1.21.11 or Purpur 1.21.4–1.21.11 *(Folia is not supported)*.
 - **Java Runtime**: Java 21 LTS (GraalVM or Eclipse Temurin recommended).
 - **Required Plugin**:
   - [PacketEvents](https://github.com/retrooper/packetevents) `2.14.0+` (required for virtual packet display projections).
@@ -123,7 +123,7 @@ Croppy (Root)
   - [WorldGuard](https://enginehub.org/worldguard/) `7.0.12+` (Land claims and custom flags: plant, harvest, water, fertilize, cook).
   - [PlaceholderAPI](https://placeholderapi.com/) `2.11.6+` (Live crop, soil, station, and compendium tokens).
   - [Vault](https://github.com/MilkBowl/VaultAPI) `1.7+` (Culinary recipes and monetary transaction support).
-- **Client Requirements**: Standard Minecraft Java Client (1.21.8+) with the **Croppy Companion Resource Pack** loaded.
+- **Client Requirements**: Standard Minecraft Java Client (1.21.4–1.21.11, including mixed clients via ViaVersion/ViaBackwards) with the **Croppy Companion Resource Pack** loaded.
 
 ---
 
@@ -203,7 +203,7 @@ Comprehensive guides, configuration references, and developer API documentation 
 ## Companion Resource Pack & Assets
 
 The client visual assets (3D models, textures, GUI fonts, item definitions) are bundled under `resourcepack/`:
-- **Format**: Minecraft Pack Format `64` (Minecraft 1.21.8 strict mode compliant).
+- **Format**: Bridge metadata (`pack_format: 46`, `supported_formats: [46, 68]`, `min_format: [46, 0]`, `max_format: [75, 0]`) supporting Minecraft 1.21.4–1.21.11.
 - **License**: [Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International (CC BY-NC-SA 4.0)](resourcepack/LICENSE).
 
 ---

@@ -34,7 +34,7 @@ Croppy follows a strict **Hexagonal Architecture (Ports and Adapters)** to decou
                            | adapted by
 +--------------------------v-----------------------------+
 |                     croppy-paper                       |
-|   Paper platform adapter (Paper 1.21.8+)               |
+|   Paper platform adapter (Paper 1.21.4–1.21.11)        |
 |   * PaperMessageService (MiniMessage & Adventure)      |
 |   * Argument sanitization (prevents tag injection)     |
 |   * Content localization override resolver             |

@@ -19,6 +19,7 @@ import dev.darkblade.croppy.api.station.visual.DisplayLayerConfig;
 import dev.darkblade.croppy.api.station.visual.DisplayTransform;
 import dev.darkblade.croppy.api.station.visual.TextDisplayTemplate;
 import dev.darkblade.croppy.api.world.BlockPosition;
+import dev.darkblade.croppy.platform.paper.display.DisplayMetadataLayout;
 import io.github.retrooper.packetevents.util.SpigotConversionUtil;
 import net.kyori.adventure.text.Component;
 import org.bukkit.block.data.BlockData;
@@ -33,6 +34,7 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
+import java.util.function.Supplier;
 import java.util.logging.Logger;
 
 /**
@@ -40,43 +42,20 @@ import java.util.logging.Logger;
  */
 public class PacketEventsStationRenderer {
 
-    // Common Display Entity Metadata indices (Minecraft 1.20 - 1.21)
-    static final int INDEX_INTERPOLATION_START = 8;
-    static final int INDEX_INTERPOLATION_DURATION = 9;
-    static final int INDEX_TRANSLATION = 11;
-    static final int INDEX_SCALE = 12;
-    static final int INDEX_ROTATION_LEFT = 13;
-    static final int INDEX_ROTATION_RIGHT = 14;
-    static final int INDEX_BILLBOARD = 15;
-    static final int INDEX_BRIGHTNESS = 16;
-
-    // Item Display specific indices
-    static final int INDEX_ITEM = 23;
-    static final int INDEX_ITEM_TRANSFORM = 24;
-
-    // Block Display specific indices
-    static final int INDEX_BLOCK_STATE = 23;
-
-    // Text Display specific indices
-    static final int INDEX_TEXT = 23;
-    static final int INDEX_LINE_WIDTH = 24;
-    static final int INDEX_BACKGROUND_COLOR = 25;
-    static final int INDEX_TEXT_OPACITY = 26;
-    static final int INDEX_TEXT_FLAGS = 27;
-
-    // Interaction Entity specific indices
-    static final int INDEX_INTERACTION_WIDTH = 8;
-    static final int INDEX_INTERACTION_HEIGHT = 9;
-    static final int INDEX_INTERACTION_RESPONSE = 10;
-
     private final CroppyLogger logger;
+    private final Supplier<DisplayMetadataLayout> layoutSupplier;
 
     public PacketEventsStationRenderer(Logger logger) {
         this(new JulCroppyLogger(Objects.requireNonNull(logger, "logger cannot be null")));
     }
 
     public PacketEventsStationRenderer(CroppyLogger logger) {
+        this(logger, DisplayMetadataLayout::current);
+    }
+
+    public PacketEventsStationRenderer(CroppyLogger logger, Supplier<DisplayMetadataLayout> layoutSupplier) {
         this.logger = Objects.requireNonNull(logger, "logger cannot be null");
+        this.layoutSupplier = Objects.requireNonNull(layoutSupplier, "layoutSupplier cannot be null");
     }
 
     /**
@@ -112,6 +91,7 @@ public class PacketEventsStationRenderer {
         );
         sendPacket(player, spawnPacket);
 
+        DisplayMetadataLayout layout = layoutSupplier.get();
         List<EntityData<?>> metadata = new ArrayList<>();
         DisplayTransform effectiveTransform = (transformOverride != null) ? transformOverride : config.transform();
         applyTransformMetadata(metadata, effectiveTransform, config.billboard(), config.interpolationDuration(), display.getStation().getYaw());
@@ -119,10 +99,10 @@ public class PacketEventsStationRenderer {
 
         if (isBlock && blockData != null) {
             int blockStateId = SpigotConversionUtil.fromBukkitBlockData(blockData).getGlobalId();
-            metadata.add(new EntityData(INDEX_BLOCK_STATE, EntityDataTypes.BLOCK_STATE, blockStateId));
+            metadata.add(new EntityData(layout.blockState(), EntityDataTypes.BLOCK_STATE, blockStateId));
         } else if (item != null) {
-            metadata.add(new EntityData(INDEX_ITEM, EntityDataTypes.ITEMSTACK, SpigotConversionUtil.fromBukkitItemStack(item)));
-            metadata.add(new EntityData(INDEX_ITEM_TRANSFORM, EntityDataTypes.BYTE, (byte) 8)); // FIXED
+            metadata.add(new EntityData(layout.itemStack(), EntityDataTypes.ITEMSTACK, SpigotConversionUtil.fromBukkitItemStack(item)));
+            metadata.add(new EntityData(layout.itemTransform(), EntityDataTypes.BYTE, (byte) 8)); // FIXED
         }
 
         WrapperPlayServerEntityMetadata metaPacket = new WrapperPlayServerEntityMetadata(entityId, metadata);
@@ -141,6 +121,7 @@ public class PacketEventsStationRenderer {
     public void updateBaseModelMetadata(Player player, PacketStationDisplay display, DisplayLayerConfig config, ItemStack item, DisplayTransform transformOverride) {
         if (!config.enabled()) return;
 
+        DisplayMetadataLayout layout = layoutSupplier.get();
         int entityId = display.getEntityId(VisualTier.BASE_MODEL);
         List<EntityData<?>> metadata = new ArrayList<>();
 
@@ -149,8 +130,8 @@ public class PacketEventsStationRenderer {
         applyBrightnessMetadata(metadata, display.getLastBrightnessOverride());
 
         if (item != null) {
-            metadata.add(new EntityData(INDEX_ITEM, EntityDataTypes.ITEMSTACK, SpigotConversionUtil.fromBukkitItemStack(item)));
-            metadata.add(new EntityData(INDEX_ITEM_TRANSFORM, EntityDataTypes.BYTE, (byte) 8)); // FIXED
+            metadata.add(new EntityData(layout.itemStack(), EntityDataTypes.ITEMSTACK, SpigotConversionUtil.fromBukkitItemStack(item)));
+            metadata.add(new EntityData(layout.itemTransform(), EntityDataTypes.BYTE, (byte) 8)); // FIXED
         }
 
         WrapperPlayServerEntityMetadata metaPacket = new WrapperPlayServerEntityMetadata(entityId, metadata);
@@ -225,18 +206,19 @@ public class PacketEventsStationRenderer {
         Quaternion4f rot = new Quaternion4f(q.x, q.y, q.z, q.w);
         Quaternion4f identity = new Quaternion4f(0.0f, 0.0f, 0.0f, 1.0f);
 
-        metadata.add(new EntityData(INDEX_INTERPOLATION_START, EntityDataTypes.INT, 0));
-        metadata.add(new EntityData(INDEX_INTERPOLATION_DURATION, EntityDataTypes.INT, interpolation));
-        metadata.add(new EntityData(INDEX_TRANSLATION, EntityDataTypes.VECTOR3F, new Vector3f((float) (rotatedTx + jitterX), (float) (ty + jitterY), (float) (rotatedTz + jitterZ))));
-        metadata.add(new EntityData(INDEX_SCALE, EntityDataTypes.VECTOR3F, new Vector3f(baseTransform.scaleX(), baseTransform.scaleY(), baseTransform.scaleZ())));
-        metadata.add(new EntityData(INDEX_ROTATION_LEFT, EntityDataTypes.QUATERNION, rot));
-        metadata.add(new EntityData(INDEX_ROTATION_RIGHT, EntityDataTypes.QUATERNION, identity));
-        metadata.add(new EntityData(INDEX_BILLBOARD, EntityDataTypes.BYTE, toBillboardByte(config.billboard())));
+        DisplayMetadataLayout layout = layoutSupplier.get();
+        metadata.add(new EntityData(layout.interpolationStart(), EntityDataTypes.INT, 0));
+        metadata.add(new EntityData(layout.interpolationDuration(), EntityDataTypes.INT, interpolation));
+        metadata.add(new EntityData(layout.translation(), EntityDataTypes.VECTOR3F, new Vector3f((float) (rotatedTx + jitterX), (float) (ty + jitterY), (float) (rotatedTz + jitterZ))));
+        metadata.add(new EntityData(layout.scale(), EntityDataTypes.VECTOR3F, new Vector3f(baseTransform.scaleX(), baseTransform.scaleY(), baseTransform.scaleZ())));
+        metadata.add(new EntityData(layout.rotationLeft(), EntityDataTypes.QUATERNION, rot));
+        metadata.add(new EntityData(layout.rotationRight(), EntityDataTypes.QUATERNION, identity));
+        metadata.add(new EntityData(layout.billboard(), EntityDataTypes.BYTE, toBillboardByte(config.billboard())));
         applyBrightnessMetadata(metadata, display.getLastBrightnessOverride());
 
         if (item != null && !item.getType().isAir()) {
-            metadata.add(new EntityData(INDEX_ITEM, EntityDataTypes.ITEMSTACK, SpigotConversionUtil.fromBukkitItemStack(item)));
-            metadata.add(new EntityData(INDEX_ITEM_TRANSFORM, EntityDataTypes.BYTE, (byte) 8)); // FIXED
+            metadata.add(new EntityData(layout.itemStack(), EntityDataTypes.ITEMSTACK, SpigotConversionUtil.fromBukkitItemStack(item)));
+            metadata.add(new EntityData(layout.itemTransform(), EntityDataTypes.BYTE, (byte) 8)); // FIXED
         }
 
         WrapperPlayServerEntityMetadata metaPacket = new WrapperPlayServerEntityMetadata(entityId, metadata);
@@ -288,6 +270,7 @@ public class PacketEventsStationRenderer {
      * Updates the status text metadata on a client's Text Display entity with transform override.
      */
     public void updateTextDisplayMetadata(Player player, PacketStationDisplay display, TextDisplayTemplate template, Component text, DisplayTransform transformOverride) {
+        DisplayMetadataLayout layout = layoutSupplier.get();
         int entityId = display.getEntityId(VisualTier.TEXT_DISPLAY);
         List<EntityData<?>> metadata = new ArrayList<>();
 
@@ -295,14 +278,14 @@ public class PacketEventsStationRenderer {
         applyTransformMetadata(metadata, effectiveTransform, template.billboard(), 0, display.getStation().getYaw());
 
         Component cleanText = (text == null) ? Component.empty() : text;
-        metadata.add(new EntityData(INDEX_TEXT, EntityDataTypes.ADV_COMPONENT, cleanText));
-        metadata.add(new EntityData(INDEX_LINE_WIDTH, EntityDataTypes.INT, template.lineWidth()));
-        metadata.add(new EntityData(INDEX_BACKGROUND_COLOR, EntityDataTypes.INT, template.backgroundColor()));
+        metadata.add(new EntityData(layout.text(), EntityDataTypes.ADV_COMPONENT, cleanText));
+        metadata.add(new EntityData(layout.lineWidth(), EntityDataTypes.INT, template.lineWidth()));
+        metadata.add(new EntityData(layout.backgroundColor(), EntityDataTypes.INT, template.backgroundColor()));
 
         byte flags = 0;
         if (template.textShadow()) flags |= 0x01;
         if (template.seeThrough()) flags |= 0x02;
-        metadata.add(new EntityData(INDEX_TEXT_FLAGS, EntityDataTypes.BYTE, flags));
+        metadata.add(new EntityData(layout.textFlags(), EntityDataTypes.BYTE, flags));
 
         WrapperPlayServerEntityMetadata metaPacket = new WrapperPlayServerEntityMetadata(entityId, metadata);
         sendPacket(player, metaPacket);
@@ -336,10 +319,11 @@ public class PacketEventsStationRenderer {
         );
         sendPacket(player, spawnPacket);
 
+        DisplayMetadataLayout layout = layoutSupplier.get();
         List<EntityData<?>> metadata = new ArrayList<>();
-        metadata.add(new EntityData(INDEX_INTERACTION_WIDTH, EntityDataTypes.FLOAT, box.width()));
-        metadata.add(new EntityData(INDEX_INTERACTION_HEIGHT, EntityDataTypes.FLOAT, box.height()));
-        metadata.add(new EntityData(INDEX_INTERACTION_RESPONSE, EntityDataTypes.BOOLEAN, true));
+        metadata.add(new EntityData(layout.interactionWidth(), EntityDataTypes.FLOAT, box.width()));
+        metadata.add(new EntityData(layout.interactionHeight(), EntityDataTypes.FLOAT, box.height()));
+        metadata.add(new EntityData(layout.interactionResponse(), EntityDataTypes.BOOLEAN, true));
 
         WrapperPlayServerEntityMetadata metaPacket = new WrapperPlayServerEntityMetadata(entityId, metadata);
         sendPacket(player, metaPacket);
@@ -354,10 +338,11 @@ public class PacketEventsStationRenderer {
      * @param height  new hitbox height
      */
     public void updateInteractionHitboxMetadata(Player player, PacketStationDisplay display, float width, float height) {
+        DisplayMetadataLayout layout = layoutSupplier.get();
         int entityId = display.getEntityId(VisualTier.INTERACTION);
         List<EntityData<?>> metadata = new ArrayList<>();
-        metadata.add(new EntityData(INDEX_INTERACTION_WIDTH, EntityDataTypes.FLOAT, width));
-        metadata.add(new EntityData(INDEX_INTERACTION_HEIGHT, EntityDataTypes.FLOAT, height));
+        metadata.add(new EntityData(layout.interactionWidth(), EntityDataTypes.FLOAT, width));
+        metadata.add(new EntityData(layout.interactionHeight(), EntityDataTypes.FLOAT, height));
 
         WrapperPlayServerEntityMetadata metaPacket = new WrapperPlayServerEntityMetadata(entityId, metadata);
         sendPacket(player, metaPacket);
@@ -382,8 +367,9 @@ public class PacketEventsStationRenderer {
     }
 
     void applyTransformMetadata(List<EntityData<?>> metadata, DisplayTransform transform, BillboardMode billboard, int interpolation, float stationYaw) {
-        metadata.add(new EntityData(INDEX_INTERPOLATION_START, EntityDataTypes.INT, 0));
-        metadata.add(new EntityData(INDEX_INTERPOLATION_DURATION, EntityDataTypes.INT, interpolation));
+        DisplayMetadataLayout layout = layoutSupplier.get();
+        metadata.add(new EntityData(layout.interpolationStart(), EntityDataTypes.INT, 0));
+        metadata.add(new EntityData(layout.interpolationDuration(), EntityDataTypes.INT, interpolation));
 
         boolean isFixed = (billboard == null || billboard == BillboardMode.FIXED);
         float effectiveYaw = isFixed ? stationYaw : 0.0f;
@@ -396,8 +382,8 @@ public class PacketEventsStationRenderer {
         float rotatedTx = isFixed ? (float) (tx * cos - tz * sin) : (float) tx;
         float rotatedTz = isFixed ? (float) (tx * sin + tz * cos) : (float) tz;
 
-        metadata.add(new EntityData(INDEX_TRANSLATION, EntityDataTypes.VECTOR3F, new Vector3f(rotatedTx, (float) ty, rotatedTz)));
-        metadata.add(new EntityData(INDEX_SCALE, EntityDataTypes.VECTOR3F, new Vector3f(transform.scaleX(), transform.scaleY(), transform.scaleZ())));
+        metadata.add(new EntityData(layout.translation(), EntityDataTypes.VECTOR3F, new Vector3f(rotatedTx, (float) ty, rotatedTz)));
+        metadata.add(new EntityData(layout.scale(), EntityDataTypes.VECTOR3F, new Vector3f(transform.scaleX(), transform.scaleY(), transform.scaleZ())));
 
         Quaternionf q = new Quaternionf();
         if (isFixed) {
@@ -406,14 +392,15 @@ public class PacketEventsStationRenderer {
         q.rotateXYZ(transform.pitch(), transform.yaw(), transform.roll());
 
         Quaternion4f rot = new Quaternion4f(q.x, q.y, q.z, q.w);
-        metadata.add(new EntityData(INDEX_ROTATION_LEFT, EntityDataTypes.QUATERNION, rot));
-        metadata.add(new EntityData(INDEX_ROTATION_RIGHT, EntityDataTypes.QUATERNION, new Quaternion4f(0.0f, 0.0f, 0.0f, 1.0f)));
-        metadata.add(new EntityData(INDEX_BILLBOARD, EntityDataTypes.BYTE, toBillboardByte(billboard)));
+        metadata.add(new EntityData(layout.rotationLeft(), EntityDataTypes.QUATERNION, rot));
+        metadata.add(new EntityData(layout.rotationRight(), EntityDataTypes.QUATERNION, new Quaternion4f(0.0f, 0.0f, 0.0f, 1.0f)));
+        metadata.add(new EntityData(layout.billboard(), EntityDataTypes.BYTE, toBillboardByte(billboard)));
     }
 
     void applyBrightnessMetadata(List<EntityData<?>> metadata, Integer brightnessOverride) {
         if (brightnessOverride != null) {
-            metadata.add(new EntityData(INDEX_BRIGHTNESS, EntityDataTypes.INT, brightnessOverride));
+            DisplayMetadataLayout layout = layoutSupplier.get();
+            metadata.add(new EntityData(layout.brightness(), EntityDataTypes.INT, brightnessOverride));
         }
     }
 

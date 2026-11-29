@@ -9,10 +9,10 @@ platforms:
 
 # Minecraft compatibility
 minecraft:
-  minimum: "1.21.8"
+  minimum: "1.21.4"
   supported:
-    - "1.21.x"
-  tested: "1.21.8"
+    - "1.21.4–1.21.11"
+  tested: "1.21.4–1.21.11"
 
 # Java Runtime compatibility
 java:

@@ -182,7 +182,7 @@ Administrators can browse, filter, search, and spawn any registered custom item 
 
 ## 7. Consumable Attributes, Custom Effects & Alcohol
 
-Custom items can declare native Paper 1.21.8 food and consumption physics alongside server-authoritative instant and stateful effects directly inside `items/<category>/<item_id>.yml`:
+Custom items can declare native Paper 1.21.4+ food and consumption physics alongside server-authoritative instant and stateful effects directly inside `items/<category>/<item_id>.yml`:
 
 ```yaml
 id: "croppy:spiced_cider"

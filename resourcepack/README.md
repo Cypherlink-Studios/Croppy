@@ -1,6 +1,6 @@
 # Croppy Companion Resource Pack
 
-Official client companion resource pack for the **Croppy** simulation engine on Minecraft Paper 1.21.8+.
+Official client companion resource pack for the **Croppy** simulation engine on Minecraft Paper 1.21.4–1.21.11.
 
 ---
 
@@ -17,9 +17,9 @@ This resource pack provides client-side models, textures, GUI components, and de
 
 ## Technical Specifications
 
-- **Minecraft Version**: `1.21.8` (compatible with `1.21.7` - `1.21.8`)
-- **Pack Format**: `64` (`min_inclusive: 63`, `max_inclusive: 64`)
-- **Strict Mode Compliance**: Validated against Minecraft 1.21.8 strict JSON and lowercase asset path constraints (`^[a-z0-9_.-]+$`).
+- **Minecraft Version**: `1.21.4` – `1.21.11`
+- **Pack Format**: Bridge metadata (`pack_format: 46`, `supported_formats: [46, 68]`, `min_format: [46, 0]`, `max_format: [75, 0]`)
+- **Strict Mode Compliance**: Validated against Minecraft 1.21.4–1.21.11 strict JSON and lowercase asset path constraints (`^[a-z0-9_.-]+$`).
 
 ---
 

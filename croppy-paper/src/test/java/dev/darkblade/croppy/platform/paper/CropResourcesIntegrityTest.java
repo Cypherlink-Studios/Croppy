@@ -110,12 +110,32 @@ class CropResourcesIntegrityTest {
                 String content = Files.readString(jsonFile);
                 assertFalse(content.matches("(?s).*,\\s*[}\\]].*"), "No trailing commas allowed in " + relPath);
                 try {
-                    assertNotNull(yaml.load(content.replace("\t", "  ")), "Must parse as valid JSON/YAML: " + relPath);
+                    Object parsed = yaml.load(content.replace("\t", "  "));
+                    assertNotNull(parsed, "Must parse as valid JSON/YAML: " + relPath);
+                    if (relPath.startsWith("items/") && parsed instanceof java.util.Map<?, ?> map) {
+                        assertNotEquals(Boolean.FALSE, map.get("oversized_in_gui"),
+                                "Redundant oversized_in_gui:false must be omitted for 1.21.4-1.21.5 compatibility in " + relPath);
+                    }
                 } catch (Exception e) {
                     fail("Failed to parse JSON file " + relPath + ": " + e.getMessage());
                 }
             }
         }
+
+        // Verify cross-version pack.mcmeta metadata (1.21.4 - 1.21.11)
+        Path packMcmeta = rpRoot.getParent().getParent().resolve("pack.mcmeta");
+        assertTrue(Files.exists(packMcmeta), "pack.mcmeta must exist at " + packMcmeta);
+        Object loadedMeta = yaml.load(Files.readString(packMcmeta));
+        assertTrue(loadedMeta instanceof java.util.Map<?, ?>);
+        @SuppressWarnings("unchecked")
+        java.util.Map<String, Object> rootMeta = (java.util.Map<String, Object>) loadedMeta;
+        @SuppressWarnings("unchecked")
+        java.util.Map<String, Object> packSection = (java.util.Map<String, Object>) rootMeta.get("pack");
+        assertNotNull(packSection, "pack.mcmeta must contain 'pack' section");
+        assertEquals(46, packSection.get("pack_format"), "Bridge pack_format must target 1.21.4 floor (46)");
+        assertEquals(List.of(46, 68), packSection.get("supported_formats"), "supported_formats must bridge 46..68");
+        assertEquals(List.of(46, 0), packSection.get("min_format"), "min_format must start at [46, 0]");
+        assertEquals(List.of(75, 0), packSection.get("max_format"), "max_format must cover [75, 0] (1.21.11)");
     }
 
     @Test

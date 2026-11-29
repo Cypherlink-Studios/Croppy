@@ -1,7 +1,7 @@
 # AGENTS.md — Croppy Engineering Playbook
 
 > **Scope**: Binding design conventions, architectural boundaries, coding standards, and workflow rules for AI agents and human contributors working on the **Croppy** project.  
-> **Platform & Target**: Paper 1.21.8+ (Minecraft), Java 21 (Toolchain), Gradle Kotlin DSL.
+> **Platform & Target**: Paper 1.21.4–1.21.11 (Minecraft, with mixed 1.21.4–1.21.11 ViaVersion client support), Java 21 (Toolchain), Gradle Kotlin DSL.
 
 ---
 
@@ -25,7 +25,7 @@ Croppy follows a strict **Hexagonal Architecture (Ports & Adapters)** across a 3
 Croppy (Root)
 ├── croppy-api     # Pure Java 21 Ports, Records, DTOs & Contracts (Zero Dependencies)
 ├── croppy-core    # Pure Java 21 Domain Engine, Simulation, Codecs & Registries (Depends only on api + SnakeYAML)
-└── croppy-paper   # Paper 1.21.8 Adapter (Adapts Bukkit/Paper to Core & API Ports)
+└── croppy-paper   # Paper 1.21.4–1.21.11 Adapter (Adapts Bukkit/Paper to Core & API Ports)
 ```
 
 ### Module Responsibilities & Dependency Rules
@@ -34,7 +34,7 @@ Croppy (Root)
 |---|---|---|---|
 | **`croppy-api`** | Standard Java 21 Library **ONLY** (Zero external dependencies). | Any external library, SnakeYAML, Bukkit, Paper, Kyori, Libby, HikariCP. | Public interfaces (Ports), domain identifiers (`Key`), spatial coordinates (`BlockPosition`, `ChunkPosition`), immutable definition records (`Species`, `StageDefinition`, `CropRequirements`). |
 | **`croppy-core`** | `croppy-api`, `org.yaml:snakeyaml:2.2`, JUnit 5 (test). | Bukkit, Paper, NMS, CraftBukkit, Kyori Adventure, Libby. | Business logic, simulation engines (`GrowthEngine`), in-memory management (`CropManager`), binary serialization (`CropBinaryCodec`), YAML loading (`YamlSpeciesLoader`), domain registries. |
-| **`croppy-paper`** | `croppy-api`, `croppy-core`, Paper API 1.21.8+, Cloud Paper 2.0+, Libby Paper, HikariCP, SQLite JDBC, Kyori Adventure. | Direct internal NMS without adapters. | Paper adapter implementation, Bukkit event listeners, command registration, block display synchronization, scheduled tickers, persistent storage backends (PDC & SQLite). |
+| **`croppy-paper`** | `croppy-api`, `croppy-core`, Paper API 1.21.4+ (target 1.21.4–1.21.11), Cloud Paper 2.0+, Libby Paper, HikariCP, SQLite JDBC, Kyori Adventure. | Direct internal NMS without adapters. | Paper adapter implementation, Bukkit event listeners, command registration, block display synchronization, scheduled tickers, persistent storage backends (PDC & SQLite). |
 
 ### Strict Inviolable Rules
 1. **Zero Bukkit in Core/API**: NEVER import `org.bukkit.*`, `io.papermc.*`, or `net.kyori.*` into `croppy-api` or `croppy-core`.

@@ -1,13 +1,13 @@
 ---
 title: Primeros Pasos
-description: Guía paso a paso de instalación de Croppy en Paper 1.21.8+, dependencias requeridas y tu primera cosecha.
+description: Guía paso a paso de instalación de Croppy en Paper 1.21.4–1.21.11, dependencias requeridas y tu primera cosecha.
 sidebar:
   order: 2
 ---
 
 # Primeros Pasos con Croppy
 
-Esta guía acompaña a administradores y jugadores en la instalación de **Croppy** en servidores Paper 1.21.8+ y en el desarrollo de su primer ciclo agrícola.
+Esta guía acompaña a administradores y jugadores en la instalación de **Croppy** en servidores Paper 1.21.4–1.21.11 y en el desarrollo de su primer ciclo agrícola.
 
 ---
 
@@ -17,7 +17,7 @@ Antes de instalar Croppy, comprueba que tu entorno cumpla con los siguientes req
 
 | Componente | Requisito Mínimo | Recomendado |
 |---|---|---|
-| **Plataforma del Servidor** | Paper 1.21.8 o Purpur 1.21.8 | Última compilación de Paper 1.21.8+ |
+| **Plataforma del Servidor** | Paper 1.21.4 o Purpur 1.21.4 | Paper 1.21.4–1.21.11 (soporta clientes mixtos vía ViaVersion) |
 | **Java Runtime** | Java 21 (Temurin / GraalVM) | Java 21 LTS |
 | **PacketEvents** | 2.14.0+ (Dependencia Obligatoria) | Última versión disponible |
 | **Soporte Folia** | No soportado | No utilizar en Folia |

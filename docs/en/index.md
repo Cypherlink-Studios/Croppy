@@ -7,7 +7,7 @@ sidebar:
 
 # Croppy Documentation Hub
 
-Welcome to the official documentation for **Croppy**, an extensible, modular agriculture, ingredients, processing stations, and culinary simulation engine designed for modern Minecraft Paper servers (1.21.8+).
+Welcome to the official documentation for **Croppy**, an extensible, modular agriculture, ingredients, processing stations, and culinary simulation engine designed for modern Minecraft Paper servers (1.21.4–1.21.11).
 
 Croppy bridges the gap between traditional vanilla farming and immersive, deep culinary gameplay. It turns farming into a living ecosystem: seeds demand specific sunlight and moisture, soil nutrients deplete and require fertilization, physical workstations cook ingredients over dynamic heat sources, and chefs discover secret recipes in an interactive culinary compendium.
 

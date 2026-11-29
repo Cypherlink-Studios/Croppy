@@ -1,13 +1,13 @@
 ---
 title: Getting Started
-description: Step-by-step installation guide for Croppy on Paper 1.21.8+, covering dependencies, configuration, and your first harvest.
+description: Step-by-step installation guide for Croppy on Paper 1.21.4–1.21.11, covering dependencies, configuration, and your first harvest.
 sidebar:
   order: 2
 ---
 
 # Getting Started with Croppy
 
-This guide walks server administrators and players through setting up **Croppy** on a Paper 1.21.8+ server and completing your first agricultural lifecycle.
+This guide walks server administrators and players through setting up **Croppy** on a Paper 1.21.4–1.21.11 server and completing your first agricultural lifecycle.
 
 ---
 
@@ -17,7 +17,7 @@ Before installing Croppy, verify that your server environment meets the followin
 
 | Component | Minimum Requirement | Recommended |
 |---|---|---|
-| **Server Platform** | Paper 1.21.8 or Purpur 1.21.8 | Latest Paper 1.21.8+ |
+| **Server Platform** | Paper 1.21.4 or Purpur 1.21.4 | Paper 1.21.4–1.21.11 (supports mixed clients via ViaVersion) |
 | **Java Runtime** | Java 21 (Temurin / GraalVM) | Java 21 LTS |
 | **PacketEvents** | 2.14.0+ (Required Dependency) | Latest Release |
 | **Folia Support** | Unsupported | Do not run on Folia |

@@ -3,6 +3,8 @@ plugins {
     id("com.gradleup.shadow")
 }
 
+val paperApiVersion = (findProperty("paperApiVersion") as String?) ?: "1.21.4-R0.1-SNAPSHOT"
+
 dependencies {
     implementation(project(":croppy-api"))
     implementation(project(":croppy-core"))
@@ -11,8 +13,8 @@ dependencies {
     implementation(project(":croppy-integrations:papi"))
     implementation(project(":croppy-integrations:vault"))
 
-    compileOnly("io.papermc.paper:paper-api:1.21.8-R0.1-SNAPSHOT")
-    testImplementation("io.papermc.paper:paper-api:1.21.8-R0.1-SNAPSHOT")
+    compileOnly("io.papermc.paper:paper-api:$paperApiVersion")
+    testImplementation("io.papermc.paper:paper-api:$paperApiVersion")
     testImplementation("net.kyori:adventure-text-serializer-plain:4.17.0")
 
     // PacketEvents network and protocol library (provided by server plugin)

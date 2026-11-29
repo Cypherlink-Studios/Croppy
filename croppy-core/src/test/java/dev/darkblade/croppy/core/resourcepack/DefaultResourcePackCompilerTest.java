@@ -34,7 +34,9 @@ class DefaultResourcePackCompilerTest {
         Path basePack = tempDir.resolve("base_pack");
         Files.createDirectories(basePack.resolve("assets/croppy/models/item"));
 
-        Files.writeString(basePack.resolve("pack.mcmeta"), "{\"pack\":{\"pack_format\":64}}", StandardCharsets.UTF_8);
+        Files.writeString(basePack.resolve("pack.mcmeta"),
+                "{\"pack\":{\"pack_format\":46,\"supported_formats\":[46,68],\"min_format\":[46,0],\"max_format\":[75,0]}}",
+                StandardCharsets.UTF_8);
         Files.writeString(basePack.resolve("assets/croppy/models/item/wheat.json"), "{}", StandardCharsets.UTF_8);
 
         Path outputZip = tempDir.resolve("exports/croppy-unified-pack.zip");

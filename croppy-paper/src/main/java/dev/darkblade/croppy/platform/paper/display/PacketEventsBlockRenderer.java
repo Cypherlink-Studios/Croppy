@@ -25,6 +25,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.function.Supplier;
 import java.util.logging.Logger;
 
 /**
@@ -33,32 +34,22 @@ import java.util.logging.Logger;
  */
 public class PacketEventsBlockRenderer {
 
-    // Item Display metadata indices
-    private static final int INDEX_INTERPOLATION_START = 8;
-    private static final int INDEX_INTERPOLATION_DURATION = 9;
-    private static final int INDEX_TRANSLATION = 11;
-    private static final int INDEX_SCALE = 12;
-    private static final int INDEX_ROTATION_LEFT = 13;
-    private static final int INDEX_ROTATION_RIGHT = 14;
-    private static final int INDEX_BILLBOARD = 15;
-    private static final int INDEX_ITEM = 23;
-    private static final int INDEX_ITEM_TRANSFORM = 24;
-
-    // Interaction Entity metadata indices
-    private static final int INDEX_INTERACTION_WIDTH = 8;
-    private static final int INDEX_INTERACTION_HEIGHT = 9;
-    private static final int INDEX_INTERACTION_RESPONSE = 10;
-
     private static final byte ITEM_TRANSFORM_FIXED = 8;
 
     private final CroppyLogger logger;
+    private final Supplier<DisplayMetadataLayout> layoutSupplier;
 
     public PacketEventsBlockRenderer(Logger logger) {
         this(new JulCroppyLogger(Objects.requireNonNull(logger, "logger cannot be null")));
     }
 
     public PacketEventsBlockRenderer(CroppyLogger logger) {
+        this(logger, DisplayMetadataLayout::current);
+    }
+
+    public PacketEventsBlockRenderer(CroppyLogger logger, Supplier<DisplayMetadataLayout> layoutSupplier) {
         this.logger = Objects.requireNonNull(logger, "logger cannot be null");
+        this.layoutSupplier = Objects.requireNonNull(layoutSupplier, "layoutSupplier cannot be null");
     }
 
     /**
@@ -137,19 +128,21 @@ public class PacketEventsBlockRenderer {
         Quaternion4f leftRot = new Quaternion4f(q[0], q[1], q[2], q[3]);
         Quaternion4f identity = new Quaternion4f(0.0f, 0.0f, 0.0f, 1.0f);
 
+        DisplayMetadataLayout layout = layoutSupplier.get();
+
         // ItemDisplay metadata
         List<EntityData<?>> itemMeta = new ArrayList<>();
-        itemMeta.add(new EntityData(INDEX_INTERPOLATION_START, EntityDataTypes.INT, 0));
-        itemMeta.add(new EntityData(INDEX_INTERPOLATION_DURATION, EntityDataTypes.INT, interpolate ? 5 : 0));
-        itemMeta.add(new EntityData(INDEX_TRANSLATION, EntityDataTypes.VECTOR3F, new Vector3f(transX, transY, transZ)));
-        itemMeta.add(new EntityData(INDEX_SCALE, EntityDataTypes.VECTOR3F, new Vector3f(scaleX, scaleY, scaleZ)));
-        itemMeta.add(new EntityData(INDEX_ROTATION_LEFT, EntityDataTypes.QUATERNION, leftRot));
-        itemMeta.add(new EntityData(INDEX_ROTATION_RIGHT, EntityDataTypes.QUATERNION, identity));
-        itemMeta.add(new EntityData(INDEX_BILLBOARD, EntityDataTypes.BYTE, (byte) 0)); // FIXED
+        itemMeta.add(new EntityData(layout.interpolationStart(), EntityDataTypes.INT, 0));
+        itemMeta.add(new EntityData(layout.interpolationDuration(), EntityDataTypes.INT, interpolate ? 5 : 0));
+        itemMeta.add(new EntityData(layout.translation(), EntityDataTypes.VECTOR3F, new Vector3f(transX, transY, transZ)));
+        itemMeta.add(new EntityData(layout.scale(), EntityDataTypes.VECTOR3F, new Vector3f(scaleX, scaleY, scaleZ)));
+        itemMeta.add(new EntityData(layout.rotationLeft(), EntityDataTypes.QUATERNION, leftRot));
+        itemMeta.add(new EntityData(layout.rotationRight(), EntityDataTypes.QUATERNION, identity));
+        itemMeta.add(new EntityData(layout.billboard(), EntityDataTypes.BYTE, (byte) 0)); // FIXED
 
         if (item != null && !item.getType().isAir()) {
-            itemMeta.add(new EntityData(INDEX_ITEM, EntityDataTypes.ITEMSTACK, SpigotConversionUtil.fromBukkitItemStack(item)));
-            itemMeta.add(new EntityData(INDEX_ITEM_TRANSFORM, EntityDataTypes.BYTE, ITEM_TRANSFORM_FIXED));
+            itemMeta.add(new EntityData(layout.itemStack(), EntityDataTypes.ITEMSTACK, SpigotConversionUtil.fromBukkitItemStack(item)));
+            itemMeta.add(new EntityData(layout.itemTransform(), EntityDataTypes.BYTE, ITEM_TRANSFORM_FIXED));
         }
 
         WrapperPlayServerEntityMetadata itemPacket = new WrapperPlayServerEntityMetadata(display.getItemDisplayId(), itemMeta);
@@ -157,9 +150,9 @@ public class PacketEventsBlockRenderer {
 
         // Interaction Entity metadata
         List<EntityData<?>> interactionMeta = new ArrayList<>();
-        interactionMeta.add(new EntityData(INDEX_INTERACTION_WIDTH, EntityDataTypes.FLOAT, hitboxWidth));
-        interactionMeta.add(new EntityData(INDEX_INTERACTION_HEIGHT, EntityDataTypes.FLOAT, hitboxHeight));
-        interactionMeta.add(new EntityData(INDEX_INTERACTION_RESPONSE, EntityDataTypes.BOOLEAN, true));
+        interactionMeta.add(new EntityData(layout.interactionWidth(), EntityDataTypes.FLOAT, hitboxWidth));
+        interactionMeta.add(new EntityData(layout.interactionHeight(), EntityDataTypes.FLOAT, hitboxHeight));
+        interactionMeta.add(new EntityData(layout.interactionResponse(), EntityDataTypes.BOOLEAN, true));
 
         WrapperPlayServerEntityMetadata interactionPacket = new WrapperPlayServerEntityMetadata(display.getInteractionId(), interactionMeta);
         sendPacket(player, interactionPacket);

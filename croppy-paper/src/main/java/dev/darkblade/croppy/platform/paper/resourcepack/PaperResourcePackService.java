@@ -1,5 +1,9 @@
 package dev.darkblade.croppy.platform.paper.resourcepack;
 
+import com.github.retrooper.packetevents.PacketEvents;
+import com.github.retrooper.packetevents.PacketEventsAPI;
+import com.github.retrooper.packetevents.manager.player.PlayerManager;
+import com.github.retrooper.packetevents.protocol.player.ClientVersion;
 import dev.darkblade.croppy.api.logging.CroppyLogger;
 import dev.darkblade.croppy.api.logging.JulCroppyLogger;
 import dev.darkblade.croppy.api.logging.NoOpCroppyLogger;
@@ -37,6 +41,7 @@ import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.Function;
 
 /**
  * Paper platform implementation of {@link ResourcePackService} that manages asynchronous
@@ -55,6 +60,7 @@ public class PaperResourcePackService implements ResourcePackService, Listener {
     private final Path addonsDir;
 
     private final AtomicReference<PackBuildResult> activePack = new AtomicReference<>();
+    private final Function<Player, ClientVersion> clientVersionResolver;
     private EmbeddedPackHttpServer httpServer;
 
     public PaperResourcePackService(CroppyPlugin plugin, PluginConfig config) {
@@ -65,9 +71,19 @@ public class PaperResourcePackService implements ResourcePackService, Listener {
     }
 
     public PaperResourcePackService(CroppyPlugin plugin, PluginConfig config, CroppyLogger logger) {
+        this(plugin, config, logger, PaperResourcePackService::resolveClientVersion);
+    }
+
+    PaperResourcePackService(
+            CroppyPlugin plugin,
+            PluginConfig config,
+            CroppyLogger logger,
+            Function<Player, ClientVersion> clientVersionResolver
+    ) {
         this.plugin = Objects.requireNonNull(plugin, "plugin cannot be null");
         this.config = Objects.requireNonNull(config, "config cannot be null");
         this.logger = Objects.requireNonNull(logger, "logger cannot be null");
+        this.clientVersionResolver = Objects.requireNonNull(clientVersionResolver, "clientVersionResolver cannot be null");
         this.compiler = new DefaultResourcePackCompiler(this.logger);
 
         Path dataPath = plugin.getDataFolder().toPath();
@@ -166,6 +182,10 @@ public class PaperResourcePackService implements ResourcePackService, Listener {
             return false;
         }
 
+        if (!checkClientCompatibility(player)) {
+            return false;
+        }
+
         PackBuildResult pack = activePack.get();
         if (pack == null) {
             return false;
@@ -181,6 +201,64 @@ public class PaperResourcePackService implements ResourcePackService, Listener {
 
         player.setResourcePack(url, pack.sha1Hex(), required, promptComponent);
         return true;
+    }
+
+    /**
+     * Checks whether the given client protocol version supports Croppy's 1.21.4+ {@code item_model} resource pack.
+     * Logs a diagnostic warning if an older client connects via a protocol translator (such as ViaBackwards).
+     */
+    boolean checkClientCompatibility(Player player) {
+        return checkClientCompatibility(player, clientVersionResolver, logger);
+    }
+
+    static boolean checkClientCompatibility(
+            Player player,
+            Function<Player, ClientVersion> clientVersionResolver,
+            CroppyLogger logger
+    ) {
+        if (player == null) {
+            return false;
+        }
+        ClientVersion clientVersion = clientVersionResolver.apply(player);
+        if (!isClientVersionSupported(clientVersion)) {
+            String verLabel = (clientVersion != null) ? clientVersion.getReleaseName() : "unknown";
+            if (logger != null) {
+                logger.warn(LogChannel.PACK,
+                        "Player " + player.getName() + " connected with client version " + verLabel
+                                + " (< 1.21.4). Skipping companion resource pack dispatch because native item_model definitions require Minecraft 1.21.4–1.21.11.");
+            }
+            return false;
+        }
+        return true;
+    }
+
+    static boolean isClientVersionSupported(ClientVersion clientVersion) {
+        if (clientVersion == null
+                || clientVersion == ClientVersion.UNKNOWN
+                || clientVersion == ClientVersion.HIGHER_THAN_SUPPORTED_VERSIONS) {
+            return true;
+        }
+        if (clientVersion == ClientVersion.LOWER_THAN_SUPPORTED_VERSIONS) {
+            return false;
+        }
+        return clientVersion.isNewerThanOrEquals(ClientVersion.V_1_21_4);
+    }
+
+    private static ClientVersion resolveClientVersion(Player player) {
+        try {
+            PacketEventsAPI<?> api = PacketEvents.getAPI();
+            if (api == null) {
+                return ClientVersion.UNKNOWN;
+            }
+            PlayerManager playerManager = api.getPlayerManager();
+            if (playerManager == null) {
+                return ClientVersion.UNKNOWN;
+            }
+            ClientVersion version = playerManager.getClientVersion(player);
+            return version != null ? version : ClientVersion.UNKNOWN;
+        } catch (Throwable ignored) {
+            return ClientVersion.UNKNOWN;
+        }
     }
 
     @Override

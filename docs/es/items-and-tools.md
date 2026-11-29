@@ -182,7 +182,7 @@ Los administradores pueden explorar, filtrar, buscar y obtener cualquier ítem r
 
 ## 7. Atributos de Consumibles, Efectos Custom y Alcohol
 
-Los ítems personalizados pueden declarar física nativa de comida y consumo de Paper 1.21.8 junto con efectos instantáneos y temporales ejecutados en servidor dentro de `items/<categoría>/<item_id>.yml`:
+Los ítems personalizados pueden declarar física nativa de comida y consumo de Paper 1.21.4+ junto con efectos instantáneos y temporales ejecutados en servidor dentro de `items/<categoría>/<item_id>.yml`:
 
 ```yaml
 id: "croppy:spiced_cider"

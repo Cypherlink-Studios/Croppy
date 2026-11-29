@@ -29,5 +29,8 @@ jobs:
       - name: Grant execute permission for gradlew
         run: chmod +x gradlew
 
-      - name: Build and execute test suites
+      - name: Build and execute test suites (Paper 1.21.4 baseline)
         run: ./gradlew check test --info
+
+      - name: Verify forward compatibility (Paper 1.21.11 API)
+        run: ./gradlew check test -PpaperApiVersion=1.21.11-R0.1-SNAPSHOT --info

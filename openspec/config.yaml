@@ -1,7 +1,7 @@
 schema: spec-driven
 
 context: |
-  Target runtime: Minecraft Paper 1.21.8+, Java 21 toolchain, Gradle Kotlin DSL multi-module build.
+  Target runtime: Minecraft Paper 1.21.4–1.21.11 (including mixed 1.21.4–1.21.11 clients via ViaVersion), Java 21 toolchain, Gradle Kotlin DSL multi-module build.
   Hexagonal module boundaries:
   - croppy-api: pure Java 21 contracts, records, and ports with zero external dependencies.
   - croppy-core: pure Java 21 domain engine depending only on croppy-api and SnakeYAML (no Bukkit, Paper, NMS, or Kyori imports).
