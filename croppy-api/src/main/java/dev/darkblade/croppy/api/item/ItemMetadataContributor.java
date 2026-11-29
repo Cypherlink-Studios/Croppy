@@ -73,4 +73,15 @@ public interface ItemMetadataContributor extends Keyed {
     default Optional<String> resolveDisplayName(StoredItem item) {
         return Optional.empty();
     }
+
+    /**
+     * Optionally resolves dynamic {@link ConsumableProperties} for the constructed item stack,
+     * overriding or supplementing static {@link ItemDefinition} consumable defaults.
+     *
+     * @param item stored item
+     * @return optional dynamic consumable properties
+     */
+    default Optional<ConsumableProperties> resolveConsumableProperties(StoredItem item) {
+        return Optional.empty();
+    }
 }

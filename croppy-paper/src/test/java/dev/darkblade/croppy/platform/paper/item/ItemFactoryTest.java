@@ -455,6 +455,102 @@ class ItemFactoryTest {
         assertTrue(nutritionPlain.contains("6"), "Gold quality (2) should scale base hunger 4 -> 6: " + nutritionPlain);
     }
 
+    @Test
+    @DisplayName("createBukkitItem resolves dynamic ConsumableProperties from ItemMetadataContributor")
+    void testCreateBukkitItemDynamicContributorConsumableProperties() {
+        var metaRegistry = new dev.darkblade.croppy.core.item.DefaultItemMetadataRegistry();
+        var dynamicProps = new dev.darkblade.croppy.api.item.ConsumableProperties(
+                new dev.darkblade.croppy.api.item.FoodProperties(
+                        3, 2.4f, true, new dev.darkblade.croppy.api.item.QualityScaling(0.15, 0.15, 0.25)),
+                1.6f,
+                dev.darkblade.croppy.api.item.UseAnimation.DRINK,
+                null,
+                false,
+                Key.of("brewery", "small_bottle"),
+                null,
+                List.of()
+        );
+        metaRegistry.register(new dev.darkblade.croppy.api.item.ItemMetadataContributor() {
+            @Override public Key getKey() { return Key.of("brewery", "test_consumables"); }
+            @Override public boolean supports(dev.darkblade.croppy.api.station.StoredItem item) {
+                return item.properties().containsKey("batch_id");
+            }
+            @Override public Optional<dev.darkblade.croppy.api.item.ConsumableProperties> resolveConsumableProperties(
+                    dev.darkblade.croppy.api.station.StoredItem item) {
+                return Optional.of(dynamicProps);
+            }
+        });
+
+        ItemDefinition emptyBottleDef = new ItemDefinition(
+                Key.of("brewery", "small_bottle"), "containers", "minecraft:glass_bottle", 0,
+                Key.of("brewery", "item/small_bottle"), null, "<white>Small Bottle</white>", List.of(), Map.of(), null
+        );
+        registry.register(emptyBottleDef);
+
+        List<dev.darkblade.croppy.api.item.ConsumableProperties> appliedProps = new ArrayList<>();
+        List<Key> appliedGroups = new ArrayList<>();
+        List<Integer> appliedQualities = new ArrayList<>();
+
+        ItemFactory testFactory = new ItemFactory(null, null, registry, metaRegistry,
+                dev.darkblade.croppy.api.logging.NoOpCroppyLogger.INSTANCE) {
+            @Override
+            public ItemStack createItemStack(ItemDefinition definition, int amount, int quality) {
+                return new ItemStack() {
+                    @Override
+                    public ItemMeta getItemMeta() {
+                        return null;
+                    }
+                };
+            }
+
+            @Override
+            public void applyConsumableDataComponents(
+                    ItemStack item,
+                    dev.darkblade.croppy.api.item.ConsumableProperties props,
+                    Key fallbackCooldownGroup,
+                    int quality
+            ) {
+                appliedProps.add(props);
+                appliedGroups.add(fallbackCooldownGroup);
+                appliedQualities.add(quality);
+            }
+        };
+
+        // 1. Filled container (even at quality 0) receives contributor's dynamic ConsumableProperties
+        var filledStored = new dev.darkblade.croppy.api.station.StoredItem(
+                Key.of("brewery", "small_bottle"), 1, 0, Map.of("batch_id", "abc"));
+        testFactory.createBukkitItem(filledStored);
+        assertEquals(1, appliedProps.size());
+        assertSame(dynamicProps, appliedProps.get(0));
+        assertEquals(Key.of("brewery", "small_bottle"), appliedGroups.get(0));
+        assertEquals(0, appliedQualities.get(0));
+
+        // 2. Empty container without batch metadata receives NO consumable properties
+        appliedProps.clear();
+        appliedGroups.clear();
+        appliedQualities.clear();
+        var emptyStored = dev.darkblade.croppy.api.station.StoredItem.of(Key.of("brewery", "small_bottle"), 1);
+        testFactory.createBukkitItem(emptyStored);
+        assertTrue(appliedProps.isEmpty(), "Empty container must not receive FOOD or CONSUMABLE components");
+
+        // 3. Static ItemDefinition consumable still applies with quality scaling when no contributor overrides it
+        var staticProps = new dev.darkblade.croppy.api.item.ConsumableProperties(
+                new dev.darkblade.croppy.api.item.FoodProperties(2, 1.0f),
+                1.0f, dev.darkblade.croppy.api.item.UseAnimation.EAT, null, true, null, null, List.of());
+        ItemDefinition staticDef = new ItemDefinition(
+                Key.of("croppy", "berry_tart"), "food", "minecraft:cookie", 0,
+                null, null, "<gold>Berry Tart</gold>", List.of(), Map.of(), staticProps);
+        registry.register(staticDef);
+
+        var staticStored = new dev.darkblade.croppy.api.station.StoredItem(
+                Key.of("croppy", "berry_tart"), 1, 2, Map.of());
+        testFactory.createBukkitItem(staticStored);
+        assertEquals(1, appliedProps.size());
+        assertSame(staticProps, appliedProps.get(0));
+        assertEquals(Key.of("croppy", "berry_tart"), appliedGroups.get(0));
+        assertEquals(2, appliedQualities.get(0));
+    }
+
     private ItemMeta createMockItemMeta(
             AtomicInteger cmdRef,
             AtomicReference<NamespacedKey> modelRef,

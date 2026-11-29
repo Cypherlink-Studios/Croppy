@@ -245,10 +245,23 @@ public class ItemFactory {
             return null;
         }
         applyStoredMetadata(item, stored);
-        if (stored.quality() > 0 && defOpt.isPresent()) {
+        Optional<ConsumableProperties> dynamicConsumable = resolveContributorConsumableProperties(stored);
+        if (dynamicConsumable.isPresent()) {
+            applyConsumableDataComponents(item, dynamicConsumable.get(), stored.itemKey(), stored.quality());
+        } else if (stored.quality() > 0 && defOpt.isPresent()) {
             applyConsumableDataComponents(item, defOpt.get(), stored.quality());
         }
         return item;
+    }
+
+    private Optional<ConsumableProperties> resolveContributorConsumableProperties(StoredItem stored) {
+        for (ItemMetadataContributor contributor : matchingContributors(stored)) {
+            Optional<ConsumableProperties> resolved = contributor.resolveConsumableProperties(stored);
+            if (resolved != null && resolved.isPresent()) {
+                return resolved;
+            }
+        }
+        return Optional.empty();
     }
 
     private void applyStoredMetadata(ItemStack item, StoredItem stored) {
@@ -644,12 +657,28 @@ public class ItemFactory {
         if (item == null || definition == null || definition.getConsumableProperties().isEmpty()) {
             return;
         }
-        ConsumableProperties props = definition.getConsumableProperties().get();
+        applyConsumableDataComponents(item, definition.getConsumableProperties().get(), definition.key(), quality);
+    }
+
+    /**
+     * Applies native Paper 1.21.8 FOOD, CONSUMABLE (with empty vanilla consume-effects),
+     * USE_REMAINDER, and USE_COOLDOWN Data Components from explicit {@link ConsumableProperties}.
+     */
+    public void applyConsumableDataComponents(
+            ItemStack item,
+            ConsumableProperties props,
+            Key fallbackCooldownGroup,
+            int quality
+    ) {
+        if (item == null || props == null) {
+            return;
+        }
+        int normalizedQuality = Math.max(0, Math.min(3, quality));
         try {
             if (props.getFood().isPresent()) {
                 FoodProperties fp = props.getFood().get();
-                int scaledHunger = fp.qualityScaling().scaleHunger(fp.hunger(), quality);
-                float scaledSat = fp.qualityScaling().scaleSaturation(fp.saturation(), quality);
+                int scaledHunger = Math.max(0, Math.min(20, fp.qualityScaling().scaleHunger(fp.hunger(), normalizedQuality)));
+                float scaledSat = Math.max(0.0f, fp.qualityScaling().scaleSaturation(fp.saturation(), normalizedQuality));
                 item.setData(DataComponentTypes.FOOD, io.papermc.paper.datacomponent.item.FoodProperties.food()
                         .nutrition(scaledHunger)
                         .saturation(scaledSat)
@@ -675,15 +704,17 @@ public class ItemFactory {
 
             if (props.getCooldown().isPresent()) {
                 ConsumeCooldown cd = props.getCooldown().get();
-                Key groupKey = cd.getGroup().orElse(definition.key());
-                item.setData(DataComponentTypes.USE_COOLDOWN,
-                        UseCooldown.useCooldown(cd.seconds())
-                                .cooldownGroup(net.kyori.adventure.key.Key.key(groupKey.namespace(), groupKey.value()))
-                                .build());
+                Key groupKey = cd.getGroup().orElse(fallbackCooldownGroup);
+                if (groupKey != null) {
+                    item.setData(DataComponentTypes.USE_COOLDOWN,
+                            UseCooldown.useCooldown(cd.seconds())
+                                    .cooldownGroup(net.kyori.adventure.key.Key.key(groupKey.namespace(), groupKey.value()))
+                                    .build());
+                }
             }
         } catch (Throwable t) {
             logger.debug(LogChannel.CORE, () ->
-                    "Skipped DataComponent application for " + definition.key() + ": " + t.getMessage());
+                    "Skipped DataComponent application for " + fallbackCooldownGroup + ": " + t.getMessage());
         }
     }
 
