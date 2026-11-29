@@ -84,4 +84,15 @@ public interface ItemMetadataContributor extends Keyed {
     default Optional<ConsumableProperties> resolveConsumableProperties(StoredItem item) {
         return Optional.empty();
     }
+
+    /**
+     * Optionally resolves a dynamic max stack size override (e.g. {@code 1} for unique stateful containers)
+     * for the constructed item stack.
+     *
+     * @param item stored item
+     * @return optional max stack size in {@code [1, 99]}
+     */
+    default Optional<Integer> resolveMaxStackSize(StoredItem item) {
+        return Optional.empty();
+    }
 }

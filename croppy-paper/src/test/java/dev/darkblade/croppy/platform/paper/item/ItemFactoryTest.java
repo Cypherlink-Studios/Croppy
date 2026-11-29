@@ -551,6 +551,52 @@ class ItemFactoryTest {
         assertEquals(2, appliedQualities.get(0));
     }
 
+    @Test
+    @DisplayName("createBukkitItem applies contributor resolveMaxStackSize clamped to [1, 99] and skips when absent")
+    void testCreateBukkitItemDynamicMaxStackSize() {
+        var metaRegistry = new dev.darkblade.croppy.core.item.DefaultItemMetadataRegistry();
+        metaRegistry.register(new dev.darkblade.croppy.api.item.ItemMetadataContributor() {
+            @Override public Key getKey() { return Key.of("brewery", "stack_size_test"); }
+            @Override public boolean supports(dev.darkblade.croppy.api.station.StoredItem item) {
+                return item.properties().containsKey("max_stack_override");
+            }
+            @Override public Optional<Integer> resolveMaxStackSize(dev.darkblade.croppy.api.station.StoredItem item) {
+                return Optional.of((Integer) item.properties().get("max_stack_override"));
+            }
+        });
+
+        ItemDefinition bottleDef = new ItemDefinition(
+                Key.of("brewery", "small_bottle"), "containers", "minecraft:glass_bottle", 0,
+                null, null, "<white>Small Bottle</white>", List.of(), Map.of(), null
+        );
+        registry.register(bottleDef);
+
+        List<Integer> appliedMaxStacks = new ArrayList<>();
+        ItemFactory testFactory = new ItemFactory(null, null, registry, metaRegistry,
+                dev.darkblade.croppy.api.logging.NoOpCroppyLogger.INSTANCE) {
+            @Override
+            public ItemStack createItemStack(ItemDefinition definition, int amount, int quality) {
+                return new ItemStack() {
+                    @Override public ItemMeta getItemMeta() { return null; }
+                };
+            }
+
+            @Override
+            public void applyMaxStackSizeComponent(ItemStack item, int maxStackSize) {
+                appliedMaxStacks.add(maxStackSize);
+            }
+        };
+
+        testFactory.createBukkitItem(new dev.darkblade.croppy.api.station.StoredItem(
+                Key.of("brewery", "small_bottle"), 1, 0, Map.of("max_stack_override", 1)));
+        testFactory.createBukkitItem(new dev.darkblade.croppy.api.station.StoredItem(
+                Key.of("brewery", "small_bottle"), 1, 0, Map.of("max_stack_override", 250)));
+        testFactory.createBukkitItem(new dev.darkblade.croppy.api.station.StoredItem(
+                Key.of("brewery", "small_bottle"), 1, 0, Map.of()));
+
+        assertEquals(List.of(1, 99), appliedMaxStacks);
+    }
+
     private ItemMeta createMockItemMeta(
             AtomicInteger cmdRef,
             AtomicReference<NamespacedKey> modelRef,

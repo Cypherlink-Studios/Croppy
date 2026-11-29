@@ -251,7 +251,19 @@ public class ItemFactory {
         } else if (stored.quality() > 0 && defOpt.isPresent()) {
             applyConsumableDataComponents(item, defOpt.get(), stored.quality());
         }
+        resolveContributorMaxStackSize(stored)
+                .ifPresent(maxStack -> applyMaxStackSizeComponent(item, Math.max(1, Math.min(99, maxStack))));
         return item;
+    }
+
+    private Optional<Integer> resolveContributorMaxStackSize(StoredItem stored) {
+        for (ItemMetadataContributor contributor : matchingContributors(stored)) {
+            Optional<Integer> resolved = contributor.resolveMaxStackSize(stored);
+            if (resolved != null && resolved.isPresent()) {
+                return resolved;
+            }
+        }
+        return Optional.empty();
     }
 
     private Optional<ConsumableProperties> resolveContributorConsumableProperties(StoredItem stored) {
@@ -647,6 +659,22 @@ public class ItemFactory {
             return new NamespacedKey(parts[0], parts[1]);
         }
         return new NamespacedKey("croppy", keyStr);
+    }
+
+    /**
+     * Applies Paper's native {@code MAX_STACK_SIZE} Data Component (clamped to {@code [1, 99]}) to the stack.
+     */
+    public void applyMaxStackSizeComponent(ItemStack item, int maxStackSize) {
+        if (item == null) {
+            return;
+        }
+        int clamped = Math.max(1, Math.min(99, maxStackSize));
+        try {
+            item.setData(DataComponentTypes.MAX_STACK_SIZE, clamped);
+        } catch (Throwable t) {
+            logger.debug(LogChannel.CORE, () ->
+                    "Skipped MAX_STACK_SIZE DataComponent application: " + t.getMessage());
+        }
     }
 
     /**
