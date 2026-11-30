@@ -37,6 +37,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.function.Function;
+import java.util.function.ToIntFunction;
 
 /**
  * Compact binary serializer/deserializer for spatial station instances.
@@ -198,6 +199,25 @@ public final class StationBinaryCodec {
             Function<Key, Optional<StationDefinition>> definitionLookup,
             DataTypeRegistry dataTypeRegistry
     ) {
+        return deserialize(data, definitionLookup, dataTypeRegistry, null);
+    }
+
+    /**
+     * Deserializes binary data into a list of station instances using the provided data type registry
+     * and optional stack-size resolver for restored station storage.
+     *
+     * @param data                 binary data bytes
+     * @param definitionLookup     function resolving definitions for keys
+     * @param dataTypeRegistry     registry resolving custom and standard data types
+     * @param maxStackSizeResolver optional stack-size resolver attached to restored storage components
+     * @return list of restored station instances
+     */
+    public static List<StationInstance> deserialize(
+            byte[] data,
+            Function<Key, Optional<StationDefinition>> definitionLookup,
+            DataTypeRegistry dataTypeRegistry,
+            ToIntFunction<StoredItem> maxStackSizeResolver
+    ) {
         if (data == null || data.length == 0) {
             return Collections.emptyList();
         }
@@ -237,7 +257,8 @@ public final class StationBinaryCodec {
                 // 1. Storage
                 boolean hasStorage = in.readBoolean();
                 if (hasStorage) {
-                    DefaultStorageComponent storage = new DefaultStorageComponent(def.inputCapacity(), def.outputCapacity());
+                    DefaultStorageComponent storage = new DefaultStorageComponent(
+                            def.inputCapacity(), def.outputCapacity(), maxStackSizeResolver);
                     int inputCount = in.readInt();
                     for (int j = 0; j < inputCount; j++) {
                         Key itemKey = Key.parse(in.readUTF());

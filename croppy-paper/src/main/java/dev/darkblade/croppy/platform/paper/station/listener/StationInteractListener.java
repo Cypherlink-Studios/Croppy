@@ -374,7 +374,14 @@ public final class StationInteractListener implements Listener {
         }
 
         Key itemKey = resolveItemKey(handItem);
-        boolean added = storageOpt.get().addInput(StoredItem.of(itemKey, 1));
+        StorageComponent storage = storageOpt.get();
+        if (storage instanceof dev.darkblade.croppy.core.station.component.DefaultStorageComponent dsc && itemFactory != null) {
+            dsc.setMaxStackSizeResolver(itemFactory::resolveMaxStackSize);
+        }
+        StoredItem storedInput = itemFactory != null
+                ? itemFactory.toStoredItem(handItem).map(s -> s.withAmount(1)).orElseGet(() -> StoredItem.of(itemKey, 1))
+                : StoredItem.of(itemKey, 1);
+        boolean added = storage.addInput(storedInput);
         if (added) {
             handItem.subtract(1);
             player.playSound(player.getLocation(), Sound.ENTITY_ITEM_FRAME_ADD_ITEM, 1.0f, 1.0f);
@@ -629,7 +636,13 @@ public final class StationInteractListener implements Listener {
         // 3. Insert input
         if (handItem != null && !handItem.getType().isAir()) {
             Key itemKey = resolveItemKey(handItem);
-            boolean added = storage.addInput(StoredItem.of(itemKey, 1));
+            if (storage instanceof dev.darkblade.croppy.core.station.component.DefaultStorageComponent dsc && itemFactory != null) {
+                dsc.setMaxStackSizeResolver(itemFactory::resolveMaxStackSize);
+            }
+            StoredItem storedInput = itemFactory != null
+                    ? itemFactory.toStoredItem(handItem).map(s -> s.withAmount(1)).orElseGet(() -> StoredItem.of(itemKey, 1))
+                    : StoredItem.of(itemKey, 1);
+            boolean added = storage.addInput(storedInput);
             if (added) {
                 handItem.subtract(1);
                 player.playSound(player.getLocation(), Sound.ENTITY_ITEM_FRAME_ADD_ITEM, 1.0f, 1.0f);

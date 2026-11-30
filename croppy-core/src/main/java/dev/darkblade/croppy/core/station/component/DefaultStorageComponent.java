@@ -8,22 +8,40 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
+import java.util.function.ToIntFunction;
 
 /**
  * Thread-safe default implementation of {@link StorageComponent}.
  */
 public final class DefaultStorageComponent implements StorageComponent {
 
-    private static final int MAX_STACK_SIZE = 64;
+    private static final int DEFAULT_MAX_STACK_SIZE = 64;
 
     private final int inputCapacity;
     private final int outputCapacity;
     private final List<StoredItem> inputs = new ArrayList<>();
     private final List<StoredItem> outputs = new ArrayList<>();
+    private volatile ToIntFunction<StoredItem> maxStackSizeResolver;
 
     public DefaultStorageComponent(int inputCapacity, int outputCapacity) {
+        this(inputCapacity, outputCapacity, null);
+    }
+
+    public DefaultStorageComponent(
+            int inputCapacity,
+            int outputCapacity,
+            ToIntFunction<StoredItem> maxStackSizeResolver
+    ) {
         this.inputCapacity = Math.max(1, inputCapacity);
         this.outputCapacity = Math.max(1, outputCapacity);
+        this.maxStackSizeResolver = maxStackSizeResolver;
+    }
+
+    /**
+     * Attaches or updates the stack-size resolver used when merging stacks.
+     */
+    public void setMaxStackSizeResolver(ToIntFunction<StoredItem> maxStackSizeResolver) {
+        this.maxStackSizeResolver = maxStackSizeResolver;
     }
 
     @Override
@@ -38,33 +56,7 @@ public final class DefaultStorageComponent implements StorageComponent {
 
     @Override
     public synchronized boolean addInput(StoredItem item) {
-        Objects.requireNonNull(item, "item cannot be null");
-        if (item.amount() <= 0) {
-            return false;
-        }
-
-        // 1. Try merging into existing matching stack
-        for (int i = 0; i < inputs.size(); i++) {
-            StoredItem existing = inputs.get(i);
-            if (existing.itemKey().equals(item.itemKey()) && existing.quality() == item.quality()) {
-                int space = MAX_STACK_SIZE - existing.amount();
-                if (space >= item.amount()) {
-                    inputs.set(i, existing.withAmount(existing.amount() + item.amount()));
-                    return true;
-                } else if (space > 0 && inputs.size() < inputCapacity) {
-                    inputs.set(i, existing.withAmount(MAX_STACK_SIZE));
-                    inputs.add(item.withAmount(item.amount() - space));
-                    return true;
-                }
-            }
-        }
-
-        // 2. Add as a new slot if capacity allows
-        if (inputs.size() >= inputCapacity) {
-            return false;
-        }
-        inputs.add(item);
-        return true;
+        return addToSlotList(inputs, inputCapacity, item);
     }
 
     @Override
@@ -103,31 +95,59 @@ public final class DefaultStorageComponent implements StorageComponent {
 
     @Override
     public synchronized boolean addOutput(StoredItem item) {
+        return addToSlotList(outputs, outputCapacity, item);
+    }
+
+    private boolean addToSlotList(List<StoredItem> slots, int capacity, StoredItem item) {
         Objects.requireNonNull(item, "item cannot be null");
         if (item.amount() <= 0) {
             return false;
         }
 
-        for (int i = 0; i < outputs.size(); i++) {
-            StoredItem existing = outputs.get(i);
-            if (existing.itemKey().equals(item.itemKey()) && existing.quality() == item.quality()) {
-                int space = MAX_STACK_SIZE - existing.amount();
-                if (space >= item.amount()) {
-                    outputs.set(i, existing.withAmount(existing.amount() + item.amount()));
-                    return true;
-                } else if (space > 0 && outputs.size() < outputCapacity) {
-                    outputs.set(i, existing.withAmount(MAX_STACK_SIZE));
-                    outputs.add(item.withAmount(item.amount() - space));
-                    return true;
-                }
+        int maxStack = resolveMaxStackSize(item);
+        int availableSpace = 0;
+        for (StoredItem existing : slots) {
+            if (canStack(existing, item) && existing.amount() < maxStack) {
+                availableSpace += (maxStack - existing.amount());
+            }
+        }
+        int emptySlots = Math.max(0, capacity - slots.size());
+        availableSpace += emptySlots * maxStack;
+        if (availableSpace < item.amount()) {
+            return false;
+        }
+
+        int remaining = item.amount();
+        for (int i = 0; i < slots.size() && remaining > 0; i++) {
+            StoredItem existing = slots.get(i);
+            if (canStack(existing, item) && existing.amount() < maxStack) {
+                int add = Math.min(remaining, maxStack - existing.amount());
+                slots.set(i, existing.withAmount(existing.amount() + add));
+                remaining -= add;
             }
         }
 
-        if (outputs.size() >= outputCapacity) {
-            return false;
+        while (remaining > 0 && slots.size() < capacity) {
+            int add = Math.min(remaining, maxStack);
+            slots.add(item.withAmount(add));
+            remaining -= add;
         }
-        outputs.add(item);
-        return true;
+        return remaining == 0;
+    }
+
+    private int resolveMaxStackSize(StoredItem item) {
+        ToIntFunction<StoredItem> resolver = this.maxStackSizeResolver;
+        if (resolver == null) {
+            return DEFAULT_MAX_STACK_SIZE;
+        }
+        int resolved = resolver.applyAsInt(item);
+        return Math.max(1, Math.min(99, resolved));
+    }
+
+    private static boolean canStack(StoredItem existing, StoredItem incoming) {
+        return existing.itemKey().equals(incoming.itemKey())
+                && existing.quality() == incoming.quality()
+                && existing.properties().equals(incoming.properties());
     }
 
     @Override

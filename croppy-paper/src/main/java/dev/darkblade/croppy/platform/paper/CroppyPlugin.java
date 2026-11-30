@@ -874,6 +874,9 @@ public class CroppyPlugin extends JavaPlugin {
             this.itemFactory = new ItemFactory(this, core.getItemRegistry(), core.getItemMetadataRegistry(), this.croppyLogger);
         }
         this.itemFactory.setAutoLoreEnabled(this.pluginConfig.isConsumablesAutoLore());
+        if (this.stationStorage instanceof dev.darkblade.croppy.platform.paper.storage.PdcStationStorage pdcStorage) {
+            pdcStorage.setMaxStackSizeResolver(this.itemFactory::resolveMaxStackSize);
+        }
         this.croppyLogger.debug(LogChannel.LOADER, () -> "Registered " + loaded + " custom items across "
                 + core.getItemRegistry().getCategories().size() + " categories.");
     }

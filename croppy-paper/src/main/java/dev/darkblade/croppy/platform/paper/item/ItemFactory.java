@@ -266,6 +266,38 @@ public class ItemFactory {
         return Optional.empty();
     }
 
+    /**
+     * Resolves the effective max stack size in {@code [1, 99]} for a {@link StoredItem},
+     * consulting registered {@link ItemMetadataContributor}s first, then the item's
+     * {@link ItemDefinition} material or vanilla {@link Material}.
+     */
+    public int resolveMaxStackSize(StoredItem stored) {
+        if (stored == null) {
+            return 64;
+        }
+        Optional<Integer> contributorLimit = resolveContributorMaxStackSize(stored);
+        if (contributorLimit.isPresent()) {
+            return Math.max(1, Math.min(99, contributorLimit.get()));
+        }
+
+        Optional<ItemDefinition> defOpt = itemRegistry.get(stored.itemKey());
+        if (defOpt.isPresent()) {
+            Material mat = resolveMaterial(defOpt.get().materialKey());
+            if (mat != null && mat.getMaxStackSize() > 0) {
+                return Math.max(1, Math.min(99, mat.getMaxStackSize()));
+            }
+        } else {
+            Material mat = resolveMaterial(stored.itemKey().value());
+            if (mat == Material.BARRIER && !stored.itemKey().value().equalsIgnoreCase("BARRIER")) {
+                mat = resolveMaterial(stored.itemKey().asString());
+            }
+            if (mat != null && mat != Material.BARRIER && mat.getMaxStackSize() > 0) {
+                return Math.max(1, Math.min(99, mat.getMaxStackSize()));
+            }
+        }
+        return 64;
+    }
+
     private Optional<ConsumableProperties> resolveContributorConsumableProperties(StoredItem stored) {
         for (ItemMetadataContributor contributor : matchingContributors(stored)) {
             Optional<ConsumableProperties> resolved = contributor.resolveConsumableProperties(stored);

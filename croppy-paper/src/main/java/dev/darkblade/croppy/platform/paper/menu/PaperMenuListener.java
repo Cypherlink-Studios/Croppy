@@ -23,6 +23,7 @@ import dev.darkblade.croppy.api.station.component.StorageComponent;
 import dev.darkblade.croppy.api.station.component.ThermalComponent;
 import dev.darkblade.croppy.core.menu.MenuExpressionEvaluator;
 import dev.darkblade.croppy.core.process.ProcessEngine;
+import dev.darkblade.croppy.core.station.component.DefaultStorageComponent;
 import dev.darkblade.croppy.platform.paper.CroppyPlugin;
 import dev.darkblade.croppy.platform.paper.i18n.PaperMessageService;
 import dev.darkblade.croppy.platform.paper.item.ItemFactory;
@@ -505,7 +506,7 @@ public final class PaperMenuListener implements Listener {
         for (int slot : inputSlots) {
             ItemStack existing = inv.getItem(slot);
             if (existing != null && existing.isSimilar(item)) {
-                int max = existing.getMaxStackSize();
+                int max = resolveGuiMaxStackSize(existing);
                 int space = max - existing.getAmount();
                 if (space > 0) {
                     int add = Math.min(space, remaining);
@@ -523,17 +524,29 @@ public final class PaperMenuListener implements Listener {
             for (int slot : inputSlots) {
                 ItemStack existing = inv.getItem(slot);
                 if (existing == null || existing.getType().isAir()) {
+                    int toPlace = Math.min(remaining, resolveGuiMaxStackSize(item));
                     ItemStack placed = item.clone();
-                    placed.setAmount(remaining);
+                    placed.setAmount(toPlace);
                     inv.setItem(slot, placed);
-                    remaining = 0;
-                    break;
+                    remaining -= toPlace;
+                    if (remaining <= 0) break;
                 }
             }
         }
 
         // Update player's stack
         item.setAmount(remaining);
+    }
+
+    private int resolveGuiMaxStackSize(ItemStack stack) {
+        if (stack == null || stack.getType().isAir()) {
+            return 64;
+        }
+        int bukkitMax = stack.getMaxStackSize() > 0 ? stack.getMaxStackSize() : 64;
+        int domainMax = itemFactory.toStoredItem(stack)
+                .map(itemFactory::resolveMaxStackSize)
+                .orElse(64);
+        return Math.max(1, Math.min(bukkitMax, domainMax));
     }
 
     private void scheduleSync(PaperMenuHolder holder, Player player) {
@@ -595,6 +608,9 @@ public final class PaperMenuListener implements Listener {
         }
 
         StorageComponent storage = storageOpt.get();
+        if (storage instanceof DefaultStorageComponent defaultStorage) {
+            defaultStorage.setMaxStackSizeResolver(itemFactory::resolveMaxStackSize);
+        }
         storage.clear();
 
         MenuDefinition menu = holder.getMenu();

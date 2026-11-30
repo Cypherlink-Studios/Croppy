@@ -2,6 +2,7 @@ package dev.darkblade.croppy.platform.paper.storage;
 
 import dev.darkblade.croppy.api.station.StationInstance;
 import dev.darkblade.croppy.api.station.StationRegistry;
+import dev.darkblade.croppy.api.station.StoredItem;
 import dev.darkblade.croppy.api.storage.StationStorage;
 import dev.darkblade.croppy.api.variable.DataTypeRegistry;
 import dev.darkblade.croppy.api.world.BlockPosition;
@@ -19,6 +20,7 @@ import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
+import java.util.function.ToIntFunction;
 
 /**
  * Paper adapter implementation persisting station instances within Chunk PersistentDataContainers (PDC).
@@ -29,6 +31,7 @@ public final class PdcStationStorage implements StationStorage {
     private final NamespacedKey storageKey;
     private final StationRegistry stationRegistry;
     private final DataTypeRegistry dataTypeRegistry;
+    private volatile ToIntFunction<StoredItem> maxStackSizeResolver;
 
     public PdcStationStorage(Plugin plugin, StationRegistry stationRegistry) {
         this(plugin, stationRegistry, null);
@@ -53,6 +56,10 @@ public final class PdcStationStorage implements StationStorage {
         this.dataTypeRegistry = dataTypeRegistry;
     }
 
+    public void setMaxStackSizeResolver(ToIntFunction<StoredItem> maxStackSizeResolver) {
+        this.maxStackSizeResolver = maxStackSizeResolver;
+    }
+
     @Override
     public Collection<StationInstance> loadChunk(String worldName, int chunkX, int chunkZ) {
         World world = server.getWorld(worldName);
@@ -67,7 +74,7 @@ public final class PdcStationStorage implements StationStorage {
             return Collections.emptyList();
         }
 
-        return StationBinaryCodec.deserialize(bytes, stationRegistry::get, dataTypeRegistry);
+        return StationBinaryCodec.deserialize(bytes, stationRegistry::get, dataTypeRegistry, maxStackSizeResolver);
     }
 
     @Override

@@ -141,7 +141,11 @@ public final class StationBlockListener implements Listener {
         float effectiveYaw = RotationCalculator.calculate(playerYaw + 180.0f, def.rotationMode());
 
         DefaultStationInstance station = new DefaultStationInstance(def.key(), pos, def, effectiveYaw);
-        station.setComponent(StorageComponent.class, new DefaultStorageComponent(def.inputCapacity(), def.outputCapacity()));
+        station.setComponent(StorageComponent.class, new DefaultStorageComponent(
+                def.inputCapacity(),
+                def.outputCapacity(),
+                itemFactory != null ? itemFactory::resolveMaxStackSize : null
+        ));
         station.setComponent(ProcessComponent.class, new DefaultProcessComponent());
         if (def.hasDisplay()) {
             station.setComponent(DisplayComponent.class, new DefaultDisplayComponent());

@@ -137,4 +137,48 @@ class DefaultStorageComponentTest {
         assertTrue(storage.getInputs().isEmpty());
         assertTrue(storage.getOutputs().isEmpty());
     }
+
+    @Test
+    @DisplayName("Should respect per-item maxStackSize for non-stackable and 16-stack items")
+    void testRespectsMaxStackSizePerItem() {
+        DefaultStorageComponent storage = new DefaultStorageComponent(3, 3, item -> {
+            if (item.itemKey().equals(milkKey)) return 1;
+            if (item.itemKey().equals(eggKey)) return 16;
+            return 64;
+        });
+
+        assertTrue(storage.addInput(StoredItem.of(milkKey, 1)));
+        assertTrue(storage.addInput(StoredItem.of(milkKey, 1)));
+        assertEquals(2, storage.getInputs().size(), "Non-stackable items must occupy separate slots");
+        assertEquals(1, storage.getInputs().get(0).amount());
+        assertEquals(1, storage.getInputs().get(1).amount());
+
+        assertFalse(storage.addInput(StoredItem.of(eggKey, 20)),
+                "20 eggs require 2 slots (16 + 4), so atomic insertion into 1 remaining slot must fail");
+        assertEquals(2, storage.getInputs().size(), "Failed atomic insert must leave existing slots untouched");
+
+        assertTrue(storage.addInput(StoredItem.of(eggKey, 16)));
+        assertFalse(storage.addInput(StoredItem.of(milkKey, 1)), "No free slots left after 2 milk buckets and 1 egg stack");
+
+        assertTrue(storage.addOutput(StoredItem.of(milkKey, 1)));
+        assertTrue(storage.addOutput(StoredItem.of(milkKey, 1)));
+        assertEquals(2, storage.getOutputs().size(), "Non-stackable output items must not merge");
+    }
+
+    @Test
+    @DisplayName("Should not stack items with different properties metadata even when key and quality match")
+    void testDifferentPropertiesNeverMerge() {
+        DefaultStorageComponent storage = new DefaultStorageComponent(4, 4);
+
+        StoredItem wineBottle = new StoredItem(Key.of("brewery", "small_bottle"), 1, 1,
+                java.util.Map.of("brewery_batch_id", "batch-1"));
+        StoredItem beerBottle = new StoredItem(Key.of("brewery", "small_bottle"), 1, 1,
+                java.util.Map.of("brewery_batch_id", "batch-2"));
+
+        assertTrue(storage.addOutput(wineBottle));
+        assertTrue(storage.addOutput(beerBottle));
+        assertEquals(2, storage.getOutputs().size());
+        assertEquals("batch-1", storage.getOutputs().get(0).properties().get("brewery_batch_id"));
+        assertEquals("batch-2", storage.getOutputs().get(1).properties().get("brewery_batch_id"));
+    }
 }

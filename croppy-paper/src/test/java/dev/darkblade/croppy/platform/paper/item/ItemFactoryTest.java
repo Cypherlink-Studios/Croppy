@@ -597,6 +597,43 @@ class ItemFactoryTest {
         assertEquals(List.of(1, 99), appliedMaxStacks);
     }
 
+    @Test
+    @DisplayName("resolveMaxStackSize honors contributor overrides, custom ItemDefinition material, and vanilla limits")
+    void testResolveMaxStackSize() {
+        var metaRegistry = new dev.darkblade.croppy.core.item.DefaultItemMetadataRegistry();
+        metaRegistry.register(new dev.darkblade.croppy.api.item.ItemMetadataContributor() {
+            @Override public Key getKey() { return Key.of("brewery", "stack_resolver_test"); }
+            @Override public boolean supports(dev.darkblade.croppy.api.station.StoredItem item) {
+                return item.properties().containsKey("brewery_batch_id");
+            }
+            @Override public Optional<Integer> resolveMaxStackSize(dev.darkblade.croppy.api.station.StoredItem item) {
+                return Optional.of(1);
+            }
+        });
+        registry.register(new ItemDefinition(
+                Key.of("brewery", "small_bottle"), "containers", "minecraft:paper", 0,
+                null, null, "<white>Small Bottle</white>", List.of(), Map.of(), null));
+        registry.register(new ItemDefinition(
+                Key.of("croppy", "vegetable_stew"), "ingredients", "MUSHROOM_STEW", 0,
+                null, null, "<white>Stew</white>", List.of(), Map.of(), null));
+
+        ItemFactory factory = new ItemFactory(null, null, registry, metaRegistry,
+                dev.darkblade.croppy.api.logging.NoOpCroppyLogger.INSTANCE);
+
+        assertEquals(1, factory.resolveMaxStackSize(new dev.darkblade.croppy.api.station.StoredItem(
+                Key.of("brewery", "small_bottle"), 1, 0, Map.of("brewery_batch_id", "b1"))));
+        assertEquals(64, factory.resolveMaxStackSize(
+                dev.darkblade.croppy.api.station.StoredItem.of(Key.of("brewery", "small_bottle"), 1)));
+        assertEquals(1, factory.resolveMaxStackSize(
+                dev.darkblade.croppy.api.station.StoredItem.of(Key.of("croppy", "vegetable_stew"), 1)));
+        assertEquals(1, factory.resolveMaxStackSize(
+                dev.darkblade.croppy.api.station.StoredItem.of(Key.of("minecraft", "water_bucket"), 1)));
+        assertEquals(16, factory.resolveMaxStackSize(
+                dev.darkblade.croppy.api.station.StoredItem.of(Key.of("minecraft", "egg"), 1)));
+        assertEquals(64, factory.resolveMaxStackSize(
+                dev.darkblade.croppy.api.station.StoredItem.of(Key.of("minecraft", "wheat"), 1)));
+    }
+
     private ItemMeta createMockItemMeta(
             AtomicInteger cmdRef,
             AtomicReference<NamespacedKey> modelRef,
