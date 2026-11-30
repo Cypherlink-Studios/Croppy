@@ -4,7 +4,7 @@ plugins {
 
 allprojects {
     group = "dev.darkblade.croppy"
-    version = "0.17.0"
+    version = "0.17.1"
 
     repositories {
         mavenCentral()
