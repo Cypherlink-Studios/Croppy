@@ -991,6 +991,9 @@ public class CroppyPlugin extends JavaPlugin {
                 this.croppyLogger);
         this.stationViewerTracker = new dev.darkblade.croppy.platform.paper.station.display.StationViewerTracker(
                 getServer(), this.packetStationRenderer, this.itemFactory, this.croppyLogger, core.getProcessRegistry(), core.getRuleEngine());
+        core.registerService(
+                dev.darkblade.croppy.platform.paper.station.PaperStationService.StationViewerTrackerService.class,
+                new dev.darkblade.croppy.platform.paper.station.PaperStationService.StationViewerTrackerService(this.stationViewerTracker));
 
         this.stationTicker = new dev.darkblade.croppy.platform.paper.station.PaperStationTicker(
                 this,
@@ -1003,6 +1006,7 @@ public class CroppyPlugin extends JavaPlugin {
                 this.stationViewerTracker,
                 this.fuelService,
                 core.getProcessRegistry(),
+                core.getStationTickRegistry(),
                 20L,
                 this.croppyLogger);
         this.stationTicker.start();

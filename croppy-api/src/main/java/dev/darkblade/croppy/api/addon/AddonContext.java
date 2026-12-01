@@ -19,6 +19,8 @@ import dev.darkblade.croppy.api.rule.RuleRegistry;
 import dev.darkblade.croppy.api.species.SpeciesRegistry;
 import dev.darkblade.croppy.api.station.StationActionRegistry;
 import dev.darkblade.croppy.api.station.StationRegistry;
+import dev.darkblade.croppy.api.station.StationService;
+import dev.darkblade.croppy.api.station.StationTickListener;
 import dev.darkblade.croppy.api.storage.DatabaseService;
 import dev.darkblade.croppy.api.variable.DataTypeRegistry;
 
@@ -174,6 +176,23 @@ public interface AddonContext {
      * @param listener process listener
      */
     void registerProcessListener(ProcessListener listener);
+
+    /**
+     * Registers a {@link StationTickListener} for the specified station key under this addon's lifecycle.
+     * Automatically unregistered when the addon is disabled.
+     *
+     * @param stationKey target station key
+     * @param listener   station tick listener
+     */
+    default void registerStationTickListener(dev.darkblade.croppy.api.identifier.Key stationKey, StationTickListener listener) {
+    }
+
+    /**
+     * @return the station runtime service for spatial lookup and process control, if available
+     */
+    default Optional<StationService> getStationService() {
+        return Optional.empty();
+    }
 
     /**
      * Submits a managed asynchronous task under this addon's lifecycle.

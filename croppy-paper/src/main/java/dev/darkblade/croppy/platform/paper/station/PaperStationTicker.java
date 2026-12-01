@@ -19,6 +19,7 @@ import dev.darkblade.croppy.api.process.ProcessState;
 import dev.darkblade.croppy.api.rule.RuleAction;
 import dev.darkblade.croppy.api.rule.RuleTrigger;
 import dev.darkblade.croppy.api.station.StationInstance;
+import dev.darkblade.croppy.api.station.StationTickListener;
 import dev.darkblade.croppy.api.station.StoredItem;
 import dev.darkblade.croppy.api.station.component.DisplayComponent;
 import dev.darkblade.croppy.api.station.component.HeatSourceComponent;
@@ -30,6 +31,7 @@ import dev.darkblade.croppy.core.process.ProcessEngine;
 import dev.darkblade.croppy.core.rule.RuleEngine;
 import dev.darkblade.croppy.core.rule.RuleExecution;
 import dev.darkblade.croppy.core.station.DefaultStationManager;
+import dev.darkblade.croppy.core.station.DefaultStationTickRegistry;
 import dev.darkblade.croppy.core.station.StationStateEvaluator;
 import dev.darkblade.croppy.core.station.component.DefaultHeatSourceComponent;
 import dev.darkblade.croppy.platform.paper.growth.PaperDisplaySynchronizer;
@@ -64,6 +66,7 @@ public final class PaperStationTicker implements Runnable {
     private final dev.darkblade.croppy.platform.paper.station.display.StationViewerTracker viewerTracker;
     private final FuelProvider fuelProvider;
     private final ProcessRegistry processRegistry;
+    private final DefaultStationTickRegistry stationTickRegistry;
     private final long tickIntervalTicks;
     private final CroppyLogger logger;
     private BukkitTask task;
@@ -79,6 +82,7 @@ public final class PaperStationTicker implements Runnable {
             dev.darkblade.croppy.platform.paper.station.display.StationViewerTracker viewerTracker,
             FuelProvider fuelProvider,
             ProcessRegistry processRegistry,
+            DefaultStationTickRegistry stationTickRegistry,
             long tickIntervalTicks,
             CroppyLogger logger
     ) {
@@ -92,10 +96,28 @@ public final class PaperStationTicker implements Runnable {
         this.viewerTracker = viewerTracker;
         this.fuelProvider = fuelProvider;
         this.processRegistry = processRegistry;
+        this.stationTickRegistry = stationTickRegistry;
         this.tickIntervalTicks = Math.max(1, tickIntervalTicks);
         this.logger = logger != null
                 ? logger
                 : (plugin.getLogger() != null ? new JulCroppyLogger(plugin.getLogger()) : NoOpCroppyLogger.INSTANCE);
+    }
+
+    public PaperStationTicker(
+            Plugin plugin,
+            DefaultStationManager stationManager,
+            ProcessEngine processEngine,
+            PaperThermalEvaluator thermalEvaluator,
+            RuleEngine ruleEngine,
+            PaperDisplaySynchronizer displaySynchronizer,
+            ItemFactory itemFactory,
+            dev.darkblade.croppy.platform.paper.station.display.StationViewerTracker viewerTracker,
+            FuelProvider fuelProvider,
+            ProcessRegistry processRegistry,
+            long tickIntervalTicks,
+            CroppyLogger logger
+    ) {
+        this(plugin, stationManager, processEngine, thermalEvaluator, ruleEngine, displaySynchronizer, itemFactory, viewerTracker, fuelProvider, processRegistry, null, tickIntervalTicks, logger);
     }
 
     public PaperStationTicker(
@@ -244,6 +266,17 @@ public final class PaperStationTicker implements Runnable {
         List<RuleExecution> executions = ruleEngine.evaluateAndApply(RuleTrigger.STATION_TICK, station, context);
         for (RuleExecution exec : executions) {
             executeRulePlatformActions(world, pos, exec.appliedActions());
+        }
+
+        // 3.5 Addon Station Tick Listeners
+        if (stationTickRegistry != null) {
+            for (StationTickListener listener : stationTickRegistry.getListeners(station.getStationKey())) {
+                try {
+                    listener.onTick(station, tickIntervalTicks);
+                } catch (Throwable t) {
+                    logger.error(LogChannel.STATION, "Addon StationTickListener failed for " + station.getStationKey(), t);
+                }
+            }
         }
 
         // 4. Multi-sensory ambient particles & sound loops

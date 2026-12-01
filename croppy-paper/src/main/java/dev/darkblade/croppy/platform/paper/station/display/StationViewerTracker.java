@@ -18,7 +18,9 @@ import dev.darkblade.croppy.api.station.StationInstance;
 import dev.darkblade.croppy.api.station.StationStateDefinition;
 import dev.darkblade.croppy.api.station.component.DisplayComponent;
 import dev.darkblade.croppy.api.station.component.HeatSourceComponent;
+import dev.darkblade.croppy.api.station.component.MultiSlotComponent;
 import dev.darkblade.croppy.api.station.component.ProcessComponent;
+import dev.darkblade.croppy.api.station.component.StationSlotState;
 import dev.darkblade.croppy.api.station.component.StorageComponent;
 import dev.darkblade.croppy.api.station.component.ThermalComponent;
 import dev.darkblade.croppy.api.station.visual.BillboardMode;
@@ -168,6 +170,8 @@ public class StationViewerTracker {
             hasInputs = !storageOpt.get().getInputs().isEmpty();
             hasOutputs = !storageOpt.get().getOutputs().isEmpty();
         }
+        Optional<MultiSlotComponent> multiSlotOpt = station.getComponent(MultiSlotComponent.class);
+        boolean hasSlotItems = multiSlotOpt.map(MultiSlotComponent::hasAnyItems).orElse(false);
 
         // Process info
         float progress = displayComp.getProgress();
@@ -320,7 +324,7 @@ public class StationViewerTracker {
         // Idle & Visibility Evaluation
         boolean isCold = temp <= 25.0;
         boolean isProcessActive = hasProcess && pState != ProcessState.IDLE;
-        boolean isIdle = !isProcessActive && !hasInputs && !hasOutputs && isCold;
+        boolean isIdle = !isProcessActive && !hasInputs && !hasOutputs && !hasSlotItems && isCold;
         boolean textDisplayVisible = textTemplate != null
                 && textTemplate.enabled()
                 && !fallbackActive
@@ -372,6 +376,23 @@ public class StationViewerTracker {
         if (brightnessChanged) {
             display.setLastBrightnessOverride(ambientBrightness);
         }
+
+        List<DisplayTransform> slotTransforms = visual.slotTransforms();
+        MultiSlotComponent multiSlot = multiSlotOpt.orElse(null);
+        int activeSlotCount = (multiSlot != null && !slotTransforms.isEmpty())
+                ? Math.min(multiSlot.getSlotCount(), slotTransforms.size())
+                : 0;
+        ItemStack[] resolvedSlotItems = (activeSlotCount > 0) ? new ItemStack[activeSlotCount] : null;
+        if (resolvedSlotItems != null) {
+            for (int s = 0; s < activeSlotCount; s++) {
+                resolvedSlotItems[s] = multiSlot.getSlot(s)
+                        .flatMap(StationSlotState::getItem)
+                        .map(itemFactory::createBukkitItem)
+                        .orElse(null);
+            }
+        }
+        boolean multiSlotDirty = multiSlot != null && multiSlot.isDirty();
+        int slotViewDistance = (procConfig != null) ? procConfig.viewDistance() : 24;
 
         Collection<? extends Player> players = world.getPlayers();
         for (Player player : players) {
@@ -425,6 +446,29 @@ public class StationViewerTracker {
                 renderer.destroyEntities(player, display.getEntityId(VisualTier.PROCESS_ITEM));
             }
 
+            // 2.5 Per-Slot Virtual Item Displays
+            if (resolvedSlotItems != null) {
+                boolean slotInRange = distSq <= ((long) slotViewDistance * slotViewDistance);
+                for (int s = 0; s < activeSlotCount; s++) {
+                    ItemStack slotItem = resolvedSlotItems[s];
+                    boolean viewingSlot = display.isViewingSlot(s, playerId);
+                    if (isRenderableSlotItem(slotItem)) {
+                        if (slotInRange && !viewingSlot) {
+                            display.addSlotViewer(s, playerId);
+                            renderer.spawnSlotItem(player, display, s, slotTransforms.get(s), slotItem, 2);
+                        } else if (!slotInRange && viewingSlot) {
+                            display.removeSlotViewer(s, playerId);
+                            renderer.destroyEntities(player, display.getOrCreateSlotEntityId(s));
+                        } else if (slotInRange && viewingSlot && (multiSlotDirty || brightnessChanged)) {
+                            renderer.updateSlotItemMetadata(player, display, s, slotTransforms.get(s), slotItem, 2);
+                        }
+                    } else if (viewingSlot) {
+                        display.removeSlotViewer(s, playerId);
+                        renderer.destroyEntities(player, display.getOrCreateSlotEntityId(s));
+                    }
+                }
+            }
+
             // 3. Text Display Tier
             if (textTemplate != null && textTemplate.enabled()) {
                 boolean inRange = distSq <= ((long) textTemplate.viewDistance() * textTemplate.viewDistance());
@@ -476,6 +520,9 @@ public class StationViewerTracker {
         }
 
         displayComp.setDirty(false);
+        if (multiSlot != null) {
+            multiSlot.setDirty(false);
+        }
     }
 
     /**
@@ -631,6 +678,18 @@ public class StationViewerTracker {
         );
 
         return new StationVisualDefinition(null, proc, text);
+    }
+
+    private boolean isRenderableSlotItem(ItemStack item) {
+        if (item == null) {
+            return false;
+        }
+        try {
+            return !item.getType().isAir();
+        } catch (NullPointerException ignored) {
+            // Offline unit tests construct Paper ItemStacks without a live Bukkit craftDelegate
+            return true;
+        }
     }
 
     private ItemStack resolveItemStack(Key itemKey) {

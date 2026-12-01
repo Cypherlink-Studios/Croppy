@@ -160,10 +160,7 @@ public final class PaperThermalEvaluator {
             return;
         }
 
-        BlockPosition pos = station.getPosition();
-        BlockPosition posBelow = new BlockPosition(pos.worldName(), pos.x(), pos.y() - 1, pos.z());
-        Block blockBelow = (world != null) ? world.getBlockAt(pos.x(), pos.y() - 1, pos.z()) : null;
-        HeatSourceResult result = evaluateHeatSource(posBelow, blockBelow);
+        HeatSourceResult result = evaluateStationThermalInput(station, world);
 
         ThermalComponent thermal = thermalOpt.get();
         double oldTemp = thermal.getTemperature();
@@ -182,5 +179,25 @@ public final class PaperThermalEvaluator {
                 d.setDirty(true);
             });
         }
+    }
+
+    private HeatSourceResult evaluateStationThermalInput(StationInstance station, World world) {
+        boolean selfHeat = Boolean.parseBoolean(
+                station.getDefinition().properties().getOrDefault("self_heat", "false"));
+        if (selfHeat) {
+            Optional<HeatSourceComponent> selfHeatOpt = station.getComponent(HeatSourceComponent.class);
+            if (selfHeatOpt.isPresent()) {
+                HeatSourceComponent hs = selfHeatOpt.get();
+                if (hs.isActive() && hs.isBurning()) {
+                    return new HeatSourceResult(true, hs.getOutputTemperature());
+                }
+                return new HeatSourceResult(false, DEFAULT_AMBIENT_TEMPERATURE);
+            }
+        }
+
+        BlockPosition pos = station.getPosition();
+        BlockPosition posBelow = new BlockPosition(pos.worldName(), pos.x(), pos.y() - 1, pos.z());
+        Block blockBelow = (world != null) ? world.getBlockAt(pos.x(), pos.y() - 1, pos.z()) : null;
+        return evaluateHeatSource(posBelow, blockBelow);
     }
 }

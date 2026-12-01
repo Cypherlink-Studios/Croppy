@@ -8,7 +8,9 @@ import dev.darkblade.croppy.api.station.StationInstance;
 import dev.darkblade.croppy.api.station.StoredItem;
 import dev.darkblade.croppy.api.station.component.DisplayComponent;
 import dev.darkblade.croppy.api.station.component.HeatSourceComponent;
+import dev.darkblade.croppy.api.station.component.MultiSlotComponent;
 import dev.darkblade.croppy.api.station.component.ProcessComponent;
+import dev.darkblade.croppy.api.station.component.StationSlotState;
 import dev.darkblade.croppy.api.station.component.StorageComponent;
 import dev.darkblade.croppy.api.station.component.ThermalComponent;
 import dev.darkblade.croppy.api.variable.DataTypeRegistry;
@@ -18,6 +20,7 @@ import dev.darkblade.croppy.core.process.DefaultProcessInstance;
 import dev.darkblade.croppy.core.station.DefaultStationInstance;
 import dev.darkblade.croppy.core.station.component.DefaultDisplayComponent;
 import dev.darkblade.croppy.core.station.component.DefaultHeatSourceComponent;
+import dev.darkblade.croppy.core.station.component.DefaultMultiSlotComponent;
 import dev.darkblade.croppy.core.station.component.DefaultProcessComponent;
 import dev.darkblade.croppy.core.station.component.DefaultStorageComponent;
 import dev.darkblade.croppy.core.station.component.DefaultThermalComponent;
@@ -45,7 +48,7 @@ import java.util.function.ToIntFunction;
 public final class StationBinaryCodec {
 
     private static final int MAGIC = 0x53544154; // 'STAT'
-    public static final int CURRENT_VERSION = 6;
+    public static final int CURRENT_VERSION = 7;
     private static final byte TAG_STRING = 1;
     private static final byte TAG_INT = 2;
     private static final byte TAG_LONG = 3;
@@ -166,6 +169,29 @@ public final class StationBinaryCodec {
                 out.writeBoolean(hasVariables);
                 if (hasVariables) {
                     VariableStoreBinaryCodec.write(out, varStoreOpt.get());
+                }
+
+                // 7. Multi-Slot Component (version 7+)
+                Optional<MultiSlotComponent> multiSlotOpt = station.getComponent(MultiSlotComponent.class);
+                out.writeBoolean(multiSlotOpt.isPresent());
+                if (multiSlotOpt.isPresent()) {
+                    MultiSlotComponent multiSlot = multiSlotOpt.get();
+                    List<StationSlotState> slots = multiSlot.getSlots();
+                    out.writeInt(slots.size());
+                    for (StationSlotState slot : slots) {
+                        Optional<StoredItem> itemOpt = slot.getItem();
+                        out.writeBoolean(itemOpt.isPresent());
+                        if (itemOpt.isPresent()) {
+                            StoredItem item = itemOpt.get();
+                            out.writeUTF(item.itemKey().asString());
+                            out.writeInt(item.amount());
+                            out.writeInt(item.quality());
+                            writeScalarMap(out, item.properties());
+                        }
+                        out.writeLong(slot.getElapsedTicks());
+                        out.writeUTF(slot.getPhase());
+                        writeScalarMap(out, slot.getAttributes());
+                    }
                 }
             }
         } catch (IOException e) {
@@ -351,6 +377,38 @@ public final class StationBinaryCodec {
                             .initializeFromSpecs(def.defaultVariables(), effectiveRegistry);
                 }
 
+                // 7. Multi-Slot Component (version 7+)
+                if (version >= 7) {
+                    boolean hasMultiSlot = in.readBoolean();
+                    if (hasMultiSlot) {
+                        int slotCount = in.readInt();
+                        DefaultMultiSlotComponent multiSlot = new DefaultMultiSlotComponent(Math.max(1, slotCount));
+                        for (int s = 0; s < slotCount; s++) {
+                            boolean hasSlotItem = in.readBoolean();
+                            StoredItem slotItem = null;
+                            if (hasSlotItem) {
+                                Key itemKey = Key.parse(in.readUTF());
+                                int amount = in.readInt();
+                                int quality = in.readInt();
+                                Map<String, Object> props = readScalarMap(in);
+                                slotItem = new StoredItem(itemKey, amount, quality, props);
+                            }
+                            long elapsed = in.readLong();
+                            String phase = in.readUTF();
+                            Map<String, Object> attrs = readScalarMap(in);
+                            final StoredItem finalItem = slotItem;
+                            multiSlot.getSlot(s).ifPresent(slot -> {
+                                slot.setItem(finalItem);
+                                slot.setElapsedTicks(elapsed);
+                                slot.setPhase(phase);
+                                attrs.forEach(slot::setAttribute);
+                            });
+                        }
+                        multiSlot.setDirty(multiSlot.hasAnyItems());
+                        station.setComponent(MultiSlotComponent.class, multiSlot);
+                    }
+                }
+
                 list.add(station);
             }
 
@@ -412,6 +470,24 @@ public final class StationBinaryCodec {
             boolean hasVariables = in.readBoolean();
             if (hasVariables) {
                 VariableStoreBinaryCodec.skip(in);
+            }
+        }
+        if (version >= 7) {
+            boolean hasMultiSlot = in.readBoolean();
+            if (hasMultiSlot) {
+                int slotCount = in.readInt();
+                for (int s = 0; s < slotCount; s++) {
+                    boolean hasSlotItem = in.readBoolean();
+                    if (hasSlotItem) {
+                        in.readUTF();
+                        in.readInt();
+                        in.readInt();
+                        readScalarMap(in);
+                    }
+                    in.readLong();
+                    in.readUTF();
+                    readScalarMap(in);
+                }
             }
         }
     }

@@ -285,7 +285,19 @@ public final class YamlStationLoader {
             interactionBox = new StationInteractionBox((float) width, (float) height);
         }
 
-        return new StationVisualDefinition(baseModel, processDisplay, textDisplay, hideBaseBlock, interactionBox);
+        List<DisplayTransform> slotTransforms = List.of();
+        Object rawSlots = visualMap.get("slot_displays");
+        if (rawSlots instanceof List<?> slotList) {
+            List<DisplayTransform> parsedSlots = new ArrayList<>();
+            for (Object entry : slotList) {
+                if (entry instanceof Map<?, ?> sMap) {
+                    parsedSlots.add(parseTransform((Map<String, Object>) sMap));
+                }
+            }
+            slotTransforms = List.copyOf(parsedSlots);
+        }
+
+        return new StationVisualDefinition(baseModel, processDisplay, textDisplay, hideBaseBlock, interactionBox, slotTransforms);
     }
 
     private DisplayLayerConfig parseDisplayLayer(Map<String, Object> map, int defaultViewDistance) {

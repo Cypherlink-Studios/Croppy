@@ -42,6 +42,9 @@ class StationViewerTrackerTest {
         int updateInteractionCallCount = 0;
         float lastUpdateInteractionWidth = 0.0f;
         float lastUpdateInteractionHeight = 0.0f;
+        int spawnSlotCallCount = 0;
+        int updateSlotCallCount = 0;
+        int lastSlotIndex = -1;
 
         public TestRenderer() {
             super(Logger.getLogger("test"));
@@ -100,6 +103,18 @@ class StationViewerTrackerTest {
             updateTextCallCount++;
             lastUpdatedText = text;
             lastUpdateTextTransform = transformOverride;
+        }
+
+        @Override
+        public void spawnSlotItem(Player player, PacketStationDisplay display, int slotIndex, dev.darkblade.croppy.api.station.visual.DisplayTransform slotTransform, org.bukkit.inventory.ItemStack item, int interpolation) {
+            spawnSlotCallCount++;
+            lastSlotIndex = slotIndex;
+        }
+
+        @Override
+        public void updateSlotItemMetadata(Player player, PacketStationDisplay display, int slotIndex, dev.darkblade.croppy.api.station.visual.DisplayTransform slotTransform, org.bukkit.inventory.ItemStack item, int interpolation) {
+            updateSlotCallCount++;
+            lastSlotIndex = slotIndex;
         }
     }
 
@@ -696,5 +711,66 @@ class StationViewerTrackerTest {
         tracker.syncStation(stove, testWorld, null);
         assertEquals(PacketEventsStationRenderer.packBrightness(13, 8), display.getLastBrightnessOverride());
         assertEquals(2, testRenderer.updateBaseCallCount);
+    }
+
+    @Test
+    void testMultiSlotPerSlotDisplaysSpawnUpdateAndDestroy() {
+        dev.darkblade.croppy.api.station.visual.DisplayTransform slot0 =
+                dev.darkblade.croppy.api.station.visual.DisplayTransform.of(-0.22, 0.88, -0.22, 0.35f, 0.35f, 0.35f);
+        dev.darkblade.croppy.api.station.visual.DisplayTransform slot1 =
+                dev.darkblade.croppy.api.station.visual.DisplayTransform.of(0.22, 0.88, -0.22, 0.35f, 0.35f, 0.35f);
+        dev.darkblade.croppy.api.station.visual.StationVisualDefinition visual =
+                new dev.darkblade.croppy.api.station.visual.StationVisualDefinition(
+                        null, null, null, false, null, List.of(slot0, slot1)
+                );
+
+        Key parrillaKey = Key.of("croppy_cuisine", "parrilla");
+        StationDefinition parrillaDef = new StationDefinition(
+                parrillaKey, "Parrilla", "minecraft:barrier", StationInteractionType.PHYSICAL,
+                1, 0, null, true, List.of(), Map.of("multi_slot_count", "2"), visual
+        );
+        DefaultStationInstance parrilla = new DefaultStationInstance(parrillaKey, new BlockPosition("world", 10, 64, 20), parrillaDef);
+        parrilla.setComponent(dev.darkblade.croppy.api.station.component.DisplayComponent.class,
+                new dev.darkblade.croppy.core.station.component.DefaultDisplayComponent());
+        dev.darkblade.croppy.core.station.component.DefaultMultiSlotComponent multi =
+                new dev.darkblade.croppy.core.station.component.DefaultMultiSlotComponent(2);
+        multi.getSlot(0).orElseThrow().setItem(dev.darkblade.croppy.api.station.StoredItem.of(Key.of("minecraft", "beef"), 1, 0));
+        parrilla.setComponent(dev.darkblade.croppy.api.station.component.MultiSlotComponent.class, multi);
+
+        UUID playerId = UUID.randomUUID();
+        Player dummyPlayer = (Player) java.lang.reflect.Proxy.newProxyInstance(
+                getClass().getClassLoader(),
+                new Class<?>[]{Player.class},
+                (proxy, method, args) -> {
+                    if ("getUniqueId".equals(method.getName())) return playerId;
+                    if ("getLocation".equals(method.getName())) return new org.bukkit.Location(null, 10.5, 64.0, 20.5);
+                    return null;
+                }
+        );
+        org.bukkit.World dummyWorld = (org.bukkit.World) java.lang.reflect.Proxy.newProxyInstance(
+                getClass().getClassLoader(),
+                new Class<?>[]{org.bukkit.World.class},
+                (proxy, method, args) -> {
+                    if ("getPlayers".equals(method.getName())) return List.of(dummyPlayer);
+                    if ("getName".equals(method.getName())) return "world";
+                    return null;
+                }
+        );
+
+        // 1. Slot 0 occupied, Slot 1 empty -> spawns only slot 0
+        tracker.syncStation(parrilla, dummyWorld, null);
+        assertEquals(1, testRenderer.spawnSlotCallCount);
+        assertEquals(0, testRenderer.lastSlotIndex);
+        assertFalse(multi.isDirty());
+
+        // 2. Mark dirty -> updates slot 0
+        multi.setDirty(true);
+        tracker.syncStation(parrilla, dummyWorld, null);
+        assertEquals(1, testRenderer.updateSlotCallCount);
+
+        // 3. Clear slot 0 -> destroys slot 0 display entity
+        multi.clearSlot(0);
+        tracker.syncStation(parrilla, dummyWorld, null);
+        assertEquals(1, testRenderer.destroyCallCount);
     }
 }

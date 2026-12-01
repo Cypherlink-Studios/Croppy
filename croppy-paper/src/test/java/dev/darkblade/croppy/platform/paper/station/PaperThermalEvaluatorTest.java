@@ -156,4 +156,45 @@ class PaperThermalEvaluatorTest {
         assertTrue(thermal.getTemperature() > 20.0);
         assertTrue(display.isDirty(), "DisplayComponent must be marked dirty when thermal state converges");
     }
+
+    @Test
+    @DisplayName("Self-heating station converges toward its own active HeatSourceComponent and cools when depleted")
+    void testSelfHeatingStationThermalEvaluation() {
+        BlockPosition parrillaPos = new BlockPosition("world", 0, 64, 0);
+        StationDefinition parrillaDef = new StationDefinition(
+                Key.of("croppy_cuisine", "parrilla"),
+                "Parrilla",
+                "minecraft:barrier",
+                StationInteractionType.PHYSICAL,
+                1, 0, true, List.of(), Map.of("self_heat", "true", "heat_source", "true", "thermal", "true")
+        );
+        DefaultStationInstance parrilla = new DefaultStationInstance(parrillaDef.key(), parrillaPos, parrillaDef);
+        DefaultHeatSourceComponent heatSource = new DefaultHeatSourceComponent(
+                true, 200.0, 200.0, 400L, 400L, 20.0, 350.0, 5.0, 2.0, 1.0
+        );
+        dev.darkblade.croppy.core.station.component.DefaultThermalComponent thermal =
+                new dev.darkblade.croppy.core.station.component.DefaultThermalComponent(20.0, 20.0, false);
+        dev.darkblade.croppy.core.station.component.DefaultDisplayComponent display =
+                new dev.darkblade.croppy.core.station.component.DefaultDisplayComponent();
+        display.setDirty(false);
+
+        parrilla.setComponent(HeatSourceComponent.class, heatSource);
+        parrilla.setComponent(dev.darkblade.croppy.api.station.component.ThermalComponent.class, thermal);
+        parrilla.setComponent(dev.darkblade.croppy.api.station.component.DisplayComponent.class, display);
+
+        evaluator.updateThermalState(parrilla, null, 25.0);
+        assertTrue(thermal.isHeated());
+        assertEquals(200.0, thermal.getTargetTemperature(), 0.001);
+        assertEquals(45.0, thermal.getTemperature(), 0.001);
+        assertTrue(display.isDirty());
+
+        // Deplete fuel -> cools toward ambient and reports not heated
+        heatSource.setBurnTicksRemaining(0L);
+        display.setDirty(false);
+        evaluator.updateThermalState(parrilla, null, 10.0);
+        assertFalse(thermal.isHeated());
+        assertEquals(20.0, thermal.getTargetTemperature(), 0.001);
+        assertEquals(35.0, thermal.getTemperature(), 0.001);
+        assertTrue(display.isDirty());
+    }
 }

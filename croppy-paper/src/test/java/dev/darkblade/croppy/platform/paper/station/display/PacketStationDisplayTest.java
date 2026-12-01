@@ -94,4 +94,23 @@ class PacketStationDisplayTest {
         PacketStationDisplay display = new PacketStationDisplay(station);
         assertEquals(90.0f, display.getStation().getYaw(), 0.001f);
     }
+
+    @Test
+    void testLazySlotEntityAllocationAndViewerTracking() {
+        PacketStationDisplay display = new PacketStationDisplay(station);
+        int slot0Id = display.getOrCreateSlotEntityId(0);
+        int slot2Id = display.getOrCreateSlotEntityId(2);
+        assertEquals(slot0Id, display.getOrCreateSlotEntityId(0));
+        assertNotEquals(slot0Id, slot2Id);
+        assertEquals(6, display.getAllEntityIds().length);
+
+        UUID p1 = UUID.randomUUID();
+        assertTrue(display.addSlotViewer(0, p1));
+        assertFalse(display.addSlotViewer(0, p1));
+        assertTrue(display.isViewingSlot(0, p1));
+        assertTrue(display.getAllViewers().contains(p1));
+
+        display.removeSlotViewer(0, p1);
+        assertFalse(display.isViewingSlot(0, p1));
+    }
 }

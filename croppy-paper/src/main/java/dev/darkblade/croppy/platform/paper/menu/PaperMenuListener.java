@@ -407,6 +407,26 @@ public final class PaperMenuListener implements Listener {
                                 }
                             }
                         }
+                    } else if (target.toUpperCase(Locale.ROOT).startsWith("SELECT_RECIPE:")) {
+                        syncStorageFromGui(holder);
+                        String rawKey = target.substring("SELECT_RECIPE:".length()).trim();
+                        Key recipeKey = rawKey.contains(":") ? Key.parse(rawKey) : Key.of("croppy", rawKey);
+                        PaperMenuTicker ticker = (menuService != null) ? menuService.getTicker() : null;
+                        EvaluationContext freshContext = (ticker != null)
+                                ? ticker.enrichContext(holder.getContext(), station, player)
+                                : holder.getContext().with("player", player);
+                        if (processEngine.tryStartProcess(station, recipeKey, freshContext)) {
+                            EvaluationContext updatedContext = (ticker != null)
+                                    ? ticker.enrichContext(freshContext, station, player)
+                                    : freshContext.with("process.state", "RUNNING");
+                            holder.setContext(updatedContext);
+                            renderer.populateStorageContents(holder);
+                            renderer.refreshDynamicSlots(holder);
+                        } else if (messageService != null) {
+                            messageService.sendPrefixedMessage(player, "station.cooking.no-recipe-match");
+                        } else {
+                            player.sendMessage(miniMessage.deserialize("<red>No matching recipe found for the provided ingredients.</red>"));
+                        }
                     } else if ("EXPERIMENT".equalsIgnoreCase(target) || "DISCOVER_RECIPE".equalsIgnoreCase(target)) {
                         syncStorageFromGui(holder);
                         if (!tryDispatchStationAction(player, station, "EXPERIMENT") && experimentationHandler != null) {
@@ -611,23 +631,33 @@ public final class PaperMenuListener implements Listener {
         if (storage instanceof DefaultStorageComponent defaultStorage) {
             defaultStorage.setMaxStackSizeResolver(itemFactory::resolveMaxStackSize);
         }
-        storage.clear();
 
         MenuDefinition menu = holder.getMenu();
+        List<Integer> inputSlots = menu.getSlotsForType(SlotType.INPUT);
+        List<Integer> outputSlots = menu.getSlotsForType(SlotType.OUTPUT);
+        if (inputSlots.isEmpty() && outputSlots.isEmpty()) {
+            return;
+        }
 
-        // Sync inputs
-        for (int slot : menu.getSlotsForType(SlotType.INPUT)) {
-            ItemStack inItem = inv.getItem(slot);
-            if (inItem != null && !inItem.getType().isAir()) {
-                itemFactory.toStoredItem(inItem).ifPresent(storage::addInput);
+        // Sync inputs only if the menu defines INPUT slots
+        if (!inputSlots.isEmpty()) {
+            storage.extractInputs();
+            for (int slot : inputSlots) {
+                ItemStack inItem = inv.getItem(slot);
+                if (inItem != null && !inItem.getType().isAir()) {
+                    itemFactory.toStoredItem(inItem).ifPresent(storage::addInput);
+                }
             }
         }
 
-        // Sync outputs
-        for (int slot : menu.getSlotsForType(SlotType.OUTPUT)) {
-            ItemStack outItem = inv.getItem(slot);
-            if (outItem != null && !outItem.getType().isAir()) {
-                itemFactory.toStoredItem(outItem).ifPresent(storage::addOutput);
+        // Sync outputs only if the menu defines OUTPUT slots
+        if (!outputSlots.isEmpty()) {
+            storage.extractOutputs();
+            for (int slot : outputSlots) {
+                ItemStack outItem = inv.getItem(slot);
+                if (outItem != null && !outItem.getType().isAir()) {
+                    itemFactory.toStoredItem(outItem).ifPresent(storage::addOutput);
+                }
             }
         }
 

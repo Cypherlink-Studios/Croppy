@@ -32,6 +32,9 @@ public final class PacketStationDisplay {
     private final UUID interactionUuid;
 
     private final Map<VisualTier, Set<UUID>> tierViewers = new ConcurrentHashMap<>();
+    private final Map<Integer, Integer> slotEntityIds = new ConcurrentHashMap<>();
+    private final Map<Integer, UUID> slotEntityUuids = new ConcurrentHashMap<>();
+    private final Map<Integer, Set<UUID>> slotViewers = new ConcurrentHashMap<>();
     private volatile net.kyori.adventure.text.Component lastRenderedText;
     private volatile Integer lastBrightnessOverride;
 
@@ -99,7 +102,41 @@ public final class PacketStationDisplay {
     }
 
     public int[] getAllEntityIds() {
-        return new int[]{baseModelId, processItemId, textDisplayId, interactionId};
+        if (slotEntityIds.isEmpty()) {
+            return new int[]{baseModelId, processItemId, textDisplayId, interactionId};
+        }
+        int[] ids = new int[4 + slotEntityIds.size()];
+        ids[0] = baseModelId;
+        ids[1] = processItemId;
+        ids[2] = textDisplayId;
+        ids[3] = interactionId;
+        int idx = 4;
+        for (Integer slotEntityId : slotEntityIds.values()) {
+            ids[idx++] = slotEntityId;
+        }
+        return ids;
+    }
+
+    public int getOrCreateSlotEntityId(int slotIndex) {
+        return slotEntityIds.computeIfAbsent(slotIndex, idx -> VirtualEntityIdGenerator.nextEntityId());
+    }
+
+    public UUID getSlotEntityUuid(int slotIndex) {
+        return slotEntityUuids.computeIfAbsent(slotIndex, idx -> UUID.randomUUID());
+    }
+
+    public boolean addSlotViewer(int slotIndex, UUID playerId) {
+        return slotViewers.computeIfAbsent(slotIndex, idx -> ConcurrentHashMap.newKeySet()).add(playerId);
+    }
+
+    public boolean removeSlotViewer(int slotIndex, UUID playerId) {
+        Set<UUID> viewers = slotViewers.get(slotIndex);
+        return viewers != null && viewers.remove(playerId);
+    }
+
+    public boolean isViewingSlot(int slotIndex, UUID playerId) {
+        Set<UUID> viewers = slotViewers.get(slotIndex);
+        return viewers != null && viewers.contains(playerId);
     }
 
     public boolean addViewer(VisualTier tier, UUID playerId) {
@@ -123,6 +160,9 @@ public final class PacketStationDisplay {
         for (Set<UUID> viewers : tierViewers.values()) {
             all.addAll(viewers);
         }
+        for (Set<UUID> viewers : slotViewers.values()) {
+            all.addAll(viewers);
+        }
         return all;
     }
 
@@ -130,10 +170,16 @@ public final class PacketStationDisplay {
         for (Set<UUID> viewers : tierViewers.values()) {
             viewers.remove(playerId);
         }
+        for (Set<UUID> viewers : slotViewers.values()) {
+            viewers.remove(playerId);
+        }
     }
 
     public void clearAllViewers() {
         for (Set<UUID> viewers : tierViewers.values()) {
+            viewers.clear();
+        }
+        for (Set<UUID> viewers : slotViewers.values()) {
             viewers.clear();
         }
         this.lastRenderedText = null;

@@ -10,7 +10,9 @@ import dev.darkblade.croppy.api.station.StationRegistry;
 import dev.darkblade.croppy.api.station.StoredItem;
 import dev.darkblade.croppy.api.station.component.DisplayComponent;
 import dev.darkblade.croppy.api.station.component.HeatSourceComponent;
+import dev.darkblade.croppy.api.station.component.MultiSlotComponent;
 import dev.darkblade.croppy.api.station.component.ProcessComponent;
+import dev.darkblade.croppy.api.station.component.StationSlotState;
 import dev.darkblade.croppy.api.station.component.StorageComponent;
 import dev.darkblade.croppy.api.station.component.ThermalComponent;
 import dev.darkblade.croppy.api.storage.StationStorage;
@@ -20,6 +22,7 @@ import dev.darkblade.croppy.core.station.DefaultStationInstance;
 import dev.darkblade.croppy.core.station.DefaultStationManager;
 import dev.darkblade.croppy.core.station.component.DefaultDisplayComponent;
 import dev.darkblade.croppy.core.station.component.DefaultHeatSourceComponent;
+import dev.darkblade.croppy.core.station.component.DefaultMultiSlotComponent;
 import dev.darkblade.croppy.core.station.component.DefaultProcessComponent;
 import dev.darkblade.croppy.core.station.component.DefaultStorageComponent;
 import dev.darkblade.croppy.core.station.component.DefaultThermalComponent;
@@ -164,25 +167,34 @@ public final class StationBlockListener implements Listener {
             });
         }
 
-        boolean hasThermal = Boolean.parseBoolean(def.properties().getOrDefault("thermal", "false"))
+        boolean selfHeat = Boolean.parseBoolean(def.properties().getOrDefault("self_heat", "false"));
+        boolean hasThermal = selfHeat
+                || Boolean.parseBoolean(def.properties().getOrDefault("thermal", "false"))
                 || Boolean.parseBoolean(def.properties().getOrDefault("has_thermal", "false"));
         if (hasThermal) {
             station.setComponent(ThermalComponent.class, new DefaultThermalComponent());
         }
 
-        boolean isHeatSource = Boolean.parseBoolean(def.properties().getOrDefault("heat_source", "false"))
+        boolean isHeatSource = selfHeat
+                || Boolean.parseBoolean(def.properties().getOrDefault("heat_source", "false"))
                 || Boolean.parseBoolean(def.properties().getOrDefault("is_heat_source", "false"));
         if (isHeatSource) {
             double minTemp = parseDoubleOrDefault(def.properties().get("min_temperature"), DefaultHeatSourceComponent.DEFAULT_MIN_TEMP);
             double maxTemp = parseDoubleOrDefault(def.properties().get("max_temperature"), DefaultHeatSourceComponent.DEFAULT_MAX_TEMP);
+            double targetTemp = parseDoubleOrDefault(def.properties().get("default_target_temperature"), minTemp);
             double heatingRate = parseDoubleOrDefault(def.properties().get("heating_rate"), DefaultHeatSourceComponent.DEFAULT_HEATING_RATE);
             double coolingRate = parseDoubleOrDefault(def.properties().get("cooling_rate"), DefaultHeatSourceComponent.DEFAULT_COOLING_RATE);
             double fuelMult = parseDoubleOrDefault(def.properties().get("fuel_burn_multiplier"), DefaultHeatSourceComponent.DEFAULT_FUEL_MULTIPLIER);
 
             station.setComponent(HeatSourceComponent.class, new DefaultHeatSourceComponent(
-                    false, minTemp, DefaultHeatSourceComponent.DEFAULT_AMBIENT_TEMPERATURE, 0L, 0L,
+                    false, targetTemp, DefaultHeatSourceComponent.DEFAULT_AMBIENT_TEMPERATURE, 0L, 0L,
                     minTemp, maxTemp, heatingRate, coolingRate, fuelMult
             ));
+        }
+
+        int multiSlotCount = parseIntOrDefault(def.properties().get("multi_slot_count"), 0);
+        if (multiSlotCount > 0) {
+            station.setComponent(MultiSlotComponent.class, new DefaultMultiSlotComponent(multiSlotCount));
         }
 
         if (!def.defaultVariables().isEmpty()
@@ -318,6 +330,16 @@ public final class StationBlockListener implements Listener {
                 world.dropItemNaturally(dropLoc, createBukkitItem(out));
             }
         }
+
+        // Drop multi-slot items into the world
+        station.getComponent(MultiSlotComponent.class).ifPresent(multiSlot -> {
+            for (StationSlotState slot : multiSlot.getSlots()) {
+                Optional<StoredItem> slotItemOpt = slot.getItem();
+                if (slotItemOpt.isPresent()) {
+                    block.getWorld().dropItemNaturally(dropLoc, createBukkitItem(slotItemOpt.get()));
+                }
+            }
+        });
     }
 
     public void dismantleStation(BlockPosition pos) {
@@ -349,6 +371,17 @@ public final class StationBlockListener implements Listener {
         }
         try {
             return Double.parseDouble(val.trim());
+        } catch (NumberFormatException e) {
+            return def;
+        }
+    }
+
+    private int parseIntOrDefault(String val, int def) {
+        if (val == null || val.isBlank()) {
+            return def;
+        }
+        try {
+            return Integer.parseInt(val.trim());
         } catch (NumberFormatException e) {
             return def;
         }

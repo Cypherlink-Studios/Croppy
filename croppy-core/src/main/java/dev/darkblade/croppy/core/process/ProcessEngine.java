@@ -100,6 +100,10 @@ public final class ProcessEngine implements Service {
      * @return true if a process was started
      */
     public boolean tryStartProcess(StationInstance station, EvaluationContext context) {
+        if (station.getDefinition() != null && Boolean.parseBoolean(
+                station.getDefinition().properties().getOrDefault("explicit_recipe_selection", "false"))) {
+            return false;
+        }
         Optional<StorageComponent> storageOpt = station.getComponent(StorageComponent.class);
         if (storageOpt.isEmpty()) {
             return false;
@@ -133,36 +137,8 @@ public final class ProcessEngine implements Service {
 
             Optional<RecipeDefinition> matchOpt = recipeMatcher.findMatch(stationRecipes, currentInputs);
             if (matchOpt.isPresent()) {
-                RecipeDefinition recipe = matchOpt.get();
-                Key procKey = recipe.processKey();
-                Optional<ProcessDefinition> procDefOpt = processRegistry.get(procKey);
-                if (procDefOpt.isPresent()) {
-                    ProcessDefinition procDef = procDefOpt.get();
-                    if (procDef.startConditions().evaluate(context)) {
-                        // Consume recipe inputs
-                        for (StoredItem req : recipe.inputRequirements()) {
-                            storage.removeInput(req.itemKey(), req.amount());
-                        }
-
-                        DefaultProcessInstance instance = new DefaultProcessInstance(procDef.key());
-                        instance.setState(ProcessState.RUNNING);
-                        instance.setCurrentPhaseIndex(0);
-                        instance.setContextVariable("original_inputs", currentInputs);
-                        instance.setContextVariable("recipe_key", recipe.key().asString());
-                        instance.setContextVariable("recipe_name", recipe.displayName());
-                        instance.setContextVariable("result_item", recipe.resultItemKey().asString());
-                        instance.setContextVariable("result_amount", recipe.resultAmount());
-
-                        PhaseDefinition initialPhase = procDef.phases().get(0);
-                        if (initialPhase.type() == PhaseType.MANUAL_INTERACTION) {
-                            instance.setState(ProcessState.AWAITING_INPUT);
-                        }
-
-                        processComp.setActiveProcess(instance);
-                        updateStationDisplay(station, procDef, instance, initialPhase, context);
-                        notifyListeners(l -> l.onProcessStart(station, procDef, instance));
-                        return true;
-                    }
+                if (startRecipeProcess(station, storage, processComp, matchOpt.get(), currentInputs, context)) {
+                    return true;
                 }
             }
         }
@@ -208,6 +184,96 @@ public final class ProcessEngine implements Service {
         }
 
         return false;
+    }
+
+    /**
+     * Initiates an explicitly selected recipe on an idle station without ambiguity resolution.
+     *
+     * @param station   station instance
+     * @param recipeKey target recipe identifier
+     * @param context   evaluation context
+     * @return true if the selected recipe started
+     */
+    public boolean tryStartProcess(StationInstance station, Key recipeKey, EvaluationContext context) {
+        Objects.requireNonNull(station, "station cannot be null");
+        Objects.requireNonNull(recipeKey, "recipeKey cannot be null");
+        if (recipeRegistry == null) {
+            return false;
+        }
+        Optional<StorageComponent> storageOpt = station.getComponent(StorageComponent.class);
+        if (storageOpt.isEmpty()) {
+            return false;
+        }
+
+        ProcessComponent processComp = station.getComponent(ProcessComponent.class).orElseGet(() -> {
+            DefaultProcessComponent comp = new DefaultProcessComponent();
+            station.setComponent(ProcessComponent.class, comp);
+            return comp;
+        });
+
+        if (processComp.hasActiveProcess() && processComp.getActiveProcess().get().getState() != ProcessState.IDLE) {
+            return false;
+        }
+
+        StorageComponent storage = storageOpt.get();
+        List<StoredItem> currentInputs = storage.getInputs();
+        if (currentInputs.isEmpty()) {
+            return false;
+        }
+
+        Optional<RecipeDefinition> recipeOpt = recipeRegistry.get(recipeKey);
+        if (recipeOpt.isEmpty()) {
+            return false;
+        }
+        RecipeDefinition recipe = recipeOpt.get();
+        if (!recipe.stationKey().equals(station.getStationKey())) {
+            return false;
+        }
+        if (!recipeMatcher.isMatch(recipe, currentInputs)) {
+            return false;
+        }
+        return startRecipeProcess(station, storage, processComp, recipe, currentInputs, context);
+    }
+
+    private boolean startRecipeProcess(
+            StationInstance station,
+            StorageComponent storage,
+            ProcessComponent processComp,
+            RecipeDefinition recipe,
+            List<StoredItem> currentInputs,
+            EvaluationContext context
+    ) {
+        Optional<ProcessDefinition> procDefOpt = processRegistry.get(recipe.processKey());
+        if (procDefOpt.isEmpty()) {
+            return false;
+        }
+        ProcessDefinition procDef = procDefOpt.get();
+        if (procDef.phases().isEmpty() || !procDef.startConditions().evaluate(context)) {
+            return false;
+        }
+
+        for (StoredItem req : recipe.inputRequirements()) {
+            storage.removeInput(req.itemKey(), req.amount());
+        }
+
+        DefaultProcessInstance instance = new DefaultProcessInstance(procDef.key());
+        instance.setState(ProcessState.RUNNING);
+        instance.setCurrentPhaseIndex(0);
+        instance.setContextVariable("original_inputs", currentInputs);
+        instance.setContextVariable("recipe_key", recipe.key().asString());
+        instance.setContextVariable("recipe_name", recipe.displayName());
+        instance.setContextVariable("result_item", recipe.resultItemKey().asString());
+        instance.setContextVariable("result_amount", recipe.resultAmount());
+
+        PhaseDefinition initialPhase = procDef.phases().get(0);
+        if (initialPhase.type() == PhaseType.MANUAL_INTERACTION) {
+            instance.setState(ProcessState.AWAITING_INPUT);
+        }
+
+        processComp.setActiveProcess(instance);
+        updateStationDisplay(station, procDef, instance, initialPhase, context);
+        notifyListeners(l -> l.onProcessStart(station, procDef, instance));
+        return true;
     }
 
     /**

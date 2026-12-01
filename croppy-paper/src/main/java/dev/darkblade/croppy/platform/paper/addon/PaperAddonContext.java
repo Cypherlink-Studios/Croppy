@@ -30,6 +30,8 @@ import dev.darkblade.croppy.api.rule.RuleRegistry;
 import dev.darkblade.croppy.api.species.SpeciesRegistry;
 import dev.darkblade.croppy.api.station.StationActionRegistry;
 import dev.darkblade.croppy.api.station.StationRegistry;
+import dev.darkblade.croppy.api.station.StationService;
+import dev.darkblade.croppy.api.station.StationTickListener;
 import dev.darkblade.croppy.api.storage.DatabaseService;
 import dev.darkblade.croppy.api.variable.DataTypeRegistry;
 import dev.darkblade.croppy.core.CroppyCore;
@@ -86,6 +88,7 @@ public class PaperAddonContext implements AddonContext {
     private final Set<Key> registeredStatusEffects = ConcurrentHashMap.newKeySet();
     private final Set<GrowthModifier> registeredGrowthModifiers = ConcurrentHashMap.newKeySet();
     private final Set<ProcessListener> registeredProcessListeners = ConcurrentHashMap.newKeySet();
+    private final java.util.Map<Key, Set<StationTickListener>> registeredStationTickListeners = new ConcurrentHashMap<>();
 
     public PaperAddonContext(AddonDescription description,
                              Path dataFolder,
@@ -458,6 +461,26 @@ public class PaperAddonContext implements AddonContext {
     }
 
     @Override
+    public void registerStationTickListener(Key stationKey, StationTickListener listener) {
+        Objects.requireNonNull(stationKey, "stationKey cannot be null");
+        Objects.requireNonNull(listener, "listener cannot be null");
+        if (core != null) {
+            core.getStationTickRegistry().register(stationKey, listener);
+            registeredStationTickListeners
+                    .computeIfAbsent(stationKey, k -> ConcurrentHashMap.newKeySet())
+                    .add(listener);
+        }
+    }
+
+    @Override
+    public Optional<StationService> getStationService() {
+        if (core == null) {
+            return Optional.empty();
+        }
+        return Optional.of(new dev.darkblade.croppy.platform.paper.station.PaperStationService(core));
+    }
+
+    @Override
     public void runAsync(Runnable task) {
         Objects.requireNonNull(task, "task cannot be null");
         if (!managedExecutor.isShutdown()) {
@@ -709,6 +732,12 @@ public class PaperAddonContext implements AddonContext {
                 core.getProcessEngine().removeListener(listener);
             }
             registeredProcessListeners.clear();
+            registeredStationTickListeners.forEach((stationKey, listeners) -> {
+                for (StationTickListener listener : listeners) {
+                    core.getStationTickRegistry().unregister(stationKey, listener);
+                }
+            });
+            registeredStationTickListeners.clear();
         }
         managedExecutor.shutdownNow();
         try {

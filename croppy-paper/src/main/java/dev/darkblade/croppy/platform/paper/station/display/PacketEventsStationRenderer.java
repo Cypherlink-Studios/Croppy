@@ -226,6 +226,54 @@ public class PacketEventsStationRenderer {
     }
 
     /**
+     * Spawns an independent multi-slot virtual ItemDisplay entity at the slot's spatial transform.
+     */
+    public void spawnSlotItem(Player player, PacketStationDisplay display, int slotIndex, DisplayTransform slotTransform, ItemStack item, int interpolation) {
+        if (item == null || item.getType().isAir() || slotTransform == null) return;
+
+        BlockPosition pos = display.getPosition();
+        int entityId = display.getOrCreateSlotEntityId(slotIndex);
+        UUID uuid = display.getSlotEntityUuid(slotIndex);
+
+        Vector3d spawnPos = new Vector3d(pos.x() + 0.5, pos.y(), pos.z() + 0.5);
+        WrapperPlayServerSpawnEntity spawnPacket = new WrapperPlayServerSpawnEntity(
+                entityId,
+                Optional.of(uuid),
+                EntityTypes.ITEM_DISPLAY,
+                spawnPos,
+                0.0f,
+                0.0f,
+                0.0f,
+                0,
+                Optional.empty()
+        );
+        sendPacket(player, spawnPacket);
+
+        updateSlotItemMetadata(player, display, slotIndex, slotTransform, item, interpolation);
+    }
+
+    /**
+     * Updates an independent multi-slot virtual ItemDisplay entity's item and transform metadata.
+     */
+    public void updateSlotItemMetadata(Player player, PacketStationDisplay display, int slotIndex, DisplayTransform slotTransform, ItemStack item, int interpolation) {
+        if (slotTransform == null) return;
+        DisplayMetadataLayout layout = layoutSupplier.get();
+        int entityId = display.getOrCreateSlotEntityId(slotIndex);
+        List<EntityData<?>> metadata = new ArrayList<>();
+
+        applyTransformMetadata(metadata, slotTransform, BillboardMode.FIXED, interpolation, display.getStation().getYaw());
+        applyBrightnessMetadata(metadata, display.getLastBrightnessOverride());
+
+        if (item != null && !item.getType().isAir()) {
+            metadata.add(new EntityData(layout.itemStack(), EntityDataTypes.ITEMSTACK, SpigotConversionUtil.fromBukkitItemStack(item)));
+            metadata.add(new EntityData(layout.itemTransform(), EntityDataTypes.BYTE, (byte) 8)); // FIXED
+        }
+
+        WrapperPlayServerEntityMetadata metaPacket = new WrapperPlayServerEntityMetadata(entityId, metadata);
+        sendPacket(player, metaPacket);
+    }
+
+    /**
      * Spawns the floating holographic Text Display entity for a player.
      */
     public void spawnTextDisplay(Player player, PacketStationDisplay display, TextDisplayTemplate template, Component text) {

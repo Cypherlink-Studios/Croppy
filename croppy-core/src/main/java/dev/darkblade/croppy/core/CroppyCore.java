@@ -43,6 +43,7 @@ import dev.darkblade.croppy.core.species.DefaultSpeciesRegistry;
 import dev.darkblade.croppy.core.station.DefaultStationActionRegistry;
 import dev.darkblade.croppy.core.station.DefaultStationManager;
 import dev.darkblade.croppy.core.station.DefaultStationRegistry;
+import dev.darkblade.croppy.core.station.DefaultStationTickRegistry;
 import dev.darkblade.croppy.core.variable.DefaultDataTypeRegistry;
 
 import dev.darkblade.croppy.api.logging.CroppyLogger;
@@ -71,6 +72,7 @@ public class CroppyCore {
     private final DefaultItemMetadataRegistry itemMetadataRegistry = new DefaultItemMetadataRegistry();
     private final DefaultStationActionRegistry stationActionRegistry = new DefaultStationActionRegistry();
     private final DefaultStationRegistry stationRegistry = new DefaultStationRegistry();
+    private final DefaultStationTickRegistry stationTickRegistry = new DefaultStationTickRegistry();
     private final DefaultProcessRegistry processRegistry = new DefaultProcessRegistry();
     private final DefaultInteractionRegistry interactionRegistry = new DefaultInteractionRegistry();
     private final DefaultRuleRegistry ruleRegistry = new DefaultRuleRegistry();
@@ -122,6 +124,7 @@ public class CroppyCore {
         itemMetadataRegistry.clear();
         stationActionRegistry.clear();
         stationRegistry.clear();
+        stationTickRegistry.clear();
         processRegistry.clear();
         interactionRegistry.clear();
         ruleRegistry.clear();
@@ -173,6 +176,7 @@ public class CroppyCore {
         itemMetadataRegistry.clear();
         stationActionRegistry.clear();
         stationRegistry.clear();
+        stationTickRegistry.clear();
         processRegistry.clear();
         interactionRegistry.clear();
         ruleRegistry.clear();
@@ -242,6 +246,13 @@ public class CroppyCore {
      */
     public StationActionRegistry getStationActionRegistry() {
         return stationActionRegistry;
+    }
+
+    /**
+     * @return the central station tick listener registry
+     */
+    public DefaultStationTickRegistry getStationTickRegistry() {
+        return stationTickRegistry;
     }
 
     /**
