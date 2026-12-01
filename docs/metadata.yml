@@ -30,6 +30,49 @@ versions:
   # -------------------------------------------------------------
   # CURRENT VERSION (LATEST) -> Always index 0
   # -------------------------------------------------------------
+  - version: "0.19.0"
+    releaseDate: "2026-12-01"
+    reference: "v0.19.0"
+    downloadUrl: https://github.com/Cypherlink-Studios/Croppy/releases
+    changelog: "Extended the workstation engine with self-heating station support (properties.self_heat and default_target_temperature), multi-slot independent processing via MultiSlotComponent/StationSlotState and StationBinaryCodec v7, per-slot virtual PacketEvents ItemDisplay rendering (visual.slot_displays) with slots.* expression variables, explicit recipe startup (ProcessEngine.tryStartProcess(..., Key, ...) and SELECT_RECIPE:<recipeKey> GUI actions), and addon StationTickListener / StationService hooks."
+    minecraft:
+      - "1.21.4–1.21.11"
+
+  # -------------------------------------------------------------
+  # ARCHIVED VERSIONS (HISTORICAL)
+  # -------------------------------------------------------------
+  - version: "0.18.0"
+    releaseDate: "2026-11-30"
+    reference: "v0.18.0"
+    downloadUrl: https://github.com/Cypherlink-Studios/Croppy/releases
+    changelog: "Added reusable serving plates (croppy:plate_clean, croppy:plate_dirty) with quartz crafting, water/cauldron washing mechanics (PlateWashListener, WaterSourceResolver), fried_egg USE_REMAINDER plate return, and the isolated croppy-integrations:decorate adapter for upright 3D tabletop placement."
+    minecraft:
+      - "1.21.4–1.21.11"
+
+  - version: "0.17.1"
+    releaseDate: "2026-11-30"
+    reference: "v0.17.1"
+    downloadUrl: https://github.com/Cypherlink-Studios/Croppy/releases
+    changelog: "Enforced per-item max_stack_size and strict StoredItem metadata equality across DefaultStorageComponent, station menus, physical station interactions, and StationBinaryCodec deserialization."
+    minecraft:
+      - "1.21.4–1.21.11"
+
+  - version: "0.17.0"
+    releaseDate: "2026-11-29"
+    reference: "v0.17.0"
+    downloadUrl: https://github.com/Cypherlink-Studios/Croppy/releases
+    changelog: "Added ItemMetadataContributor#resolveMaxStackSize SPI hook (clamped to [1, 99] in ItemFactory) and declared optional DecorAte load: BEFORE soft-dependency in paper-plugin.yml."
+    minecraft:
+      - "1.21.4–1.21.11"
+
+  - version: "0.16.0"
+    releaseDate: "2026-11-29"
+    reference: "v0.16.0"
+    downloadUrl: https://github.com/Cypherlink-Studios/Croppy/releases
+    changelog: "Added dynamic ConsumableProperties override support via ItemMetadataContributor#resolveConsumableProperties(StoredItem) in croppy-api and ItemFactory."
+    minecraft:
+      - "1.21.4–1.21.11"
+
   - version: "0.15.0"
     releaseDate: "2026-11-29"
     reference: "v0.15.0"

@@ -89,3 +89,23 @@ elements:
         type: STATION_ACTION
         action: "START_PROCESS"
 ```
+
+#### Explicit Recipe Selection (`SELECT_RECIPE:<recipe_key>`)
+For stations where a single input maps to multiple possible outputs (e.g., with `properties.explicit_recipe_selection: "true"`), action buttons can start a specific recipe directly via `SELECT_RECIPE:`:
+
+```yaml
+elements:
+  'C':
+    type: ACTION
+    item:
+      material: "minecraft:shears"
+      name: "<gold>Prepare Cut</gold>"
+    actions:
+      - click: LEFT
+        type: STATION_ACTION
+        action: "SELECT_RECIPE:my_addon:sliced_beef"
+```
+
+* Unnamespaced keys (without `:`) default to the `croppy` namespace.
+* `PaperMenuListener` calls `ProcessEngine.tryStartProcess(station, recipeKey, context)`, consumes the matching inputs, and transitions directly into the initial phase (including `AWAITING_INPUT` for manual interaction phases).
+* **Partial Slot Preservation**: Menus that define only `INPUT` slots or only `OUTPUT` slots sync exclusively those slot types back to `StorageComponent`, preserving any items stored in the omitted category.

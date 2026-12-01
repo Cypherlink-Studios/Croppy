@@ -89,3 +89,23 @@ elements:
         type: STATION_ACTION
         action: "START_PROCESS"
 ```
+
+#### Selección Explícita de Receta (`SELECT_RECIPE:<recipe_key>`)
+En estaciones donde una misma entrada puede producir varias salidas posibles (por ejemplo, con `properties.explicit_recipe_selection: "true"`), los botones de acción pueden iniciar una receta específica mediante `SELECT_RECIPE:`:
+
+```yaml
+elements:
+  'C':
+    type: ACTION
+    item:
+      material: "minecraft:shears"
+      name: "<gold>Preparar Corte</gold>"
+    actions:
+      - click: LEFT
+        type: STATION_ACTION
+        action: "SELECT_RECIPE:my_addon:sliced_beef"
+```
+
+* Las claves sin namespace (sin `:`) usan por defecto el namespace `croppy`.
+* `PaperMenuListener` invoca `ProcessEngine.tryStartProcess(station, recipeKey, context)`, consume las entradas requeridas y transiciona directamente a la fase inicial (incluido `AWAITING_INPUT` en fases de interacción manual).
+* **Preservación Parcial de Ranuras**: Los menús que solo declaran ranuras `INPUT` o solo ranuras `OUTPUT` sincronizan únicamente ese tipo de ranura contra `StorageComponent`, preservando los ítems de la categoría omitida.

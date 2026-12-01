@@ -202,6 +202,49 @@ properties:
   fuel_burn_multiplier: "1.0"
 ```
 
+### Self-Heating Stations (`self_heat`)
+
+Workstations with an integrated firebox (such as grills or self-contained ovens) can combine both thermal reception and heat generation on a single block by setting `properties.self_heat: "true"`:
+
+```yaml
+properties:
+  self_heat: "true"
+  min_temperature: "20.0"
+  max_temperature: "350.0"
+  default_target_temperature: "220.0"
+  heating_rate: "5.0"
+  cooling_rate: "2.0"
+  fuel_burn_multiplier: "1.0"
+```
+
+* When `self_heat` is `"true"`, `StationBlockListener` attaches both `ThermalComponent` and `HeatSourceComponent` on placement (no separate `thermal: "true"` or `heat_source: "true"` flags required).
+* `PaperThermalEvaluator` evaluates the station's own `HeatSourceComponent` (`isActive() && isBurning()`) instead of checking the block at `y - 1`, converging toward `output_temperature` while lit and cooling back to ambient (`20.0°C`) when extinguished or out of fuel.
+* `default_target_temperature` sets the initial target temperature on the attached `HeatSourceComponent` (defaults to `min_temperature` when omitted).
+
+### Multi-Slot Stations & Per-Slot Virtual Displays
+
+Stations that hold multiple independent items on the same block (e.g., grill grates) can enable `MultiSlotComponent` and per-slot PacketEvents `ItemDisplay` entities:
+
+```yaml
+visual:
+  process_display:
+    view_distance: 24
+  slot_displays:
+    - translation: [-0.25, 0.95, -0.25]
+      scale: [0.4, 0.4, 0.4]
+      rotation: [90.0, 0.0, 0.0]
+    - translation: [0.25, 0.95, -0.25]
+      scale: [0.4, 0.4, 0.4]
+      rotation: [90.0, 0.0, 0.0]
+
+properties:
+  multi_slot_count: "2"
+```
+
+* Each slot (`0 .. multi_slot_count - 1`) tracks its own `StoredItem`, elapsed ticks, phase string, and scalar attributes, persisted across chunk unloads in `StationBinaryCodec` (Schema V7, backward-compatible with V6 payloads).
+* `StationViewerTracker` spawns and updates virtual `ItemDisplay` entities only for occupied slots within `visual.process_display.view_distance` (default `24` blocks), aligned with the station placement `yaw`.
+* Breaking the station naturally drops all items stored in `MultiSlotComponent` slots alongside regular storage inputs and outputs.
+
 ---
 
 ## 4. Station States & Reactive Evaluation (`states:`)
@@ -224,6 +267,7 @@ State transitions are governed by boolean condition expressions configured in `w
 | `storage.*` | `storage.has_inputs` (Boolean), `storage.input_count` (Integer), `storage.input_amount` (Integer), `storage.has_outputs` (Boolean), `storage.output_count` (Integer), `storage.output_amount` (Integer), `storage.is_empty` (Boolean), `storage.input_capacity` (Integer), `storage.output_capacity` (Integer) | `storage.has_inputs == true && storage.input_amount >= 3` |
 | `process.*` | `process.has_process` (Boolean), `process.state` (String: `IDLE`, `RUNNING`, `AWAITING_INPUT`, `COMPLETED`, `PAUSED`), `process.finished` (Boolean), `process.idle_ticks` (Long), `process.key` (String), `process.recipe_name` (String), `process.phase_index` (Integer), `process.phase_elapsed` (Double), `process.total_elapsed` (Double), `process.progress` (Double `0.0-1.0`), `process.progress_percent` (Integer), `process.progress_bar` (String) | `process.state == 'RUNNING' && process.progress >= 0.5` |
 | `display.*` | `display.status_text` (String), `display.progress` (Double), `display.progress_percent` (Integer), `display.thermal_zone` (String) | `display.thermal_zone == 'BOILING'` |
+| `slots.*` | `slots.count` (Integer), `slots.occupied` (Integer), `slots.has_items` (Boolean) | `slots.has_items == true && slots.occupied >= 2` |
 | `var.*` | Custom simple values (`var.<name>`) and compound fields (`var.<name>.<field>`) declared via `default_variables` or mutated at runtime | `var.cleanliness > 50 && var.tank.fluid == 'water'` |
 | Legacy Aliases | Compatibility aliases: `temperature`, `temp`, `thermal_zone`, `fuel_ticks`, `is_active`, `process_state`, `has_inputs`, `input_count`, `has_outputs`, plus `station.temperature`, `station.is_heated`, `station.thermal_zone`, `station.empty` | `temperature >= 100.0 && process_state == 'RUNNING'` |
 
@@ -388,6 +432,11 @@ states:
 | `states[].effects.sound.interval_ticks` | Integer | `40` | Ticking interval between audio loop replays. |
 | `states[].effects.sound.volume` | Float | `1.0` | Sound playback volume. |
 | `states[].effects.sound.pitch` | Float | `1.0` | Sound playback pitch. |
+| `visual.slot_displays` | List of Transforms | `[]` | Ordered list of spatial transforms (`translation`, `scale`, `rotation`) for per-slot virtual `ItemDisplay` entities. |
+| `properties.self_heat` | String (`"true"`/`"false"`) | `"false"` | Attaches both `ThermalComponent` and `HeatSourceComponent` and heats the station from its own firebox instead of `y - 1`. |
+| `properties.default_target_temperature` | String (Double) | `min_temperature` | Initial target temperature (°C) configured on an attached `HeatSourceComponent`. |
+| `properties.multi_slot_count` | String (Integer) | `0` | Number of independent `MultiSlotComponent` slots attached to the station when placed (`> 0`). |
+| `properties.explicit_recipe_selection` | String (`"true"`/`"false"`) | `"false"` | Disables automatic recipe matching on `ProcessEngine.tryStartProcess`, requiring explicit recipe selection (e.g., via `SELECT_RECIPE:<recipe_key>`). |
 
 ---
 

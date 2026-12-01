@@ -60,6 +60,7 @@ Durante la evaluación de estaciones, los componentes integrados implementan `Va
 | `storage.*` (`StorageComponent`) | `storage.has_inputs` (`Boolean`), `storage.input_count` (`Integer`), `storage.input_amount` (`Integer`), `storage.has_outputs` (`Boolean`), `storage.output_count` (`Integer`), `storage.output_amount` (`Integer`), `storage.is_empty` (`Boolean`), `storage.input_capacity` (`Integer`), `storage.output_capacity` (`Integer`) |
 | `process.*` (`ProcessComponent`) | `process.has_process` (`Boolean`), `process.state` (`String`: `IDLE`, `RUNNING`, `AWAITING_INPUT`, `COMPLETED`, `PAUSED`), `process.finished` (`Boolean`), `process.idle_ticks` (`Long`), `process.key` (`String`), `process.recipe_name` (`String`), `process.phase_index` (`Integer`), `process.phase_elapsed` (`Double`), `process.total_elapsed` (`Double`), `process.progress` (`Double` `0.0–1.0`), `process.progress_percent` (`Integer`), `process.progress_bar` (`String`) |
 | `display.*` (`DisplayComponent`) | `display.status_text` (`String`), `display.progress` (`Double`), `display.progress_percent` (`Integer`), `display.thermal_zone` (`String`), además de `display.headroom` (`Double`, disponible en evaluaciones `DISPLAY_LAYOUT`) |
+| `slots.*` (`MultiSlotComponent`) | `slots.count` (`Integer`), `slots.occupied` (`Integer`), `slots.has_items` (`Boolean`) |
 | `var.*` (`TypedVariableStore`) | Valores simples (`var.<nombre>`, `var.<nombre>_formatted`) y campos compuestos (`var.<nombre>.<campo>`) |
 
 > [!NOTE]

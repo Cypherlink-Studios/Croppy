@@ -202,6 +202,49 @@ properties:
   fuel_burn_multiplier: "1.0"
 ```
 
+### Estaciones Auto-Calefactables (`self_heat`)
+
+Las estaciones con hogar o fogón integrado (como parrillas u hornos autónomos) pueden combinar recepción térmica y generación de calor en un mismo bloque configurando `properties.self_heat: "true"`:
+
+```yaml
+properties:
+  self_heat: "true"
+  min_temperature: "20.0"
+  max_temperature: "350.0"
+  default_target_temperature: "220.0"
+  heating_rate: "5.0"
+  cooling_rate: "2.0"
+  fuel_burn_multiplier: "1.0"
+```
+
+* Cuando `self_heat` es `"true"`, `StationBlockListener` adjunta automáticamente `ThermalComponent` y `HeatSourceComponent` al colocar la estación (sin necesidad de declarar `thermal: "true"` o `heat_source: "true"` por separado).
+* `PaperThermalEvaluator` evalúa directamente el `HeatSourceComponent` propio de la estación (`isActive() && isBurning()`) en lugar de consultar el bloque en `y - 1`, convergiendo hacia `output_temperature` mientras está encendida y enfriándose hacia temperatura ambiente (`20.0°C`) al apagarse o quedarse sin combustible.
+* `default_target_temperature` define la temperatura objetivo inicial del `HeatSourceComponent` (por defecto toma el valor de `min_temperature`).
+
+### Estaciones Multi-Slot y Displays Virtuales por Ranura
+
+Las estaciones que gestionan múltiples ítems independientes sobre un mismo bloque pueden habilitar `MultiSlotComponent` y entidades virtuales `ItemDisplay` por ranura:
+
+```yaml
+visual:
+  process_display:
+    view_distance: 24
+  slot_displays:
+    - translation: [-0.25, 0.95, -0.25]
+      scale: [0.4, 0.4, 0.4]
+      rotation: [90.0, 0.0, 0.0]
+    - translation: [0.25, 0.95, -0.25]
+      scale: [0.4, 0.4, 0.4]
+      rotation: [90.0, 0.0, 0.0]
+
+properties:
+  multi_slot_count: "2"
+```
+
+* Cada ranura (`0 .. multi_slot_count - 1`) almacena su propio `StoredItem`, ticks transcurridos, fase y atributos escalares, persistidos entre descargas de chunks en `StationBinaryCodec` (Esquema V7, retrocompatible con payloads V6).
+* `StationViewerTracker` genera y actualiza entidades virtuales `ItemDisplay` únicamente para ranuras ocupadas dentro de `visual.process_display.view_distance` (por defecto `24` bloques), rotadas según el `yaw` de colocación.
+* Al romper la estación, los ítems almacenados en `MultiSlotComponent` se sueltan al mundo junto con las entradas y salidas del almacenamiento normal.
+
 ---
 
 ## 4. Estados Dinámicos y Evaluación Reactiva (`states:`)
@@ -224,6 +267,7 @@ Las transiciones de estado se configuran mediante expresiones condicionales bool
 | `storage.*` | `storage.has_inputs` (Boolean), `storage.input_count` (Integer), `storage.input_amount` (Integer), `storage.has_outputs` (Boolean), `storage.output_count` (Integer), `storage.output_amount` (Integer), `storage.is_empty` (Boolean), `storage.input_capacity` (Integer), `storage.output_capacity` (Integer) | `storage.has_inputs == true && storage.input_amount >= 3` |
 | `process.*` | `process.has_process` (Boolean), `process.state` (String: `IDLE`, `RUNNING`, `AWAITING_INPUT`, `COMPLETED`, `PAUSED`), `process.finished` (Boolean), `process.idle_ticks` (Long), `process.key` (String), `process.recipe_name` (String), `process.phase_index` (Integer), `process.phase_elapsed` (Double), `process.total_elapsed` (Double), `process.progress` (Double `0.0-1.0`), `process.progress_percent` (Integer), `process.progress_bar` (String) | `process.state == 'RUNNING' && process.progress >= 0.5` |
 | `display.*` | `display.status_text` (String), `display.progress` (Double), `display.progress_percent` (Integer), `display.thermal_zone` (String) | `display.thermal_zone == 'BOILING'` |
+| `slots.*` | `slots.count` (Integer), `slots.occupied` (Integer), `slots.has_items` (Boolean) | `slots.has_items == true && slots.occupied >= 2` |
 | `var.*` | Valores simples personalizados (`var.<nombre>`) y campos compuestos (`var.<nombre>.<campo>`) declarados vía `default_variables` o mutados en ejecución | `var.cleanliness > 50 && var.tank.fluid == 'water'` |
 | Aliases Legacy | Aliases de compatibilidad: `temperature`, `temp`, `thermal_zone`, `fuel_ticks`, `is_active`, `process_state`, `has_inputs`, `input_count`, `has_outputs`, más `station.temperature`, `station.is_heated`, `station.thermal_zone`, `station.empty` | `temperature >= 100.0 && process_state == 'RUNNING'` |
 
@@ -388,6 +432,11 @@ states:
 | `states[].effects.sound.interval_ticks` | Entero | `40` | Intervalo en ticks entre repeticiones del sonido. |
 | `states[].effects.sound.volume` | Float | `1.0` | Volumen del sonido emitido. |
 | `states[].effects.sound.pitch` | Float | `1.0` | Tono del sonido emitido. |
+| `visual.slot_displays` | Lista de Transforms | `[]` | Lista ordenada de transformaciones espaciales (`translation`, `scale`, `rotation`) para los `ItemDisplay` virtuales por ranura. |
+| `properties.self_heat` | String (`"true"`/`"false"`) | `"false"` | Adjunta `ThermalComponent` y `HeatSourceComponent` y calienta la estación desde su propio fogón en lugar de `y - 1`. |
+| `properties.default_target_temperature` | String (Double) | `min_temperature` | Temperatura objetivo inicial (°C) configurada en el `HeatSourceComponent` adjunto. |
+| `properties.multi_slot_count` | String (Entero) | `0` | Cantidad de ranuras independientes de `MultiSlotComponent` adjuntas al colocar la estación (`> 0`). |
+| `properties.explicit_recipe_selection` | String (`"true"`/`"false"`) | `"false"` | Desactiva el emparejamiento automático en `ProcessEngine.tryStartProcess`, exigiendo selección explícita de receta (p. ej. vía `SELECT_RECIPE:<recipe_key>`). |
 
 ---
 

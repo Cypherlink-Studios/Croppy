@@ -51,6 +51,7 @@ Enabled addons can query or register domain definitions through `AddonContext`:
 | `getConsumeEffectRegistry()` | `ConsumeEffectRegistry` | `api.consumable` |
 | `getStatusEffectRegistry()` | `StatusEffectRegistry` | `api.effect` |
 | `getPlayerEffectService()` | `PlayerEffectService` | `api.effect` |
+| `getStationService()` | `StationService` | `api.station` |
 
 `DataTypeRegistry` (`api.variable`) additionally exposes `getTyped(Key key, Class<T> valueClass)` for typed variable contracts.
 

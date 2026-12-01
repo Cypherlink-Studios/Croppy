@@ -51,6 +51,7 @@ Los addons habilitados pueden consultar o registrar definiciones de dominio medi
 | `getConsumeEffectRegistry()` | `ConsumeEffectRegistry` | `api.consumable` |
 | `getStatusEffectRegistry()` | `StatusEffectRegistry` | `api.effect` |
 | `getPlayerEffectService()` | `PlayerEffectService` | `api.effect` |
+| `getStationService()` | `StationService` | `api.station` |
 
 Adicionalmente, `DataTypeRegistry` (`api.variable`) expone `getTyped(Key key, Class<T> valueClass)` para contratos de variables tipadas.
 
