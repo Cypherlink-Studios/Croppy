@@ -548,6 +548,10 @@ public class CroppyPlugin extends JavaPlugin {
                 new WateringListener(this.wateringCanService, core.getCropManager(), this.messageService,
                         getProtectionPort()),
                 this);
+        pm.registerEvents(
+                new dev.darkblade.croppy.platform.paper.listener.PlateWashListener(
+                        this.itemFactory, this.messageService, getProtectionPort()),
+                this);
         pm.registerEvents(new TimeSkipListener(this.dailyTransitionService), this);
         pm.registerEvents(
                 new FertilizerListener(this.fertilizerService, core.getCropManager(), this.messageService,
@@ -691,6 +695,8 @@ public class CroppyPlugin extends JavaPlugin {
         saveResourceIfNotExists("crafting/fertilizers/growth_fertilizer.yml");
         saveResourceIfNotExists("crafting/fertilizers/hydrating_fertilizer.yml");
         saveResourceIfNotExists("crafting/fertilizers/quality_fertilizer.yml");
+        // Misc
+        saveResourceIfNotExists("crafting/misc/plate_clean.yml");
 
         dev.darkblade.croppy.core.crafting.YamlCraftingRecipeLoader loader = new dev.darkblade.croppy.core.crafting.YamlCraftingRecipeLoader();
         int loaded = loader.loadAll(craftingDir, core.getCraftingRecipeRegistry(), this.croppyLogger);
@@ -846,6 +852,8 @@ public class CroppyPlugin extends JavaPlugin {
         // Misc
         saveResourceIfNotExists("items/misc/burnt_food.yml");
         saveResourceIfNotExists("items/misc/recipe_book.yml");
+        saveResourceIfNotExists("items/misc/plate_clean.yml");
+        saveResourceIfNotExists("items/misc/plate_dirty.yml");
         // Ingredients
         saveResourceIfNotExists("items/ingredients/tomato.yml");
         saveResourceIfNotExists("items/ingredients/tomato_soup.yml");
@@ -1631,6 +1639,13 @@ public class CroppyPlugin extends JavaPlugin {
                 this.croppyLogger,
                 this.pluginConfig.isVaultEnabled());
         this.integrationManager.register(vault);
+
+        // Register DecorAte integration
+        dev.darkblade.croppy.integration.decorate.DecorAteIntegration decorate = new dev.darkblade.croppy.integration.decorate.DecorAteIntegration(
+                this.croppyLogger,
+                getDataFolder().toPath().resolve("resourcepack"),
+                this.pluginConfig.isDecorAteEnabled());
+        this.integrationManager.register(decorate);
 
         // Enable all integrations
         this.integrationManager.onEnable();

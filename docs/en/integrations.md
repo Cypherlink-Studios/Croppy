@@ -1,6 +1,6 @@
 ---
 title: Third-Party Integrations
-description: Complete guide to Croppy's modular integrations with WorldGuard, PlaceholderAPI, and Vault.
+description: Complete guide to Croppy's modular integrations with WorldGuard, PlaceholderAPI, Vault, and DecorAte.
 sidebar:
   order: 20
 ---
@@ -27,6 +27,7 @@ Croppy features an isolated, modular integrations subsystem (`croppy-integration
 |  * worldguard:  WorldGuardProtectionAdapter, WorldGuardFlags |
 |  * papi:        CroppyPlaceholderExpansion                  |
 |  * vault:       VaultEconomyAdapter                         |
+|  * decorate:    CroppyDecorAteProfileSource, Transformer    |
 +------------------------------+------------------------------+
                                | shaded & wired
 +------------------------------v------------------------------+
@@ -66,6 +67,10 @@ integrations:
 
   vault:
     # Enables currency operations and transaction validations via Vault
+    enabled: true
+
+  decorate:
+    # Enables 3D surface placement profiles for serving plates via DecorAte
     enabled: true
 ```
 
@@ -174,3 +179,13 @@ Croppy provides a unified financial bridge via **Vault 1.7+** through the pure d
 * **Transactional Safety**: Balance verifications, fund deductions, and payouts occur through atomic transactions.
 * **Locale-Aware Formatting**: Financial values formatted via `EconomyPort.format(amount)` format monetary amounts cleanly (e.g. `$100.00`).
 * **Graceful Degradation**: If Vault or an economy provider (EssentialsX, EconomyShopGUI, etc.) is missing, Croppy's `NoOpEconomyAdapter` denies paid operations safely without throwing `NullPointerException` or breaking recipe discovery.
+
+---
+
+## 6. DecorAte Integration (`croppy-integrations:decorate`)
+
+When **DecorAte** is installed on the server and `integrations.decorate.enabled: true`, Croppy registers calibrated surface-placement profiles and 3D display model mappings for reusable serving plates:
+
+* **Supported Items**: `croppy:plate_clean` and `croppy:plate_dirty` place upright flush on top block surfaces (`UP`).
+* **3D Display Mapping**: Inventory models (`croppy:plate_*`) automatically swap to their 3D Blockbench models (`croppy:display/plate_*`) when placed in the world, while restoring the exact original item stack upon pickup.
+* **Safe Fallback**: If DecorAte is absent or disabled, plate crafting, plated cooking, and water/cauldron washing operate normally without errors.

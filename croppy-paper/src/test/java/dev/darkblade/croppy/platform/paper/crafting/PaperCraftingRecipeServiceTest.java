@@ -170,4 +170,35 @@ class PaperCraftingRecipeServiceTest {
         assertEquals(0, service.getRegisteredKeys().size());
         assertTrue(removedKeys.contains(new NamespacedKey("croppy", "test_recipe")));
     }
+
+    @Test
+    @DisplayName("Register bundled carpet-style plate_clean crafting recipe")
+    void registerBundledPlateCleanRecipe() throws Exception {
+        itemRegistry.register(new ItemDefinition(
+                Key.of("croppy", "plate_clean"),
+                "misc",
+                "minecraft:paper",
+                0,
+                Key.of("croppy", "plate_clean"),
+                "Clean Plate",
+                List.of(),
+                Map.of()
+        ));
+
+        try (var in = getClass().getClassLoader().getResourceAsStream("crafting/misc/plate_clean.yml")) {
+            assertNotNull(in, "Missing crafting/misc/plate_clean.yml");
+            CraftingRecipe loaded = new dev.darkblade.croppy.core.crafting.YamlCraftingRecipeLoader()
+                    .load(in, "crafting/misc/plate_clean.yml");
+            assertEquals(3, loaded.resultAmount());
+            assertEquals(List.of("QQ"), loaded.shape());
+            craftingRegistry.register(loaded);
+        }
+
+        int count = service.registerAll();
+        assertEquals(1, count);
+        ShapedRecipe shaped = assertInstanceOf(ShapedRecipe.class, addedRecipes.get(0));
+        assertEquals(new NamespacedKey("croppy", "plate_clean"), shaped.getKey());
+        assertArrayEquals(new String[]{"QQ"}, shaped.getShape());
+        assertEquals(3, shaped.getResult().getAmount());
+    }
 }

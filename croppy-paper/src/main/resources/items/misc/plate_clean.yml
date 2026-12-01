@@ -1,0 +1,8 @@
+id: "croppy:plate_clean"
+category: "misc"
+material: "minecraft:paper"
+item-model: "croppy:plate_clean"
+name: "<white>Clean Plate</white>"
+lore:
+  - "<gray>A spotless ceramic plate ready</gray>"
+  - "<gray>for serving freshly cooked dishes.</gray>"

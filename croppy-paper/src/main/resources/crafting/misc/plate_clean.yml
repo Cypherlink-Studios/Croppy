@@ -1,0 +1,11 @@
+id: "croppy:plate_clean"
+type: "shaped"
+group: "croppy_tableware"
+category: "misc"
+result:
+  item: "croppy:plate_clean"
+  amount: 3
+shape:
+  - "QQ"
+ingredients:
+  Q: "minecraft:quartz_block"

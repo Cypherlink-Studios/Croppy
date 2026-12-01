@@ -7,6 +7,8 @@ process: "croppy:fried_egg_cook"
 inputs:
   - item: "minecraft:egg"
     amount: 1
+  - item: "croppy:plate_clean"
+    amount: 1
 
 result:
   item: "croppy:fried_egg"

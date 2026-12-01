@@ -131,9 +131,33 @@ class CroppyConsumptionTest {
                 ItemDefinition def = loader.load(in, "ingredients", path);
                 assertTrue(def.getConsumableProperties().isPresent(), path + " should define consumableProperties");
                 assertTrue(def.getConsumableProperties().get().getFood().isPresent(), path + " should define food");
+                if ("items/ingredients/fried_egg.yml".equals(path)) {
+                    assertEquals(Key.of("croppy", "plate_dirty"),
+                            def.getConsumableProperties().get().getRemainderItemKey().orElse(null));
+                }
             } catch (Exception e) {
                 fail("Failed loading " + path + ": " + e.getMessage());
             }
+        }
+
+        for (String platePath : List.of("items/misc/plate_clean.yml", "items/misc/plate_dirty.yml")) {
+            try (InputStream in = getClass().getClassLoader().getResourceAsStream(platePath)) {
+                assertNotNull(in, "Missing plate resource: " + platePath);
+                ItemDefinition plateDef = loader.load(in, "misc", platePath);
+                assertEquals("misc", plateDef.category());
+                assertNotNull(plateDef.itemModel(), platePath + " should declare item-model");
+            } catch (Exception e) {
+                fail("Failed loading " + platePath + ": " + e.getMessage());
+            }
+        }
+
+        try (InputStream recipeIn = getClass().getClassLoader().getResourceAsStream("recipes/fried_egg.yml")) {
+            assertNotNull(recipeIn, "Missing recipes/fried_egg.yml");
+            var recipe = new dev.darkblade.croppy.core.recipe.YamlRecipeLoader().load(recipeIn, "recipes/fried_egg.yml");
+            assertTrue(recipe.inputRequirements().stream().anyMatch(i -> Key.of("croppy", "plate_clean").equals(i.itemKey())),
+                    "fried_egg recipe should require croppy:plate_clean");
+        } catch (Exception e) {
+            fail("Failed loading recipes/fried_egg.yml: " + e.getMessage());
         }
     }
 }

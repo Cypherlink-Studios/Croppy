@@ -52,7 +52,7 @@ Los ítems se organizan en subcarpetas temáticas bajo `plugins/Croppy/items/<ca
 | `fertilizers` | Enmiendas y abonos (Crecimiento, Calidad, Retención) | `croppy:growth_fertilizer`, `croppy:hydrating_fertilizer` |
 | `stations` | Bloques físicos de estaciones de trabajo | `croppy:cooking_pot`, `croppy:skillet`, `croppy:stove` |
 | `ingredients` | Cosechas, carnes preparadas, caldos y platos culinarios | `croppy:tomato`, `croppy:tomato_soup` |
-| `misc` | Libros de cocina, manuales y objetos misceláneos | `croppy:recipe_book`, `croppy:burnt_food` |
+| `misc` | Libros de cocina, vajilla y objetos misceláneos | `croppy:recipe_book`, `croppy:burnt_food`, `croppy:plate_clean`, `croppy:plate_dirty` |
 
 ---
 
@@ -240,4 +240,14 @@ effects:
 
 ### Intoxicación Alcohólica (`croppy:intoxication`) y Resaca (`croppy:hangover`)
 `croppy:intoxication` decae de forma continua con el tiempo y progresa por etapas configurables (`Tipsy` >= 20, `Drunk` >= 45, `Heavily Drunk` >= 70, `Blackout` >= 90) con pulsos cortos de náuseas, buffs/debuffs por etapa, slurring/balanceo *opt-in*, reducción parcial con leche y transición opcional a `croppy:hangover` al recuperarse de una intoxicación severa.
+
+---
+
+## 6. Platos y Ciclo de Lavado
+
+Croppy incluye vajilla reutilizable (`croppy:plate_clean` y `croppy:plate_dirty`) utilizada por recetas emplatadas como `croppy:fried_egg`:
+
+* **Crafteo**: Fabrica 3× `croppy:plate_clean` en cualquier grilla 2×2 o 3×3 colocando 2 `minecraft:quartz_block` en fila horizontal (`"QQ"`).
+* **Retorno tras Consumir**: Cocinar `croppy:fried_egg` requiere `croppy:plate_clean`, y al comerlo devuelve `croppy:plate_dirty` mediante `USE_REMAINDER`.
+* **Lavado**: Haz clic derecho sobre un `WATER_CAULDRON`, bloque de agua o bloque *waterlogged* con `croppy:plate_dirty` en mano para lavar 1 plato (o `Agacharse + Clic derecho` para lavar el stack). Lavar en un caldero consume 1 nivel de agua por plato lavado.
 

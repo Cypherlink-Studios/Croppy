@@ -84,7 +84,7 @@ locale:
 
 ## 4. Third-Party Integrations (`integrations`)
 
-Croppy supports seamless, modular integrations with WorldGuard, PlaceholderAPI, and Vault:
+Croppy supports seamless, modular integrations with WorldGuard, PlaceholderAPI, Vault, and DecorAte:
 
 ```yaml
 integrations:
@@ -103,11 +103,16 @@ integrations:
   vault:
     # Enables currency operations and transaction validations via Vault
     enabled: true
+
+  decorate:
+    # Enables 3D surface placement profiles for serving plates via DecorAte
+    enabled: true
 ```
 
 * **`worldguard`**: Enforces land claims and registers custom agricultural/cooking state flags.
 * **`papi`**: Provides live crop, soil, workstation, and player compendium placeholders with configurable raycast range.
 * **`vault`**: Connects to the server's economy provider for recipe and cooking transactions.
+* **`decorate`**: Registers optional 3D tabletop placement profiles for `croppy:plate_clean` and `croppy:plate_dirty` when DecorAte is installed.
 
 For in-depth details on flags, placeholders, and adapter behavior, see the [Third-Party Integrations Guide](./integrations.md).
 

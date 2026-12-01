@@ -152,6 +152,9 @@ watering:
     water-bar: "<gray>Water: <aqua>[<bar>] <current>/<max></aqua></gray>"
     refill-hint: "<dark_gray>Right-click water source to refill</dark_gray>"
 
+plate:
+  washed: "<aqua>Washed <white><count></white> plate(s)!</aqua>"
+
 fertilizer:
   already-applied: "<red>This crop already has a fertilizer applied!</red>"
   applied: "<green>Fertilizer applied: <name>!</green>"

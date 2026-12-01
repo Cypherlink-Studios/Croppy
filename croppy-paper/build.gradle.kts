@@ -12,6 +12,7 @@ dependencies {
     implementation(project(":croppy-integrations:worldguard"))
     implementation(project(":croppy-integrations:papi"))
     implementation(project(":croppy-integrations:vault"))
+    implementation(project(":croppy-integrations:decorate"))
 
     compileOnly("io.papermc.paper:paper-api:$paperApiVersion")
     testImplementation("io.papermc.paper:paper-api:$paperApiVersion")

@@ -52,7 +52,7 @@ Items are organized under semantic subdirectories inside `plugins/Croppy/items/<
 | `fertilizers` | Nutrient enhancements (Speed, Quality, Retaining) | `croppy:growth_fertilizer`, `croppy:hydrating_fertilizer` |
 | `stations` | Placeable physical block workstation items | `croppy:cooking_pot`, `croppy:skillet`, `croppy:stove` |
 | `ingredients` | Harvest produce, processed meats, broths & dishes | `croppy:tomato`, `croppy:tomato_soup` |
-| `misc` | Encyclopedias, cooking manuals, and general items | `croppy:recipe_book`, `croppy:burnt_food` |
+| `misc` | Encyclopedias, dishware, and general items | `croppy:recipe_book`, `croppy:burnt_food`, `croppy:plate_clean`, `croppy:plate_dirty` |
 
 ---
 
@@ -240,4 +240,14 @@ effects:
 
 ### Alcohol Intoxication (`croppy:intoxication`) & Hangover (`croppy:hangover`)
 `croppy:intoxication` continuously decays over time and progresses across configurable stages (`Tipsy` >= 20, `Drunk` >= 45, `Heavily Drunk` >= 70, `Blackout` >= 90) with pulsed nausea, stage buffs/debuffs, opt-in chat slurring/sway, milk reduction, and an opt-in `croppy:hangover` effect when decaying from heavy intoxication.
+
+---
+
+## 6. Serving Plates & Dishwashing Cycle
+
+Croppy includes reusable ceramic dishware (`croppy:plate_clean` and `croppy:plate_dirty`) used by plated culinary recipes such as `croppy:fried_egg`:
+
+* **Crafting**: Craft 3× `croppy:plate_clean` in any 2×2 or 3×3 grid using 2 horizontal `minecraft:quartz_block` (`"QQ"`).
+* **Plated Remainder**: Cooking `croppy:fried_egg` requires `croppy:plate_clean`, and eating it returns `croppy:plate_dirty` via `USE_REMAINDER`.
+* **Washing**: Right-click a `WATER_CAULDRON`, water source block, or waterlogged block while holding `croppy:plate_dirty` to wash 1 plate (or `Sneak + Right-Click` to wash the stack). Washing in a cauldron consumes 1 water level per washed plate.
 

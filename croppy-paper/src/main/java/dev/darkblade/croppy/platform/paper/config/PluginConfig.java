@@ -31,6 +31,7 @@ public class PluginConfig {
     private boolean papiEnabled = true;
     private int papiRaycastDistance = 5;
     private boolean vaultEnabled = true;
+    private boolean decorAteEnabled = true;
 
     // Resource Pack Pipeline
     private boolean resourcePackServerEnabled = true;
@@ -104,6 +105,7 @@ public class PluginConfig {
         this.papiEnabled = config.getBoolean("integrations.papi.enabled", true);
         this.papiRaycastDistance = Math.max(1, Math.min(config.getInt("integrations.papi.raycast-distance", 5), 32));
         this.vaultEnabled = config.getBoolean("integrations.vault.enabled", true);
+        this.decorAteEnabled = config.getBoolean("integrations.decorate.enabled", true);
 
         // Resource pack configuration
         this.resourcePackServerEnabled = config.getBoolean("resource-pack.embedded-server.enabled", true);
@@ -241,6 +243,10 @@ public class PluginConfig {
 
     public boolean isVaultEnabled() {
         return vaultEnabled;
+    }
+
+    public boolean isDecorAteEnabled() {
+        return decorAteEnabled;
     }
 
     public boolean isResourcePackServerEnabled() {

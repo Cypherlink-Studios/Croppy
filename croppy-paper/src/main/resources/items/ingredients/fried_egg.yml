@@ -11,3 +11,4 @@ food:
 consumable:
   consume-seconds: 1.4
   animation: "EAT"
+  remainder: "croppy:plate_dirty"

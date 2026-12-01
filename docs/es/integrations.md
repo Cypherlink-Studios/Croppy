@@ -1,6 +1,6 @@
 ---
 title: Integraciones de Terceros
-description: Guía completa sobre las integraciones modulares de Croppy con WorldGuard, PlaceholderAPI y Vault.
+description: Guía completa sobre las integraciones modulares de Croppy con WorldGuard, PlaceholderAPI, Vault y DecorAte.
 sidebar:
   order: 20
 ---
@@ -27,6 +27,7 @@ Croppy cuenta con un subsistema modular y desacoplado de integraciones (`croppy-
 |  * worldguard:  WorldGuardProtectionAdapter, WorldGuardFlags |
 |  * papi:        CroppyPlaceholderExpansion                  |
 |  * vault:       VaultEconomyAdapter                         |
+|  * decorate:    CroppyDecorAteProfileSource, Transformer    |
 +------------------------------+------------------------------+
                                | empaquetado y conectado
 +------------------------------v------------------------------+
@@ -66,6 +67,10 @@ integrations:
 
   vault:
     # Habilita operaciones monetarias y validaciones de transacciones mediante Vault
+    enabled: true
+
+  decorate:
+    # Habilita perfiles de colocación 3D en superficies para platos mediante DecorAte
     enabled: true
 ```
 
@@ -174,3 +179,13 @@ Croppy proporciona un puente financiero unificado compatible con **Vault 1.7+** 
 * **Seguridad Transaccional**: Las verificaciones de fondos, cobros y depósitos se ejecutan de manera atómica.
 * **Formato Monetario Universal**: La cantidad de dinero formateada a través de `EconomyPort.format(amount)` produce representaciones estándar (ej. `$100.00`).
 * **Degradación Segura**: Si Vault o un plugin de economía (EssentialsX, EconomyShopGUI, etc.) no están instalados, el adaptador `NoOpEconomyAdapter` rechaza operaciones de pago sin provocar errores de puntero nulo (`NullPointerException`) ni averiar el compendio o los procesos culinarios.
+
+---
+
+## 6. Integración con DecorAte (`croppy-integrations:decorate`)
+
+Cuando **DecorAte** está instalado en el servidor y `integrations.decorate.enabled: true`, Croppy registra perfiles calibrados de colocación y mapeo a modelos 3D para los platos reutilizables:
+
+* **Ítems Soportados**: `croppy:plate_clean` y `croppy:plate_dirty` se colocan en posición vertical apoyados sobre caras superiores (`UP`).
+* **Mapeo a Display 3D**: Los modelos de inventario (`croppy:plate_*`) cambian automáticamente a sus modelos 3D de Blockbench (`croppy:display/plate_*`) en el mundo, restaurando el ítem original exacto al recogerlo.
+* **Degradación Segura**: Si DecorAte no está instalado o está desactivado, el crafteo, el emplatado de comidas y el lavado en agua/caldero siguen funcionando sin errores.

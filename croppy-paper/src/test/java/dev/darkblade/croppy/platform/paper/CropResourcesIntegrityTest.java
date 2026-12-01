@@ -69,7 +69,9 @@ class CropResourcesIntegrityTest {
         YamlItemLoader loader = new YamlItemLoader();
         int count = loader.loadAllCategories(itemsDir, Logger.getAnonymousLogger(), registry);
 
-        assertEquals(26, count, "Starter pack must contain exactly 26 neutral items");
+        assertEquals(28, count, "Starter pack must contain exactly 28 neutral items");
+        assertTrue(registry.get(Key.of("croppy", "plate_clean")).isPresent(), "Must contain croppy:plate_clean");
+        assertTrue(registry.get(Key.of("croppy", "plate_dirty")).isPresent(), "Must contain croppy:plate_dirty");
         assertTrue(registry.get(Key.of("croppy", "green_grapes")).isEmpty(), "Must not contain croppy:green_grapes in base");
         assertTrue(registry.get(Key.of("croppy", "purple_grapes")).isEmpty(), "Must not contain croppy:purple_grapes in base");
         assertTrue(registry.get(Key.of("croppy", "grapes")).isEmpty(), "Must not contain croppy:grapes in base");
@@ -115,6 +117,17 @@ class CropResourcesIntegrityTest {
                     if (relPath.startsWith("items/") && parsed instanceof java.util.Map<?, ?> map) {
                         assertNotEquals(Boolean.FALSE, map.get("oversized_in_gui"),
                                 "Redundant oversized_in_gui:false must be omitted for 1.21.4-1.21.5 compatibility in " + relPath);
+                    }
+                    if (relPath.startsWith("models/") && parsed instanceof java.util.Map<?, ?> modelMap
+                            && modelMap.get("elements") instanceof java.util.List<?> elements) {
+                        for (int i = 0; i < elements.size(); i++) {
+                            if (elements.get(i) instanceof java.util.Map<?, ?> elemMap) {
+                                Object facesObj = elemMap.get("faces");
+                                assertTrue(facesObj instanceof java.util.Map<?, ?> faces
+                                                && !faces.isEmpty() && faces.size() <= 6,
+                                        "Model element " + i + " in " + relPath + " must define between 1 and 6 faces");
+                            }
+                        }
                     }
                 } catch (Exception e) {
                     fail("Failed to parse JSON file " + relPath + ": " + e.getMessage());

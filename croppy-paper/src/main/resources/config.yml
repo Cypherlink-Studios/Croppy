@@ -58,6 +58,10 @@ integrations:
     # Enables currency operations and transaction validations via Vault
     enabled: true
 
+  decorate:
+    # Enables 3D surface placement profiles for serving plates via DecorAte
+    enabled: true
+
 # ==============================================================================
 # Companion Resource Pack & Delivery Pipeline
 # ==============================================================================

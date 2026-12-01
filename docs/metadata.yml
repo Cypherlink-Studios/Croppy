@@ -431,6 +431,10 @@ dependencies:
     name: Vault
     type: optional
     url: https://github.com/MilkBowl/VaultAPI
+  - id: decorate
+    name: DecorAte
+    type: optional
+    url: https://github.com/Cypherlink-Studios/DecorAte
 
 # External links
 links:

@@ -1,0 +1,9 @@
+id: "croppy:plate_dirty"
+category: "misc"
+material: "minecraft:paper"
+item-model: "croppy:plate_dirty"
+name: "<gray>Dirty Plate</gray>"
+lore:
+  - "<gray>A stained plate left over after a meal.</gray>"
+  - ""
+  - "<aqua>Right-click water or a cauldron to wash.</aqua>"

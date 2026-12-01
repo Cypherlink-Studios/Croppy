@@ -8,14 +8,10 @@ import dev.darkblade.croppy.platform.paper.i18n.PaperMessageService;
 import dev.darkblade.croppy.platform.paper.watering.WateringCanService;
 import dev.darkblade.croppy.platform.paper.watering.WateringCanTier;
 import net.kyori.adventure.text.minimessage.MiniMessage;
-import org.bukkit.FluidCollisionMode;
 import org.bukkit.Material;
 import org.bukkit.Particle;
 import org.bukkit.World;
 import org.bukkit.block.Block;
-import org.bukkit.block.data.BlockData;
-import org.bukkit.block.data.Levelled;
-import org.bukkit.block.data.Waterlogged;
 import org.bukkit.block.data.type.Farmland;
 import org.bukkit.entity.Player;
 import org.bukkit.event.Event;
@@ -26,7 +22,6 @@ import org.bukkit.event.block.Action;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
-import org.bukkit.util.RayTraceResult;
 
 import java.util.List;
 import java.util.Objects;
@@ -174,49 +169,10 @@ public class WateringListener implements Listener {
     }
 
     Block findTargetWaterSource(Player player, PlayerInteractEvent event) {
-        // Step A: Server-side fluid raytrace from player eye location
-        RayTraceResult rayTrace = player.rayTraceBlocks(5.0, FluidCollisionMode.ALWAYS);
-        if (rayTrace != null && rayTrace.getHitBlock() != null) {
-            Block hitBlock = rayTrace.getHitBlock();
-            if (isWaterSource(hitBlock)) {
-                return hitBlock;
-            }
-        }
-
-        // Step B: Direct clicked block check
-        Block clicked = event.getClickedBlock();
-        if (clicked != null && isWaterSource(clicked)) {
-            return clicked;
-        }
-
-        // Step C: Fallback to adjacent block facing clicked block (e.g. shallow 1-block hole where client hit dirt beneath)
-        if (clicked != null && event.getBlockFace() != null) {
-            Block adjacent = clicked.getRelative(event.getBlockFace());
-            if (isWaterSource(adjacent)) {
-                return adjacent;
-            }
-        }
-
-        return null;
+        return WaterSourceResolver.findTargetWaterSource(player, event);
     }
 
     boolean isWaterSource(Block block) {
-        if (block == null) {
-            return false;
-        }
-        if (block.getType() == Material.WATER) {
-            BlockData data = block.getBlockData();
-            if (data instanceof Levelled levelled) {
-                return levelled.getLevel() == 0;
-            }
-            return true;
-        }
-        if (block.getType() == Material.WATER_CAULDRON) {
-            return true;
-        }
-        if (block.getBlockData() instanceof Waterlogged waterlogged && waterlogged.isWaterlogged()) {
-            return true;
-        }
-        return false;
+        return WaterSourceResolver.isWaterSource(block);
     }
 }
