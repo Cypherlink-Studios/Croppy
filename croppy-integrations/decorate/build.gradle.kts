@@ -11,8 +11,8 @@ dependencies {
     compileOnly("io.papermc.paper:paper-api:$paperApiVersion")
     testImplementation("io.papermc.paper:paper-api:$paperApiVersion")
 
-    compileOnly("dev.decorate:decorate-api:0.6.0")
-    testImplementation("dev.decorate:decorate-api:0.6.0")
+    compileOnly("com.github.DarkBladeDev:DecorAte:v0.6.0")
+    testImplementation("com.github.DarkBladeDev:DecorAte:v0.6.0")
 
     testImplementation(platform("org.junit:junit-bom:5.10.2"))
     testImplementation("org.junit.jupiter:junit-jupiter")
