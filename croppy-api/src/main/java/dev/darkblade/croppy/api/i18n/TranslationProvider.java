@@ -1,5 +1,6 @@
 package dev.darkblade.croppy.api.i18n;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 
@@ -16,6 +17,22 @@ public interface TranslationProvider {
      * @return raw template if resolved, or empty if not found
      */
     Optional<String> getTemplate(LocaleRef locale, MessageKey key);
+
+    /**
+     * Resolves a multi-line translation template as an ordered immutable list of lines.
+     *
+     * @param locale target locale
+     * @param key    message key
+     * @return immutable list of template lines if resolved, or empty if not found
+     */
+    default Optional<List<String>> getTemplateList(LocaleRef locale, MessageKey key) {
+        return getTemplate(locale, key).map(template -> {
+            if (template.isEmpty()) {
+                return List.of("");
+            }
+            return List.of(template.split("\n", -1));
+        });
+    }
 
     /**
      * Checks if a translation exists for the given key in the specified locale or fallback chain.

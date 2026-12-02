@@ -1,5 +1,6 @@
 package dev.darkblade.croppy.api.item;
 
+import dev.darkblade.croppy.api.i18n.LocaleRef;
 import dev.darkblade.croppy.api.identifier.Key;
 import dev.darkblade.croppy.api.identifier.Keyed;
 import dev.darkblade.croppy.api.station.StoredItem;
@@ -44,6 +45,18 @@ public interface ItemMetadataContributor extends Keyed {
     }
 
     /**
+     * Formats optional MiniMessage lore lines for the specified target {@link LocaleRef}.
+     * Defaults to {@link #formatLore(StoredItem)} for backwards compatibility.
+     *
+     * @param item   stored item
+     * @param locale target locale reference
+     * @return MiniMessage lore lines
+     */
+    default List<String> formatLore(StoredItem item, LocaleRef locale) {
+        return formatLore(item);
+    }
+
+    /**
      * Extracts domain properties from platform persistent data tags when reconstructing a {@link StoredItem}.
      *
      * @param itemKey item key
@@ -72,6 +85,18 @@ public interface ItemMetadataContributor extends Keyed {
      */
     default Optional<String> resolveDisplayName(StoredItem item) {
         return Optional.empty();
+    }
+
+    /**
+     * Optionally resolves a MiniMessage display name override for the specified target {@link LocaleRef}.
+     * Defaults to {@link #resolveDisplayName(StoredItem)} for backwards compatibility.
+     *
+     * @param item   stored item
+     * @param locale target locale reference
+     * @return optional MiniMessage display name
+     */
+    default Optional<String> resolveDisplayName(StoredItem item, LocaleRef locale) {
+        return resolveDisplayName(item);
     }
 
     /**

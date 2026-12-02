@@ -357,4 +357,41 @@ class PaperMessageServiceTest {
         String mmTitle = MiniMessage.miniMessage().serialize(title);
         assertTrue(mmTitle.toLowerCase().contains("gradient:#e65c00:#f9d423"));
     }
+
+    @Test
+    void testAddonExplicitI18nTagsAndImplicitItemLoreList() {
+        catalog.setNamespaceCatalogs("croppy_cuisine", Map.of(
+                LocaleRef.EN_US, Map.of(
+                        "content.item.parrilla.name", "<gold>Parrilla</gold>",
+                        "content.item.parrilla.lore", "<gray>Line 1</gray>\n<gray>Line 2</gray>",
+                        "menu.title", "Grill Menu"
+                ),
+                LocaleRef.ES_ES, Map.of(
+                        "content.item.parrilla.name", "<gold>Parrilla Argentina</gold>",
+                        "content.item.parrilla.lore", "<gray>Línea 1</gray>\n<gray>Línea 2</gray>",
+                        "menu.title", "Menú Parrilla"
+                )
+        ));
+
+        ItemDefinition parrilla = new ItemDefinition(
+                Key.of("croppy_cuisine", "parrilla"),
+                "stations",
+                "minecraft:barrier",
+                0,
+                "<white>Literal</white>",
+                List.of(),
+                Map.of()
+        );
+
+        Component nameEs = messageService.resolveItemDisplayNameForLocale(LocaleRef.ES_ES, parrilla);
+        assertEquals("Parrilla Argentina", PlainTextComponentSerializer.plainText().serialize(nameEs));
+
+        List<Component> loreEs = messageService.resolveItemLoreForLocale(LocaleRef.ES_ES, parrilla);
+        assertEquals(2, loreEs.size());
+        assertEquals("Línea 1", PlainTextComponentSerializer.plainText().serialize(loreEs.get(0)));
+        assertEquals("Línea 2", PlainTextComponentSerializer.plainText().serialize(loreEs.get(1)));
+
+        String resolvedInline = messageService.resolveInline(LocaleRef.ES_ES, "croppy_cuisine", "<gold><i18n:menu.title></gold>");
+        assertEquals("<gold>Menú Parrilla</gold>", resolvedInline);
+    }
 }

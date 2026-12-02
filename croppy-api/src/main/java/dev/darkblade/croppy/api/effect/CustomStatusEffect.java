@@ -1,5 +1,6 @@
 package dev.darkblade.croppy.api.effect;
 
+import dev.darkblade.croppy.api.i18n.LocaleRef;
 import dev.darkblade.croppy.api.identifier.Keyed;
 
 import java.util.Comparator;
@@ -13,6 +14,17 @@ public interface CustomStatusEffect extends Keyed {
 
     default String getDisplayName() {
         return getKey().value();
+    }
+
+    /**
+     * Resolves the display name of this status effect for the given {@link LocaleRef}.
+     * Defaults to {@link #getDisplayName()} for backwards compatibility.
+     *
+     * @param locale target locale reference
+     * @return localized or default display name
+     */
+    default String getDisplayName(LocaleRef locale) {
+        return getDisplayName();
     }
 
     default StackingPolicy getStackingPolicy() {

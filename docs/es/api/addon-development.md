@@ -66,7 +66,7 @@ Para evitar fugas de Metaspace en la JVM, listeners fantasma y hilos huérfanos 
          v
 [ Fase 4: Purga Registros ] ──> Desregistro atómico de especies, ítems, recetas, recetas de
          |                      crafteo, categorías, procesos, estaciones, menús,
-         |                      interacciones y modificadores de crecimiento del addon.
+         |                      interacciones, modificadores y del namespace i18n del addon.
          v
 [ Fase 5: Corte y GC ]      ──> (Solo Unload) Cierra URLClassLoader y limpia referencias
                                 del grafo para que el GC reclame memoria Metaspace.
@@ -141,6 +141,7 @@ public class ArcaneFarmingAddon implements CroppyAddon, Listener {
 * **Metadatos y Archivos**: `getDescription()` (`AddonDescription`), `getDataFolder()` (`Path`).
 * **Logging**: `getLogger()` (`Logger` JUL conectado) y `getCroppyLogger()` (`CroppyLogger` acotado a `Addon:<id>`).
 * **Configuración**: `getConfig()`, `saveDefaultConfig()`, `reloadConfig()`, `saveConfig()`.
+* **Localización y Mensajería**: `getTranslations()` (`AddonTranslations` acotado al namespace del addon con `getTemplateList` y `format`) y `getMessenger()` (`AddonMessenger` para chat con/sin prefijo, actionbar y títulos mediante `MessageRecipient` y `PrefixMode`).
 * **Concurrencia**: `runAsync(Runnable)` envía tareas a un ejecutor daemon drenado automáticamente al deshabilitar.
 * **Registros de Dominio**: 12 registros de definiciones base más `ItemMetadataRegistry` y `StationActionRegistry` (ver [Puertos y Registros](./ports-and-registries.md#2-registros-de-dominio-en-addoncontext)).
 * **Adaptador de Plataforma**: `getPlatformAdapter(PaperAddonContext.class)` expone `registerListener(Listener)`, `trackTask(BukkitTask)`, `trackGrowthModifier(GrowthModifier)` y métodos `track*` para claves registradas manualmente.
@@ -186,8 +187,9 @@ Los contratos puros de dominio permiten inspeccionar e influir en la simulación
 
 * **Pool SQLite Aislado (`getDatabaseService()`)**: Devuelve un `DatabaseService` acotado al prefijo sanitizado del addon (`addon_<id>_`). Usa `table("mi_tabla")` (validado con `[a-zA-Z0-9_]+`) junto con `execute(...)`, `query(...)` o `getConnection()` para compartir el pool HikariCP de Croppy sin colisiones.
 * **Hooks de Ciclo de Vida (`registerProcessListener(ProcessListener)`)**: Suscribe callbacks a `ProcessEngine` (`onProcessStart`, `onProcessTick`, `onPhaseAdvance`, `onProcessComplete`, `onProcessFail`). Las excepciones en listeners quedan aisladas y se desregistran automáticamente al deshabilitar el addon.
-* **Metadatos y Calidad de Ítems (`getItemMetadataRegistry()`, `ItemMetadataContributor`)**: Registra contribuidores que serializan `StoredItem.properties()` en tags PDC (`serializeMetadata`), sobrescriben `item_model` (`resolveItemModel`), nombre visible MiniMessage (`resolveDisplayName`), `ConsumableProperties` dinámicas (`resolveConsumableProperties`) y límite de apilamiento en `[1, 99]` (`resolveMaxStackSize`), añaden lore MiniMessage (`formatLore`) y restauran propiedades de dominio en `ItemFactory.toStoredItem(ItemStack)` (`deserializeMetadata`), preservando metadatos al sincronizar slots de estaciones.
-* **Acciones de Menú en Estaciones (`getStationActionRegistry()`, `StationActionContributor`)**: Registra contribuidores para respaldar `START_PROCESS`, interceptar `EXPERIMENT` / `DISCOVER_RECIPE` o manejar acciones personalizadas de menú en estaciones con retroalimentación MiniMessage opcional (`Optional<String>`).
+* **Metadatos y Calidad de Ítems (`getItemMetadataRegistry()`, `ItemMetadataContributor`)**: Registra contribuidores que serializan `StoredItem.properties()` en tags PDC (`serializeMetadata`), sobrescriben `item_model` (`resolveItemModel`), nombre visible MiniMessage (`resolveDisplayName(item, locale)`), `ConsumableProperties` dinámicas (`resolveConsumableProperties`) y límite de apilamiento en `[1, 99]` (`resolveMaxStackSize`), añaden lore MiniMessage por idioma (`formatLore(item, locale)`) y restauran propiedades de dominio en `ItemFactory.toStoredItem(ItemStack)` (`deserializeMetadata`), preservando metadatos al sincronizar slots de estaciones.
+* **Acciones de Menú en Estaciones (`getStationActionRegistry()`, `StationActionContributor`)**: Registra contribuidores para respaldar `START_PROCESS`, interceptar `EXPERIMENT` / `DISCOVER_RECIPE` o manejar acciones personalizadas de menú en estaciones con retroalimentación MiniMessage opcional (`Optional<String>`, con soporte para `<i18n:...>` resuelto según el idioma del jugador).
+* **Efectos de Estado Localizados (`CustomStatusEffect`)**: Implementa `getDisplayName(LocaleRef)` (con respaldo en `getDisplayName()`) para localizar nombres en HUD y avisos junto con overrides `content.effect.<val>.name`.
 * **Orden Determinista de Carga en JARs**: Los YAML empaquetados en JARs de addons se cargan en orden de dependencias (`items/` → `crops/` → `stations/` → `processes/` → `recipes/` → `menus/` → `interactions/` → `crafting/`).
 * **Variables Tipadas y Descubrimiento (`getDataTypeRegistry()`, `getRecipeDiscoveryEngine()`)**: Expone el registro de `VariableDataType` personalizados y consultas/otorgamiento programático de descubrimiento de recetas.
 * **Hooks de Tick en Estaciones (`registerStationTickListener(Key, StationTickListener)`)**: Registra un callback en el hilo principal (`onTick(StationInstance, long deltaTicks)`) invocado en cada ciclo de tick para las estaciones cargadas que coincidan con la clave objetivo. Las excepciones quedan aisladas y los listeners rastreados se desregistran automáticamente al deshabilitar el addon.

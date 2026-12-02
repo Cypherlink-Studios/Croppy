@@ -97,14 +97,16 @@ boolean allowed = protectionPort.canInteract(
 * `boolean deposit(UUID playerId, double amount)`
 * `String format(double amount)`
 
-### Localization (`TranslationProvider`, `MessageKey`, `LocaleRef`)
+### Localization (`TranslationProvider`, `AddonTranslations`, `AddonMessenger`)
 
-`dev.darkblade.croppy.api.i18n.TranslationProvider` queries raw MiniMessage templates across Croppy's 5-tier fallback chain (see [Localization & i18n](../localization.md)):
+`dev.darkblade.croppy.api.i18n.TranslationProvider` queries raw MiniMessage templates across Croppy's 5-tier fallback chain within isolated namespaces (see [Localization & i18n](../localization.md)):
 
-* `Optional<String> getTemplate(LocaleRef locale, MessageKey key)`
+* `Optional<String> getTemplate(LocaleRef locale, MessageKey key)` & `Optional<List<String>> getTemplateList(LocaleRef locale, MessageKey key)`
 * `boolean hasTranslation(LocaleRef locale, MessageKey key)`
 * `Set<LocaleRef> getSupportedLocales()` / `LocaleRef getDefaultLocale()`
 * **`MessageKey`**: Immutable `<namespace>:<key>` record (`MessageKey.of("croppy", "inspector.title")` or `MessageKey.of("inspector.title")`).
 * **`LocaleRef`**: Normalized BCP-47 language/country record (`LocaleRef.EN_US`, `LocaleRef.ES_ES`, `LocaleRef.parse("es-MX")`, `baseLanguage()`, `toLanguageTag()`).
+* **`AddonTranslations` & `AddonMessenger`**: Exposed via `AddonContext#getTranslations()` and `AddonContext#getMessenger()`, automatically scoped to the addon's namespace. Supports `MessageRecipient.player(UUID)` / `MessageRecipient.console()`, `PrefixMode` (`ADDON_OR_CORE`, `CORE`, `NONE` — preventing stacked prefixes), positional (`{0}`) and named (`<arg>`) placeholders, chat, action bars, and titles.
+* **`ItemLocaleMode`**: Enum (`SERVER_DEFAULT`, `HYBRID_RESOURCE_PACK`) controlling deterministic cross-locale item rendering.
 
 On Paper, untrusted dynamic placeholders passed to `PaperMessageService.arg(key, value)` or `PaperMessageService.args(...)` are wrapped via `Placeholder.unparsed(...)` to prevent MiniMessage tag injection, while rich formatting uses pre-built Adventure `Component` arguments.

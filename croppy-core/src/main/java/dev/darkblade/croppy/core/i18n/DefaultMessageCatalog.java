@@ -6,6 +6,8 @@ import dev.darkblade.croppy.api.i18n.TranslationProvider;
 
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
@@ -15,11 +17,11 @@ import java.util.concurrent.atomic.AtomicReference;
 
 /**
  * Thread-safe in-memory message catalog implementing {@link TranslationProvider}
- * with atomic catalog reloading and a deterministic 5-tier fallback chain.
+ * with isolated per-namespace locale buckets, atomic reloading, and a deterministic fallback chain.
  */
 public class DefaultMessageCatalog implements TranslationProvider {
 
-    private final AtomicReference<Map<LocaleRef, Map<String, String>>> catalogsRef;
+    private final AtomicReference<Map<String, Map<LocaleRef, Map<String, String>>>> namespacesRef;
     private final Set<String> reportedMissingKeys;
     private volatile LocaleRef defaultLocale;
     private volatile LocaleRef sourceLocale;
@@ -27,7 +29,7 @@ public class DefaultMessageCatalog implements TranslationProvider {
     public DefaultMessageCatalog(LocaleRef defaultLocale, LocaleRef sourceLocale) {
         this.defaultLocale = Objects.requireNonNull(defaultLocale, "defaultLocale cannot be null");
         this.sourceLocale = Objects.requireNonNull(sourceLocale, "sourceLocale cannot be null");
-        this.catalogsRef = new AtomicReference<>(Collections.emptyMap());
+        this.namespacesRef = new AtomicReference<>(Collections.emptyMap());
         this.reportedMissingKeys = ConcurrentHashMap.newKeySet();
     }
 
@@ -36,42 +38,119 @@ public class DefaultMessageCatalog implements TranslationProvider {
     }
 
     /**
-     * Atomically replaces the entire catalog map with a new immutable snapshot.
+     * Atomically replaces the core {@code "croppy"} namespace catalog while preserving
+     * all registered addon namespaces.
      *
-     * @param newCatalogs map of locale to messages
+     * @param newCatalogs map of locale to messages for core
      */
     public void setCatalogs(Map<LocaleRef, Map<String, String>> newCatalogs) {
+        setNamespaceCatalogs(MessageKey.DEFAULT_NAMESPACE, newCatalogs);
+    }
+
+    /**
+     * Atomically replaces the locale catalog for the specified namespace without affecting other namespaces.
+     *
+     * @param namespace   owning namespace (e.g. {@code "croppy"} or {@code "croppy_cuisine"})
+     * @param newCatalogs map of locale to flattened messages
+     */
+    public void setNamespaceCatalogs(String namespace, Map<LocaleRef, Map<String, String>> newCatalogs) {
+        String normalized = normalizeNamespace(namespace);
         Objects.requireNonNull(newCatalogs, "newCatalogs cannot be null");
-        Map<LocaleRef, Map<String, String>> copy = new HashMap<>();
-        for (Map.Entry<LocaleRef, Map<String, String>> entry : newCatalogs.entrySet()) {
-            copy.put(entry.getKey(), Map.copyOf(entry.getValue()));
-        }
-        this.catalogsRef.set(Collections.unmodifiableMap(copy));
+
+        Map<LocaleRef, Map<String, String>> immutableBucket = copyLocaleMap(newCatalogs);
+        namespacesRef.updateAndGet(current -> {
+            Map<String, Map<LocaleRef, Map<String, String>>> updated = new HashMap<>(current);
+            updated.put(normalized, immutableBucket);
+            return Collections.unmodifiableMap(updated);
+        });
         this.reportedMissingKeys.clear();
     }
 
     /**
-     * Adds or updates translations for a single locale atomically.
+     * Removes an entire namespace bucket (such as when an addon is disabled or unloaded).
+     *
+     * @param namespace namespace to purge
+     */
+    public void removeNamespace(String namespace) {
+        if (namespace == null || namespace.isBlank()) {
+            return;
+        }
+        String normalized = normalizeNamespace(namespace);
+        namespacesRef.updateAndGet(current -> {
+            if (!current.containsKey(normalized)) {
+                return current;
+            }
+            Map<String, Map<LocaleRef, Map<String, String>>> updated = new HashMap<>(current);
+            updated.remove(normalized);
+            return Collections.unmodifiableMap(updated);
+        });
+        this.reportedMissingKeys.clear();
+    }
+
+    /**
+     * Adds or updates translations for a single locale in the core {@code "croppy"} namespace atomically.
      *
      * @param locale   locale reference
      * @param messages messages map
      */
     public void registerLocale(LocaleRef locale, Map<String, String> messages) {
+        registerLocale(MessageKey.DEFAULT_NAMESPACE, locale, messages);
+    }
+
+    /**
+     * Adds or updates translations for a single locale within the specified namespace atomically.
+     *
+     * @param namespace owning namespace
+     * @param locale    locale reference
+     * @param messages  messages map
+     */
+    public void registerLocale(String namespace, LocaleRef locale, Map<String, String> messages) {
+        String normalized = normalizeNamespace(namespace);
         Objects.requireNonNull(locale, "locale cannot be null");
         Objects.requireNonNull(messages, "messages cannot be null");
 
-        catalogsRef.updateAndGet(current -> {
-            Map<LocaleRef, Map<String, String>> updated = new HashMap<>(current);
-            updated.put(locale, Map.copyOf(messages));
-            return Collections.unmodifiableMap(updated);
+        namespacesRef.updateAndGet(current -> {
+            Map<String, Map<LocaleRef, Map<String, String>>> updatedNamespaces = new HashMap<>(current);
+            Map<LocaleRef, Map<String, String>> existingBucket = updatedNamespaces.getOrDefault(normalized, Collections.emptyMap());
+            Map<LocaleRef, Map<String, String>> updatedBucket = new HashMap<>(existingBucket);
+            updatedBucket.put(locale, Map.copyOf(messages));
+            updatedNamespaces.put(normalized, Collections.unmodifiableMap(updatedBucket));
+            return Collections.unmodifiableMap(updatedNamespaces);
         });
+    }
+
+    /**
+     * Returns an unmodifiable set of all namespaces currently registered in this catalog.
+     */
+    public Set<String> getNamespaces() {
+        return namespacesRef.get().keySet();
+    }
+
+    /**
+     * Returns an immutable snapshot of all locales and flattened messages registered for the given namespace.
+     */
+    public Map<LocaleRef, Map<String, String>> getCatalogSnapshot(String namespace) {
+        if (namespace == null || namespace.isBlank()) {
+            return Collections.emptyMap();
+        }
+        return namespacesRef.get().getOrDefault(normalizeNamespace(namespace), Collections.emptyMap());
+    }
+
+    /**
+     * Returns the supported locales for a specific namespace.
+     */
+    public Set<LocaleRef> getSupportedLocales(String namespace) {
+        return getCatalogSnapshot(namespace).keySet();
     }
 
     @Override
     public Optional<String> getTemplate(LocaleRef targetLocale, MessageKey key) {
         Objects.requireNonNull(key, "key cannot be null");
         LocaleRef locale = (targetLocale != null) ? targetLocale : defaultLocale;
-        Map<LocaleRef, Map<String, String>> catalogs = catalogsRef.get();
+        Map<LocaleRef, Map<String, String>> catalogs = namespacesRef.get().get(key.namespace());
+        if (catalogs == null || catalogs.isEmpty()) {
+            return Optional.empty();
+        }
 
         // 1. Requested Locale
         String template = lookup(catalogs, locale, key);
@@ -123,12 +202,10 @@ public class DefaultMessageCatalog implements TranslationProvider {
         if (localeMap == null) {
             return null;
         }
-        // First check standard dot key (e.g. "command.item.given")
         String val = localeMap.get(key.key());
         if (val != null) {
             return val;
         }
-        // If not found and namespace is non-standard, check full namespaced string
         if (!MessageKey.DEFAULT_NAMESPACE.equals(key.namespace())) {
             return localeMap.get(key.asString());
         }
@@ -142,7 +219,15 @@ public class DefaultMessageCatalog implements TranslationProvider {
 
     @Override
     public Set<LocaleRef> getSupportedLocales() {
-        return catalogsRef.get().keySet();
+        Map<String, Map<LocaleRef, Map<String, String>>> namespaces = namespacesRef.get();
+        if (namespaces.isEmpty()) {
+            return Set.of();
+        }
+        Set<LocaleRef> all = new HashSet<>();
+        for (Map<LocaleRef, Map<String, String>> bucket : namespaces.values()) {
+            all.addAll(bucket.keySet());
+        }
+        return Collections.unmodifiableSet(all);
     }
 
     @Override
@@ -170,7 +255,22 @@ public class DefaultMessageCatalog implements TranslationProvider {
     }
 
     public void clear() {
-        catalogsRef.set(Collections.emptyMap());
+        namespacesRef.set(Collections.emptyMap());
         reportedMissingKeys.clear();
+    }
+
+    private static String normalizeNamespace(String namespace) {
+        if (namespace == null || namespace.isBlank()) {
+            throw new IllegalArgumentException("namespace cannot be null or blank");
+        }
+        return namespace.trim().toLowerCase(Locale.ROOT);
+    }
+
+    private static Map<LocaleRef, Map<String, String>> copyLocaleMap(Map<LocaleRef, Map<String, String>> source) {
+        Map<LocaleRef, Map<String, String>> copy = new HashMap<>();
+        for (Map.Entry<LocaleRef, Map<String, String>> entry : source.entrySet()) {
+            copy.put(entry.getKey(), Map.copyOf(entry.getValue()));
+        }
+        return Collections.unmodifiableMap(copy);
     }
 }

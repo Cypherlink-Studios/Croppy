@@ -12,6 +12,7 @@ import dev.darkblade.croppy.platform.paper.i18n.PaperMessageService;
 import dev.darkblade.croppy.platform.paper.item.ItemFactory;
 import dev.darkblade.croppy.platform.paper.prompt.ChatPromptService;
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.TextDecoration;
 import net.kyori.adventure.text.minimessage.MiniMessage;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
@@ -251,11 +252,19 @@ public class ItemCatalogController {
         ItemMeta meta = card.getItemMeta();
         if (meta != null) {
             List<Component> lore = meta.hasLore() ? new ArrayList<>(meta.lore()) : new ArrayList<>();
-            lore.add(miniMessage.deserialize("<dark_gray>------------------------</dark_gray>"));
-            lore.add(miniMessage.deserialize("<yellow>• Left-Click:</yellow> <gray>Give 1x</gray>"));
-            lore.add(miniMessage.deserialize("<yellow>• Right-Click:</yellow> <gray>Give 64x (Max Stack)</gray>"));
-            lore.add(miniMessage.deserialize("<yellow>• Shift-Click:</yellow> <gray>Suggest /give command</gray>"));
-            lore.add(miniMessage.deserialize("<yellow>• Drop [Q]:</yellow> <gray>Drop at feet</gray>"));
+            if (messageService != null) {
+                lore.add(messageService.render(player, "catalog.shortcuts.separator").decoration(TextDecoration.ITALIC, false));
+                lore.add(messageService.render(player, "catalog.shortcuts.left-click").decoration(TextDecoration.ITALIC, false));
+                lore.add(messageService.render(player, "catalog.shortcuts.right-click").decoration(TextDecoration.ITALIC, false));
+                lore.add(messageService.render(player, "catalog.shortcuts.shift-click").decoration(TextDecoration.ITALIC, false));
+                lore.add(messageService.render(player, "catalog.shortcuts.drop").decoration(TextDecoration.ITALIC, false));
+            } else {
+                lore.add(miniMessage.deserialize("<dark_gray>------------------------</dark_gray>"));
+                lore.add(miniMessage.deserialize("<yellow>• Left-Click:</yellow> <gray>Give 1x</gray>"));
+                lore.add(miniMessage.deserialize("<yellow>• Right-Click:</yellow> <gray>Give 64x (Max Stack)</gray>"));
+                lore.add(miniMessage.deserialize("<yellow>• Shift-Click:</yellow> <gray>Suggest /give command</gray>"));
+                lore.add(miniMessage.deserialize("<yellow>• Drop [Q]:</yellow> <gray>Drop at feet</gray>"));
+            }
             meta.lore(lore);
 
             meta.getPersistentDataContainer().set(CATALOG_ITEM_KEY, PersistentDataType.STRING, def.key().asString());

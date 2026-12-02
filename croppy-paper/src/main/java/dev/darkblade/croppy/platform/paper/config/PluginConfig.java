@@ -1,15 +1,22 @@
 package dev.darkblade.croppy.platform.paper.config;
 
+import dev.darkblade.croppy.api.i18n.ItemLocaleMode;
 import dev.darkblade.croppy.api.logging.CroppyLogger;
 import dev.darkblade.croppy.api.logging.LogChannel;
 import dev.darkblade.croppy.api.logging.LogLevel;
 import dev.darkblade.croppy.api.logging.NoOpCroppyLogger;
+import dev.darkblade.croppy.core.addon.AddonExtractionPolicy;
+import dev.darkblade.croppy.core.addon.AddonResourceCategory;
 import dev.darkblade.croppy.platform.paper.logging.LogStyle;
+import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.FileConfiguration;
 
 import java.util.Collections;
+import java.util.EnumMap;
 import java.util.EnumSet;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 import java.util.Objects;
@@ -24,6 +31,8 @@ public class PluginConfig {
     private int growthWaterSearchRadius = 4;
     private String storageType = "pdc";
     private String defaultLocale = "en-US";
+    private ItemLocaleMode itemLocaleMode = ItemLocaleMode.SERVER_DEFAULT;
+    private AddonExtractionPolicy addonExtractionPolicy = AddonExtractionPolicy.defaults();
 
     // Integrations
     private boolean worldGuardEnabled = true;
@@ -98,6 +107,8 @@ public class PluginConfig {
             rawLocale = config.getString("messages.default-locale", "en-US");
         }
         this.defaultLocale = (rawLocale != null && !rawLocale.isBlank()) ? rawLocale.trim() : "en-US";
+        this.itemLocaleMode = ItemLocaleMode.parse(config.getString("locale.item-mode", "SERVER_DEFAULT"));
+        this.addonExtractionPolicy = parseAddonExtractionPolicy(config.getConfigurationSection("addons.extraction"));
 
         // Integrations configuration
         this.worldGuardEnabled = config.getBoolean("integrations.worldguard.enabled", true);
@@ -223,6 +234,45 @@ public class PluginConfig {
 
     public String getDefaultLocale() {
         return defaultLocale;
+    }
+
+    public ItemLocaleMode getItemLocaleMode() {
+        return itemLocaleMode;
+    }
+
+    public AddonExtractionPolicy getAddonExtractionPolicy() {
+        return addonExtractionPolicy;
+    }
+
+    private static AddonExtractionPolicy parseAddonExtractionPolicy(ConfigurationSection section) {
+        if (section == null) {
+            return AddonExtractionPolicy.defaults();
+        }
+        Map<AddonResourceCategory, Boolean> globals = new EnumMap<>(AddonResourceCategory.class);
+        for (AddonResourceCategory category : AddonResourceCategory.values()) {
+            boolean defaultVal = (category == AddonResourceCategory.CONFIG);
+            globals.put(category, section.getBoolean(category.configKey(), defaultVal));
+        }
+
+        Map<String, Map<AddonResourceCategory, Boolean>> overrides = new HashMap<>();
+        ConfigurationSection overridesSec = section.getConfigurationSection("overrides");
+        if (overridesSec != null) {
+            for (String addonId : overridesSec.getKeys(false)) {
+                ConfigurationSection addonSec = overridesSec.getConfigurationSection(addonId);
+                if (addonSec == null) {
+                    continue;
+                }
+                Map<AddonResourceCategory, Boolean> perAddon = new EnumMap<>(AddonResourceCategory.class);
+                for (String key : addonSec.getKeys(false)) {
+                    AddonResourceCategory.fromConfigKey(key)
+                            .ifPresent(cat -> perAddon.put(cat, addonSec.getBoolean(key)));
+                }
+                if (!perAddon.isEmpty()) {
+                    overrides.put(addonId, perAddon);
+                }
+            }
+        }
+        return new AddonExtractionPolicy(globals, overrides);
     }
 
     public boolean isWorldGuardEnabled() {

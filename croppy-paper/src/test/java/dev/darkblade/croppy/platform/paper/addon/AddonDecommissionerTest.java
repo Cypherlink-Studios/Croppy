@@ -177,4 +177,28 @@ class AddonDecommissionerTest {
         // Registry should still be purged
         assertFalse(core.getItemRegistry().contains(itemKey));
     }
+
+    @Test
+    @DisplayName("Decommission purges addon localization namespace without affecting core or other addons")
+    void testDecommissionPurgesLocalizationNamespace() {
+        AddonDescription desc = new AddonDescription(
+                "i18n-addon", "I18n Addon", "1.0", "i18n_addon", Optional.empty(), List.of(), "", List.of(), List.of()
+        );
+
+        CroppyCore core = new CroppyCore();
+        core.initialize();
+
+        var catalog = new dev.darkblade.croppy.core.i18n.DefaultMessageCatalog();
+        catalog.setCatalogs(Map.of(dev.darkblade.croppy.api.i18n.LocaleRef.EN_US, Map.of("core.key", "Core")));
+        catalog.setNamespaceCatalogs("i18n_addon", Map.of(dev.darkblade.croppy.api.i18n.LocaleRef.EN_US, Map.of("addon.key", "Addon")));
+
+        PaperAddonContext context = new PaperAddonContext(desc, tempDir, NoOpCroppyLogger.INSTANCE, null, core);
+        context.setLocalization(catalog, dev.darkblade.croppy.api.i18n.AddonTranslations.empty("i18n_addon"),
+                dev.darkblade.croppy.api.i18n.AddonMessenger.noOp());
+
+        AddonDecommissioner.decommission(null, context, null, core, NoOpCroppyLogger.INSTANCE, false);
+
+        assertTrue(catalog.getTemplate(dev.darkblade.croppy.api.i18n.LocaleRef.EN_US, dev.darkblade.croppy.api.i18n.MessageKey.of("core.key")).isPresent());
+        assertTrue(catalog.getTemplate(dev.darkblade.croppy.api.i18n.LocaleRef.EN_US, dev.darkblade.croppy.api.i18n.MessageKey.of("i18n_addon", "addon.key")).isEmpty());
+    }
 }

@@ -5,9 +5,12 @@ import dev.darkblade.croppy.api.effect.CustomStatusEffect;
 import dev.darkblade.croppy.api.effect.PlayerEffectService;
 import dev.darkblade.croppy.api.effect.StatusEffectRegistry;
 import dev.darkblade.croppy.api.effect.StatusEffectStage;
+import dev.darkblade.croppy.api.i18n.LocaleRef;
 import dev.darkblade.croppy.api.logging.CroppyLogger;
 import dev.darkblade.croppy.api.logging.LogChannel;
 import dev.darkblade.croppy.api.logging.NoOpCroppyLogger;
+import dev.darkblade.croppy.core.i18n.I18nReferenceResolver;
+import dev.darkblade.croppy.platform.paper.i18n.PaperMessageService;
 import net.kyori.adventure.text.minimessage.MiniMessage;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
@@ -31,6 +34,7 @@ public class PaperEffectTicker implements Runnable {
     private final PlayerEffectService effectService;
     private final StatusEffectRegistry statusRegistry;
     private final CroppyLogger logger;
+    private volatile PaperMessageService messageService;
     private volatile long intervalTicks;
     private volatile boolean hudEnabled;
     private BukkitTask task;
@@ -67,6 +71,10 @@ public class PaperEffectTicker implements Runnable {
         this.hudEnabled = hudEnabled;
     }
 
+    public void setMessageService(PaperMessageService messageService) {
+        this.messageService = messageService;
+    }
+
     public void setIntervalTicks(long intervalTicks) {
         long clamped = Math.max(1L, intervalTicks);
         if (this.intervalTicks != clamped) {
@@ -95,19 +103,28 @@ public class PaperEffectTicker implements Runnable {
             if (active.isEmpty()) {
                 continue;
             }
+            LocaleRef locale = (messageService != null) ? messageService.resolveLocale(player) : LocaleRef.EN_US;
             String summary = active.stream()
-                    .map(eff -> formatEntry(eff))
+                    .map(eff -> formatEntry(locale, eff))
                     .collect(Collectors.joining(" <dark_gray>|</dark_gray> "));
             player.sendActionBar(MM.deserialize(summary));
         }
     }
 
-    private String formatEntry(ActiveStatusEffect eff) {
+    String formatEntry(LocaleRef locale, ActiveStatusEffect eff) {
+        LocaleRef targetLocale = locale != null ? locale : LocaleRef.EN_US;
         Optional<CustomStatusEffect> defOpt = statusRegistry.get(eff.effectKey());
-        String name = defOpt.map(CustomStatusEffect::getDisplayName).orElse(eff.effectKey().value());
+        String fallback = defOpt.map(d -> d.getDisplayName(targetLocale)).orElse(eff.effectKey().value());
+        String name = (messageService != null)
+                ? messageService.resolveContentText(targetLocale, "effect", eff.effectKey(), "name", fallback)
+                : fallback;
         Optional<StatusEffectStage> stageOpt = defOpt.flatMap(d -> d.resolveStage(eff.intensity()));
         if (stageOpt.isPresent()) {
-            return "<gold>" + name + "</gold> <gray>(" + stageOpt.get().displayName() + ")</gray>";
+            String stageName = stageOpt.get().displayName();
+            if (messageService != null && I18nReferenceResolver.containsReference(stageName)) {
+                stageName = messageService.resolveInline(targetLocale, eff.effectKey().namespace(), stageName);
+            }
+            return "<gold>" + name + "</gold> <gray>(" + stageName + ")</gray>";
         }
         return "<aqua>" + name + "</aqua> <gray>" + eff.remainingSeconds() + "s</gray>";
     }

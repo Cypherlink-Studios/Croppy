@@ -98,6 +98,9 @@ command:
     staged-success: "<green>¡Actualización <yellow>v<version></yellow> preparada exitosamente en <white>plugins/update/<file></white>!</green><newline><gray>La actualización se aplicará automáticamente en el próximo reinicio del servidor.</gray>"
     failed: "<red>Error en la operación de actualización: <error>.</red>"
     login-notification: "<gold>Hay una nueva versión de Croppy disponible:</gold> <green>v<latest></green> <gray>(actual: v<current>)</gray> <click:run_command:'/croppy update apply'><hover:show_text:'<gray>Clic para actualizar</gray>'><yellow>[Actualizar ahora]</yellow></hover></click>"
+  reload:
+    locales-success: "<green>¡Recargados <yellow><core></yellow> idioma(s) principales y <yellow><addons></yellow> catálogo(s) de addons!</green>"
+    locales-pack-hint: "<gray>El modo híbrido de resource pack está activo; ejecuta <click:run_command:'/croppy pack build'><hover:show_text:'<gray>Clic para recompilar el resource pack'><yellow>/croppy pack build</yellow></hover></click> para actualizar los idiomas del cliente.</gray>"
   debug:
     unavailable: "<red>El controlador de logging no está inicializado.</red>"
     invalid-channel: "<red>Canal de depuración desconocido: '<channel>'.</red> <gray>Canales válidos: <yellow><valid></yellow>.</gray>"
@@ -269,3 +272,204 @@ effects:
   hangover:
     applied: "<gray>Una molesta resaca empieza a hacer efecto...</gray>"
     relieved: "<green>Tu resaca desaparece.</green>"
+
+item:
+  auto-lore:
+    nutrition: "<gray>Nutrición:</gray> <gold><hunger></gold> <gray>| Saturación:</gray> <yellow><saturation></yellow>"
+
+content:
+  species:
+    carrot:
+      name: "Zanahoria"
+    potato:
+      name: "Patata"
+    rice:
+      name: "<yellow>Arroz de Arrozal</yellow>"
+    tomato:
+      name: "<red>Tomate</red>"
+    wheat:
+      name: "Trigo"
+
+  category:
+    fried:
+      name: "<gold>Frituras</gold>"
+    soups:
+      name: "<red>Sopas</red>"
+    stews:
+      name: "<green>Guisos</green>"
+
+  item:
+    growth_fertilizer:
+      name: "<green>Fertilizante de Crecimiento</green>"
+      lore:
+        - "<gray>Acelera la velocidad de crecimiento del cultivo en un 25%.</gray>"
+    hydrating_fertilizer:
+      name: "<aqua>Fertilizante Hidratante</aqua>"
+      lore:
+        - "<gray>33% de probabilidad de conservar la humedad del suelo al cambiar el día.</gray>"
+    quality_fertilizer:
+      name: "<gold>Fertilizante de Calidad</gold>"
+      lore:
+        - "<gray>Mejora la probabilidad de obtener cosechas de mayor calidad.</gray>"
+    fried_egg:
+      name: "<gradient:#ffff55:#ffaa00>Huevo Frito</gradient>"
+      lore:
+        - "<gray>Un huevo frito crujiente cocinado en sartén caliente.</gray>"
+    rice_panicle:
+      name: "<yellow>Espiga de Arroz Dorado</yellow>"
+      lore:
+        - "<gray>Manojo de espigas cosechadas listo para trillar y cocinar.</gray>"
+    tomato:
+      name: "<red>Tomate</red>"
+      lore:
+        - "<gray>Un tomate rojo fresco y maduro.</gray>"
+    tomato_soup:
+      name: "<gradient:#ff5555:#ffaa00>Sopa de Tomate</gradient>"
+      lore:
+        - "<gray>Un tazón cálido y reconfortante de sopa de tomate recién cocida.</gray>"
+    vegetable_stew:
+      name: "<gradient:#55ff55:#ffaa00>Guiso de Verduras</gradient>"
+      lore:
+        - "<gray>Un guiso sustancioso elaborado con verduras frescas de la granja.</gray>"
+    burnt_food:
+      name: "<dark_gray>Comida Quemada</dark_gray>"
+      lore:
+        - "<gray>Arruinada y reducida a cenizas por</gray>"
+        - "<gray>exposición excesiva al calor.</gray>"
+    plate_clean:
+      name: "<white>Plato Limpio</white>"
+      lore:
+        - "<gray>Un plato de cerámica reluciente listo</gray>"
+        - "<gray>para servir platos recién cocinados.</gray>"
+    plate_dirty:
+      name: "<gray>Plato Sucio</gray>"
+      lore:
+        - "<gray>Un plato manchado tras disfrutar de una comida.</gray>"
+        - ""
+        - "<aqua>Clic derecho en agua o un caldero para lavarlo.</aqua>"
+    recipe_book:
+      name: "<gradient:#2ecc71:#27ae60><bold>Compendio Culinario</bold></gradient>"
+      lore:
+        - "<gray>Una colección de recetas conocidas, pistas culinarias</gray>"
+        - "<gray>y técnicas de cocina descubiertas en Croppy.</gray>"
+        - ""
+        - "<yellow>Clic derecho para abrir tu recetario.</yellow>"
+    carrot_seeds:
+      name: "<gold>Semillas de Zanahoria</gold>"
+      lore:
+        - "<gray>Plántalas en tierra labrada para cultivar zanahorias.</gray>"
+    potato_seeds:
+      name: "<yellow>Semillas de Patata</yellow>"
+      lore:
+        - "<gray>Plántalas en tierra labrada para cultivar patatas.</gray>"
+    rice_seeds:
+      name: "<yellow>Semillas de Arroz</yellow>"
+      lore:
+        - "<gray>Plántalas en arrozales inundados para cultivar arroz dorado.</gray>"
+    tomato_seeds:
+      name: "<red>Semillas de Tomate</red>"
+      lore:
+        - "<gray>Plántalas en tierra cultivada para cultivar tomates jugosos.</gray>"
+    wheat_seeds:
+      name: "<green>Semillas de Trigo</green>"
+      lore:
+        - "<gray>Plántalas en tierra labrada para cultivar trigo.</gray>"
+    cooking_pot:
+      name: "<gradient:#ffaa00:#ff5555>Olla de Cocina</gradient>"
+      lore:
+        - "<gray>Una olla pesada y versátil usada para</gray>"
+        - "<gray>guisar, hervir y cocinar a fuego lento.</gray>"
+        - ""
+        - "<yellow>Agacharse + Clic derecho</yellow> <gray>para abrir el inventario</gray>"
+    skillet:
+      name: "<gradient:#ffaa00:#ff3300>Sartén</gradient>"
+      lore:
+        - "<gray>Una sartén pesada de hierro fundido para</gray>"
+        - "<gray>freír, sellar y saltear.</gray>"
+        - ""
+        - "<yellow>Clic derecho</yellow> <gray>con ingredientes para cocinar</gray>"
+    stove:
+      name: "<gradient:#ff8800:#ff3300>Estufa Rústica</gradient>"
+      lore:
+        - "<gray>Una estufa sólida de piedra que proporciona</gray>"
+        - "<gray>calor regulable para los utensilios colocados encima.</gray>"
+        - ""
+        - "<yellow>Clic derecho</yellow> <gray>para abrir los controles de temperatura</gray>"
+    inspection_tool:
+      name: "<gold><bold>Inspector de Cultivos</bold></gold>"
+      lore:
+        - "<gray>Haz clic derecho en un cultivo para inspeccionar</gray>"
+        - "<gray>sus condiciones y progreso de crecimiento.</gray>"
+    thermometer:
+      name: "<gradient:#55ffff:#ff5555>Termómetro Culinario</gradient>"
+      lore:
+        - "<gray>Mide la temperatura de utensilios</gray>"
+        - "<gray>y líquidos culinarios.</gray>"
+    wooden_can:
+      name: "<color:#a0522d>Regadera de Madera</color>"
+      lore:
+        - "<gray>Una regadera sencilla de madera para agricultores principiantes.</gray>"
+        - "<aqua>Capacidad: 20 usos</aqua>"
+        - "<yellow>Área: 1x1</yellow>"
+    copper_can:
+      name: "<color:#e06666>Regadera de Cobre</color>"
+      lore:
+        - "<gray>Una regadera mejorada forjada en cobre.</gray>"
+        - "<aqua>Capacidad: 50 usos</aqua>"
+        - "<yellow>Área: 1x3</yellow>"
+    iron_can:
+      name: "<white>Regadera de Hierro</white>"
+      lore:
+        - "<gray>Una resistente regadera de hierro con capacidad moderada.</gray>"
+        - "<aqua>Capacidad: 100 usos</aqua>"
+        - "<yellow>Área: 1x3</yellow>"
+    golden_can:
+      name: "<gold>Regadera de Oro</gold>"
+      lore:
+        - "<gray>Una regadera dorada con amplia cobertura de riego.</gray>"
+        - "<aqua>Capacidad: 250 usos</aqua>"
+        - "<yellow>Área: 3x3</yellow>"
+    diamond_can:
+      name: "<aqua>Regadera de Diamante</aqua>"
+      lore:
+        - "<gray>Una regadera de diamante de alto grado para grandes campos.</gray>"
+        - "<aqua>Capacidad: 500 usos</aqua>"
+        - "<yellow>Área: 3x3</yellow>"
+    netherite_can:
+      name: "<dark_purple>Regadera de Netherita</dark_purple>"
+      lore:
+        - "<gray>Una regadera indestructible de netherita para fincas extensas.</gray>"
+        - "<aqua>Capacidad: 1000 usos</aqua>"
+        - "<yellow>Área: 5x5</yellow>"
+
+  recipe:
+    fried_egg:
+      name: "<gradient:#ffff55:#ffaa00>Huevo Frito</gradient>"
+    tomato_soup:
+      name: "<gradient:#ff5555:#ffaa00>Sopa de Tomate</gradient>"
+    vegetable_stew:
+      name: "<gradient:#55ff55:#ffaa00>Guiso de Verduras</gradient>"
+
+  station:
+    cooking_pot:
+      name: "<gradient:#ffaa00:#ff5555>Olla de Cocina</gradient>"
+    skillet:
+      name: "<gradient:#ffaa00:#ff3300>Sartén</gradient>"
+    stove:
+      name: "<gradient:#ff8800:#ff3300>Estufa Rústica</gradient>"
+
+  menu:
+    default_station:
+      title: "<dark_gray>Estación</dark_gray>"
+    items_menu:
+      title: "<dark_aqua><bold>Catálogo de Ítems de Croppy</bold></dark_aqua>"
+    recipe_detail_menu:
+      title: "<dark_green><bold>Detalles de Receta</bold></dark_green>"
+    recipes_menu:
+      title: "<dark_green><bold>Compendio Culinario</bold></dark_green>"
+    cooking_pot:
+      title: "<gradient:#ffaa00:#ff5555>Olla de Cocina</gradient>"
+    skillet:
+      title: "<gradient:#ffaa00:#ff3300>Sartén</gradient>"
+    stove_menu:
+      title: "<gradient:#ff8800:#ff3300>Controles de Estufa</gradient>"

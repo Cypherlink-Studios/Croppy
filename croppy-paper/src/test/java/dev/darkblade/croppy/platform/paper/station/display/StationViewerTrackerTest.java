@@ -773,4 +773,99 @@ class StationViewerTrackerTest {
         tracker.syncStation(parrilla, dummyWorld, null);
         assertEquals(1, testRenderer.destroyCallCount);
     }
+
+    @Test
+    void testPerViewerStationHologramLocalizationPreservesGradients() {
+        var catalog = new dev.darkblade.croppy.core.i18n.DefaultMessageCatalog(
+                dev.darkblade.croppy.api.i18n.LocaleRef.EN_US, dev.darkblade.croppy.api.i18n.LocaleRef.EN_US);
+        catalog.setNamespaceCatalogs("croppy_cuisine", Map.of(
+                dev.darkblade.croppy.api.i18n.LocaleRef.EN_US, Map.of(
+                        "station.parrilla.hologram", "<gradient:#ff6600:#ffcc33>Grill</gradient> <gray>({slots.occupied}/4)</gray>"
+                ),
+                dev.darkblade.croppy.api.i18n.LocaleRef.ES_ES, Map.of(
+                        "station.parrilla.hologram", "<gradient:#ff6600:#ffcc33>Parrilla</gradient> <gray>({slots.occupied}/4)</gray>"
+                )
+        ));
+        var msgService = new dev.darkblade.croppy.platform.paper.i18n.PaperMessageService(
+                catalog, dev.darkblade.croppy.api.logging.NoOpCroppyLogger.INSTANCE);
+
+        Map<UUID, Component> spawnedByPlayer = new java.util.HashMap<>();
+        TestRenderer capturingRenderer = new TestRenderer() {
+            @Override
+            public void spawnTextDisplay(Player player, PacketStationDisplay display, dev.darkblade.croppy.api.station.visual.TextDisplayTemplate template, Component text, dev.darkblade.croppy.api.station.visual.DisplayTransform transformOverride) {
+                super.spawnTextDisplay(player, display, template, text, transformOverride);
+                spawnedByPlayer.put(player.getUniqueId(), text);
+            }
+        };
+
+        var visual = new dev.darkblade.croppy.api.station.visual.StationVisualDefinition(
+                null, null,
+                new dev.darkblade.croppy.api.station.visual.TextDisplayTemplate(
+                        true,
+                        "<i18n:station.parrilla.hologram>",
+                        dev.darkblade.croppy.api.station.visual.DisplayTransform.DEFAULT,
+                        dev.darkblade.croppy.api.station.visual.BillboardMode.VERTICAL,
+                        16,
+                        200,
+                        0,
+                        false,
+                        true,
+                        false
+                ),
+                false,
+                null,
+                List.of()
+        );
+        StationDefinition def = new StationDefinition(
+                Key.of("croppy_cuisine", "parrilla"),
+                "Parrilla",
+                "minecraft:barrier",
+                StationInteractionType.PHYSICAL,
+                0, 0,
+                null, true, List.of(), Map.of("multi_slot_count", "4"), visual
+        );
+        DefaultStationInstance station = new DefaultStationInstance(def.key(), new BlockPosition("world", 0, 64, 0), def);
+        station.setComponent(dev.darkblade.croppy.api.station.component.DisplayComponent.class,
+                new dev.darkblade.croppy.core.station.component.DefaultDisplayComponent());
+        station.setComponent(dev.darkblade.croppy.api.station.component.MultiSlotComponent.class,
+                new dev.darkblade.croppy.core.station.component.DefaultMultiSlotComponent(4));
+
+        UUID enId = UUID.randomUUID();
+        UUID esId = UUID.randomUUID();
+        Player enPlayer = (Player) java.lang.reflect.Proxy.newProxyInstance(
+                getClass().getClassLoader(), new Class<?>[]{Player.class},
+                (p, m, a) -> switch (m.getName()) {
+                    case "getUniqueId" -> enId;
+                    case "getLocation" -> new org.bukkit.Location(null, 0.5, 64.0, 2.5);
+                    case "locale" -> java.util.Locale.US;
+                    default -> null;
+                });
+        Player esPlayer = (Player) java.lang.reflect.Proxy.newProxyInstance(
+                getClass().getClassLoader(), new Class<?>[]{Player.class},
+                (p, m, a) -> switch (m.getName()) {
+                    case "getUniqueId" -> esId;
+                    case "getLocation" -> new org.bukkit.Location(null, 0.5, 64.0, 2.5);
+                    case "locale" -> java.util.Locale.forLanguageTag("es-ES");
+                    default -> null;
+                });
+        org.bukkit.World dummyWorld = (org.bukkit.World) java.lang.reflect.Proxy.newProxyInstance(
+                getClass().getClassLoader(), new Class<?>[]{org.bukkit.World.class},
+                (p, m, a) -> switch (m.getName()) {
+                    case "getPlayers" -> List.of(enPlayer, esPlayer);
+                    case "getName" -> "world";
+                    default -> null;
+                });
+
+        var itemFactory = new ItemFactory(null, new DefaultItemRegistry());
+        var tracker = new StationViewerTracker(createMockOrNullServer(), capturingRenderer, itemFactory,
+                dev.darkblade.croppy.api.logging.NoOpCroppyLogger.INSTANCE, null, null);
+        tracker.setMessageService(msgService);
+
+        tracker.syncStation(station, dummyWorld, null);
+
+        assertEquals("Grill (0/4)", PlainTextComponentSerializer.plainText().serialize(spawnedByPlayer.get(enId)));
+        assertEquals("Parrilla (0/4)", PlainTextComponentSerializer.plainText().serialize(spawnedByPlayer.get(esId)));
+        String esMini = net.kyori.adventure.text.minimessage.MiniMessage.miniMessage().serialize(spawnedByPlayer.get(esId));
+        assertTrue(esMini.toLowerCase().contains("gradient:#ff6600:#ffcc33"), "Gradient must be preserved per viewer: " + esMini);
+    }
 }

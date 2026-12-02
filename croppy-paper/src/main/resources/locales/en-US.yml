@@ -98,6 +98,9 @@ command:
     staged-success: "<green>Update <yellow>v<version></yellow> successfully staged to <white>plugins/update/<file></white>!</green><newline><gray>The update will automatically take effect on the next server restart.</gray>"
     failed: "<red>Update operation failed: <error>.</red>"
     login-notification: "<gold>A newer version of Croppy is available:</gold> <green>v<latest></green> <gray>(current: v<current>)</gray> <click:run_command:'/croppy update apply'><hover:show_text:'<gray>Click to apply update</gray>'><yellow>[Update Now]</yellow></hover></click>"
+  reload:
+    locales-success: "<green>Reloaded <yellow><core></yellow> core locale(s) and <yellow><addons></yellow> addon locale catalog(s)!</green>"
+    locales-pack-hint: "<gray>Hybrid resource pack mode is active; run <click:run_command:'/croppy pack build'><hover:show_text:'<gray>Click to rebuild resource pack'><yellow>/croppy pack build</yellow></hover></click> to update client lang files.</gray>"
   debug:
     unavailable: "<red>Logging controller is not initialized.</red>"
     invalid-channel: "<red>Unknown debug channel '<channel>'.</red> <gray>Valid channels: <yellow><valid></yellow>.</gray>"
@@ -269,3 +272,204 @@ effects:
   hangover:
     applied: "<gray>A throbbing hangover sets in...</gray>"
     relieved: "<green>Your hangover fades away.</green>"
+
+item:
+  auto-lore:
+    nutrition: "<gray>Nutrition:</gray> <gold><hunger></gold> <gray>| Saturation:</gray> <yellow><saturation></yellow>"
+
+content:
+  species:
+    carrot:
+      name: "Carrot"
+    potato:
+      name: "Potato"
+    rice:
+      name: "<yellow>Paddy Rice</yellow>"
+    tomato:
+      name: "<red>Tomato</red>"
+    wheat:
+      name: "Wheat"
+
+  category:
+    fried:
+      name: "<gold>Fried Dishes</gold>"
+    soups:
+      name: "<red>Soups</red>"
+    stews:
+      name: "<green>Stews</green>"
+
+  item:
+    growth_fertilizer:
+      name: "<green>Growth Fertilizer</green>"
+      lore:
+        - "<gray>Accelerates crop growth speed by 25%.</gray>"
+    hydrating_fertilizer:
+      name: "<aqua>Hydrating Fertilizer</aqua>"
+      lore:
+        - "<gray>33% chance to preserve soil hydration across day turnover.</gray>"
+    quality_fertilizer:
+      name: "<gold>Quality Fertilizer</gold>"
+      lore:
+        - "<gray>Improves probability of higher quality harvests.</gray>"
+    fried_egg:
+      name: "<gradient:#ffff55:#ffaa00>Fried Egg</gradient>"
+      lore:
+        - "<gray>A perfectly crisped fried egg seared on a hot skillet.</gray>"
+    rice_panicle:
+      name: "<yellow>Golden Rice Panicle</yellow>"
+      lore:
+        - "<gray>A bundle of harvested grain heads ready for threshing and cooking.</gray>"
+    tomato:
+      name: "<red>Tomato</red>"
+      lore:
+        - "<gray>A fresh, ripe red tomato.</gray>"
+    tomato_soup:
+      name: "<gradient:#ff5555:#ffaa00>Tomato Soup</gradient>"
+      lore:
+        - "<gray>A warm and hearty bowl of freshly simmered tomato soup.</gray>"
+    vegetable_stew:
+      name: "<gradient:#55ff55:#ffaa00>Vegetable Stew</gradient>"
+      lore:
+        - "<gray>A rich and wholesome stew made from farm-grown harvest vegetables.</gray>"
+    burnt_food:
+      name: "<dark_gray>Burnt Food</dark_gray>"
+      lore:
+        - "<gray>Ruined and turned to ash from</gray>"
+        - "<gray>excessive heat exposure.</gray>"
+    plate_clean:
+      name: "<white>Clean Plate</white>"
+      lore:
+        - "<gray>A spotless ceramic plate ready</gray>"
+        - "<gray>for serving freshly cooked dishes.</gray>"
+    plate_dirty:
+      name: "<gray>Dirty Plate</gray>"
+      lore:
+        - "<gray>A stained plate left over after a meal.</gray>"
+        - ""
+        - "<aqua>Right-click water or a cauldron to wash.</aqua>"
+    recipe_book:
+      name: "<gradient:#2ecc71:#27ae60><bold>Culinary Compendium</bold></gradient>"
+      lore:
+        - "<gray>A collection of known recipes, culinary hints,</gray>"
+        - "<gray>and cooking techniques discovered in Croppy.</gray>"
+        - ""
+        - "<yellow>Right-click to open your cookbook.</yellow>"
+    carrot_seeds:
+      name: "<gold>Carrot Seeds</gold>"
+      lore:
+        - "<gray>Plant in tilled soil to grow carrots.</gray>"
+    potato_seeds:
+      name: "<yellow>Potato Seeds</yellow>"
+      lore:
+        - "<gray>Plant in tilled soil to grow potatoes.</gray>"
+    rice_seeds:
+      name: "<yellow>Rice Seeds</yellow>"
+      lore:
+        - "<gray>Plant in submerged paddy fields to grow golden rice.</gray>"
+    tomato_seeds:
+      name: "<red>Tomato Seeds</red>"
+      lore:
+        - "<gray>Plant on farmland to grow juicy tomatoes.</gray>"
+    wheat_seeds:
+      name: "<green>Wheat Seeds</green>"
+      lore:
+        - "<gray>Plant in tilled soil to grow wheat.</gray>"
+    cooking_pot:
+      name: "<gradient:#ffaa00:#ff5555>Cooking Pot</gradient>"
+      lore:
+        - "<gray>A versatile heavy pot used for</gray>"
+        - "<gray>stewing, boiling, and simmering.</gray>"
+        - ""
+        - "<yellow>Sneak + Right-Click</yellow> <gray>to open inventory</gray>"
+    skillet:
+      name: "<gradient:#ffaa00:#ff3300>Skillet</gradient>"
+      lore:
+        - "<gray>A heavy cast iron pan for</gray>"
+        - "<gray>frying, searing, and sautéing.</gray>"
+        - ""
+        - "<yellow>Right-Click</yellow> <gray>with ingredients to cook</gray>"
+    stove:
+      name: "<gradient:#ff8800:#ff3300>Rustic Stove</gradient>"
+      lore:
+        - "<gray>A solid stone stove providing</gray>"
+        - "<gray>adjustable heat for cookware placed above.</gray>"
+        - ""
+        - "<yellow>Right-Click</yellow> <gray>to open temperature controls</gray>"
+    inspection_tool:
+      name: "<gold><bold>Crop Inspector</bold></gold>"
+      lore:
+        - "<gray>Right-click a crop to inspect</gray>"
+        - "<gray>its conditions and growth progress.</gray>"
+    thermometer:
+      name: "<gradient:#55ffff:#ff5555>Culinary Thermometer</gradient>"
+      lore:
+        - "<gray>Measures the temperature of cookware</gray>"
+        - "<gray>and culinary liquids.</gray>"
+    wooden_can:
+      name: "<color:#a0522d>Wooden Watering Can</color>"
+      lore:
+        - "<gray>A simple wooden watering can for novice farmers.</gray>"
+        - "<aqua>Capacity: 20 uses</aqua>"
+        - "<yellow>Area: 1x1</yellow>"
+    copper_can:
+      name: "<color:#e06666>Copper Watering Can</color>"
+      lore:
+        - "<gray>An improved watering can forged from copper.</gray>"
+        - "<aqua>Capacity: 50 uses</aqua>"
+        - "<yellow>Area: 1x3</yellow>"
+    iron_can:
+      name: "<white>Iron Watering Can</white>"
+      lore:
+        - "<gray>A sturdy iron watering can with moderate capacity.</gray>"
+        - "<aqua>Capacity: 100 uses</aqua>"
+        - "<yellow>Area: 1x3</yellow>"
+    golden_can:
+      name: "<gold>Golden Watering Can</gold>"
+      lore:
+        - "<gray>A gilded watering can with expansive area coverage.</gray>"
+        - "<aqua>Capacity: 250 uses</aqua>"
+        - "<yellow>Area: 3x3</yellow>"
+    diamond_can:
+      name: "<aqua>Diamond Watering Can</aqua>"
+      lore:
+        - "<gray>A high-grade diamond watering can for large fields.</gray>"
+        - "<aqua>Capacity: 500 uses</aqua>"
+        - "<yellow>Area: 3x3</yellow>"
+    netherite_can:
+      name: "<dark_purple>Netherite Watering Can</dark_purple>"
+      lore:
+        - "<gray>An indestructible netherite watering can covering vast estates.</gray>"
+        - "<aqua>Capacity: 1000 uses</aqua>"
+        - "<yellow>Area: 5x5</yellow>"
+
+  recipe:
+    fried_egg:
+      name: "<gradient:#ffff55:#ffaa00>Fried Egg</gradient>"
+    tomato_soup:
+      name: "<gradient:#ff5555:#ffaa00>Tomato Soup</gradient>"
+    vegetable_stew:
+      name: "<gradient:#55ff55:#ffaa00>Vegetable Stew</gradient>"
+
+  station:
+    cooking_pot:
+      name: "<gradient:#ffaa00:#ff5555>Cooking Pot</gradient>"
+    skillet:
+      name: "<gradient:#ffaa00:#ff3300>Skillet</gradient>"
+    stove:
+      name: "<gradient:#ff8800:#ff3300>Rustic Stove</gradient>"
+
+  menu:
+    default_station:
+      title: "<dark_gray>Station</dark_gray>"
+    items_menu:
+      title: "<dark_aqua><bold>Croppy Item Catalog</bold></dark_aqua>"
+    recipe_detail_menu:
+      title: "<dark_green><bold>Recipe Details</bold></dark_green>"
+    recipes_menu:
+      title: "<dark_green><bold>Culinary Compendium</bold></dark_green>"
+    cooking_pot:
+      title: "<gradient:#ffaa00:#ff5555>Cooking Pot</gradient>"
+    skillet:
+      title: "<gradient:#ffaa00:#ff3300>Skillet</gradient>"
+    stove_menu:
+      title: "<gradient:#ff8800:#ff3300>Stove Controls</gradient>"

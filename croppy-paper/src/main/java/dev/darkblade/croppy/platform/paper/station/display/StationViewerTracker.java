@@ -1,6 +1,7 @@
 package dev.darkblade.croppy.platform.paper.station.display;
 
 import dev.darkblade.croppy.api.expression.EvaluationContext;
+import dev.darkblade.croppy.api.i18n.LocaleRef;
 import dev.darkblade.croppy.api.identifier.Key;
 import dev.darkblade.croppy.api.item.ItemDefinition;
 import dev.darkblade.croppy.api.logging.CroppyLogger;
@@ -38,6 +39,7 @@ import dev.darkblade.croppy.core.station.DefaultStationManager;
 import dev.darkblade.croppy.core.station.StationStateEvaluator;
 import dev.darkblade.croppy.core.station.visual.ContextualTextFormatter;
 import dev.darkblade.croppy.core.station.visual.StationPlaceholderFormatter;
+import dev.darkblade.croppy.platform.paper.i18n.PaperMessageService;
 import dev.darkblade.croppy.platform.paper.item.ItemFactory;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.minimessage.MiniMessage;
@@ -80,8 +82,19 @@ public class StationViewerTracker {
     private final CroppyLogger logger;
     private final ProcessRegistry processRegistry;
     private final RuleEngine ruleEngine;
+    private volatile PaperMessageService messageService;
 
     private final Map<BlockPosition, PacketStationDisplay> activeDisplays = new ConcurrentHashMap<>();
+
+    public void setMessageService(PaperMessageService messageService) {
+        this.messageService = messageService;
+    }
+
+    public void invalidateAllHolograms() {
+        for (PacketStationDisplay display : activeDisplays.values()) {
+            display.invalidateHologramCache();
+        }
+    }
 
     public StationViewerTracker(Server server, PacketEventsStationRenderer renderer, ItemFactory itemFactory, CroppyLogger logger, ProcessRegistry processRegistry, RuleEngine ruleEngine) {
         this.server = Objects.requireNonNull(server, "server cannot be null");
@@ -301,24 +314,26 @@ public class StationViewerTracker {
             display.setEffectiveTextTransform(effectiveTextTransform);
         }
 
+        String formatSource = null;
+        boolean allowImplicitOverride = false;
         if (textTemplate != null && textTemplate.enabled()) {
             if (hasProcess && (pState == ProcessState.RUNNING || pState == ProcessState.AWAITING_INPUT)) {
                 if (effectiveFormat.contains("{status_message}") || statusText == null || statusText.isBlank()) {
-                    rawText = ContextualTextFormatter.format(effectiveFormat, displayCtx);
+                    formatSource = effectiveFormat;
+                    allowImplicitOverride = effectiveFormat.equals(textTemplate.format());
                 } else {
-                    rawText = statusText;
+                    formatSource = statusText;
                 }
             } else if (hasProcess && pState == ProcessState.COMPLETED) {
                 if (statusText != null && !statusText.isBlank()) {
-                    rawText = statusText;
+                    formatSource = statusText;
                 } else {
-                    rawText = "<green><bold>Cooking Complete!</bold></green>\n<gray>Ready to serve</gray>";
+                    formatSource = "<green><bold>Cooking Complete!</bold></green>\n<gray>Ready to serve</gray>";
                 }
             } else {
-                rawText = ContextualTextFormatter.format(effectiveFormat, displayCtx);
+                formatSource = effectiveFormat;
+                allowImplicitOverride = effectiveFormat.equals(textTemplate.format());
             }
-
-            textComponent = miniMessage.deserialize(rawText);
         }
 
         // Idle & Visibility Evaluation
@@ -330,11 +345,9 @@ public class StationViewerTracker {
                 && !fallbackActive
                 && (!textTemplate.hideWhenIdle() || !isIdle);
 
-        Component lastRenderedText = display.getLastRenderedText();
-        boolean textChanged = !Objects.equals(lastRenderedText, textComponent);
-        if (textChanged) {
-            display.setLastRenderedText(textComponent);
-        }
+        Map<LocaleRef, String> rawByLocale = new java.util.HashMap<>();
+        Map<LocaleRef, Component> compByLocale = new java.util.HashMap<>();
+        Map<LocaleRef, Boolean> textChangedByLocale = new java.util.HashMap<>();
 
         boolean isHot = temp >= 100.0 || (thermalZone != null && (thermalZone.contains("BOIL") || thermalZone.contains("SEAR")));
         boolean isDirty = displayComp.isDirty();
@@ -469,16 +482,32 @@ public class StationViewerTracker {
                 }
             }
 
-            // 3. Text Display Tier
-            if (textTemplate != null && textTemplate.enabled()) {
+            // 3. Text Display Tier (per-viewer localized server-side)
+            if (textTemplate != null && textTemplate.enabled() && formatSource != null) {
+                PaperMessageService activeMsg = resolveMessageService();
+                LocaleRef viewerLocale = (activeMsg != null) ? activeMsg.resolveLocale(player) : LocaleRef.EN_US;
+                final String finalFormatSource = formatSource;
+                final boolean finalAllowImplicit = allowImplicitOverride;
+                String viewerRaw = rawByLocale.computeIfAbsent(viewerLocale, loc ->
+                        formatHologramRawForLocale(activeMsg, loc, def, finalFormatSource, finalAllowImplicit, statusText, displayCtx));
+                Component viewerComp = compByLocale.computeIfAbsent(viewerLocale, loc -> miniMessage.deserialize(viewerRaw));
+                boolean viewerTextChanged = textChangedByLocale.computeIfAbsent(viewerLocale, loc -> {
+                    Component prev = display.getLastRenderedText(loc);
+                    boolean changed = !Objects.equals(prev, viewerComp);
+                    if (changed) {
+                        display.setLastRenderedText(loc, viewerComp);
+                    }
+                    return changed;
+                });
+
                 boolean inRange = distSq <= ((long) textTemplate.viewDistance() * textTemplate.viewDistance());
                 boolean viewing = display.isViewing(VisualTier.TEXT_DISPLAY, playerId);
-                if (inRange && textDisplayVisible && textComponent != null) {
+                if (inRange && textDisplayVisible && viewerComp != null) {
                     if (!viewing) {
                         display.addViewer(VisualTier.TEXT_DISPLAY, playerId);
-                        renderer.spawnTextDisplay(player, display, textTemplate, textComponent, effectiveTextTransform);
-                    } else if (isDirty || textChanged || transformChanged) {
-                        renderer.updateTextDisplayMetadata(player, display, textTemplate, textComponent, effectiveTextTransform);
+                        renderer.spawnTextDisplay(player, display, textTemplate, viewerComp, effectiveTextTransform);
+                    } else if (isDirty || viewerTextChanged || transformChanged) {
+                        renderer.updateTextDisplayMetadata(player, display, textTemplate, viewerComp, effectiveTextTransform);
                     }
                 } else if (viewing) {
                     display.removeViewer(VisualTier.TEXT_DISPLAY, playerId);
@@ -486,7 +515,7 @@ public class StationViewerTracker {
                 }
 
                 if (fallbackActive) {
-                    handleActionBarFallback(player, display, rawText, distSq, centerX, centerY, centerZ);
+                    handleActionBarFallback(player, display, viewerRaw, distSq, centerX, centerY, centerZ);
                 }
             }
 
@@ -871,14 +900,48 @@ public class StationViewerTracker {
         if (dot < minDot) return;
 
         long now = System.currentTimeMillis();
-        long lastSent = display.getLastActionBarTime();
+        UUID playerId = player.getUniqueId();
+        long lastSent = display.getLastActionBarTime(playerId);
         String flatText = flattenText(rawText, separator);
 
-        if (!flatText.equals(display.getLastActionBarText()) || (now - lastSent >= 2000)) {
+        if (!flatText.equals(display.getLastActionBarText(playerId)) || (now - lastSent >= 2000)) {
             player.sendActionBar(miniMessage.deserialize(flatText));
-            display.setLastActionBarText(flatText);
-            display.setLastActionBarTime(now);
+            display.setLastActionBarText(playerId, flatText);
+            display.setLastActionBarTime(playerId, now);
         }
+    }
+
+    private PaperMessageService resolveMessageService() {
+        return messageService != null ? messageService : itemFactory.getMessageService();
+    }
+
+    /**
+     * Resolves explicit {@code <i18n:...>} tags and implicit {@code content.station.<val>.hologram}
+     * overrides for a specific viewer {@link LocaleRef} before placeholder substitution.
+     */
+    String formatHologramRawForLocale(
+            PaperMessageService activeMsg,
+            LocaleRef locale,
+            StationDefinition def,
+            String formatSource,
+            boolean allowImplicitOverride,
+            String statusText,
+            EvaluationContext displayCtx) {
+        String localizedFormat = formatSource;
+        EvaluationContext effectiveCtx = displayCtx;
+        if (activeMsg != null && def != null) {
+            String ns = def.key().namespace();
+            if (allowImplicitOverride && !dev.darkblade.croppy.core.i18n.I18nReferenceResolver.containsReference(formatSource)) {
+                localizedFormat = activeMsg.resolveContentText(locale, "station", def.key(), "hologram", formatSource);
+            } else {
+                localizedFormat = activeMsg.resolveInline(locale, ns, formatSource);
+            }
+            if (statusText != null && dev.darkblade.croppy.core.i18n.I18nReferenceResolver.containsReference(statusText)) {
+                String localizedStatus = activeMsg.resolveInline(locale, ns, statusText);
+                effectiveCtx = displayCtx.with("status_message", localizedStatus);
+            }
+        }
+        return ContextualTextFormatter.format(localizedFormat, effectiveCtx);
     }
 
     public static String flattenText(String multiLineText, String separator) {

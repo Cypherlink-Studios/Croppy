@@ -153,10 +153,13 @@ Permission: `croppy.admin.items` (included in `croppy.admin`).
 
 ```text
 /croppy reload
+/croppy reload locales
 ```
 
 * **`/croppy reload`**:
   Safely reloads `config.yml`, species definitions (`crops/`), station definitions (`stations/`), item definitions, menu templates, and recipe YAML files without requiring a server reboot.
+* **`/croppy reload locales`**:
+  Lightweight localization reload that re-reads `locale.default` and `locale.item-mode`, reloads core `plugins/Croppy/locales/*.yml` and all enabled addon locales (with key-level disk overrides), runs local validation diagnostics, and refreshes active station hologram caches without unloading addon ClassLoaders. Reminds administrators to run `/croppy pack build` when `item-mode` is `HYBRID_RESOURCE_PACK`.
 
 ---
 

@@ -198,7 +198,19 @@ public class WateringCanService {
     }
 
     private void updateItemVisuals(ItemMeta meta, WateringCanTier tier, int currentLevel) {
-        Component name = miniMessage.deserialize(tier.displayName()).decoration(TextDecoration.ITALIC, false);
+        Component name = null;
+        if (messageService != null && itemFactory != null) {
+            Key itemKey = Key.of("croppy", tier.id() + "_can");
+            Optional<ItemDefinition> defOpt = itemFactory.getItemRegistry().get(itemKey);
+            if (defOpt.isPresent()) {
+                name = messageService.resolveItemDisplayNameForLocale(
+                        messageService.getCatalog().getDefaultLocale(), defOpt.get())
+                        .decoration(TextDecoration.ITALIC, false);
+            }
+        }
+        if (name == null) {
+            name = miniMessage.deserialize(tier.displayName()).decoration(TextDecoration.ITALIC, false);
+        }
         meta.displayName(name);
 
         int max = tier.capacity();

@@ -386,6 +386,8 @@ public class CroppyPlugin extends JavaPlugin {
                 resourcePackDir, this.croppyLogger);
         this.addonManager = new dev.darkblade.croppy.platform.paper.addon.PaperAddonManager(this, this.core, addonsDir,
                 merger, this.croppyLogger);
+        this.addonManager.setExtractionPolicy(this.pluginConfig.getAddonExtractionPolicy());
+        this.addonManager.setMessageService(this.messageService);
         this.addonManager.enableAll();
     }
 
@@ -485,7 +487,7 @@ public class CroppyPlugin extends JavaPlugin {
                 new dev.darkblade.croppy.core.fuel.DefaultFuelRegistry());
         this.chatPromptService = new dev.darkblade.croppy.platform.paper.prompt.ChatPromptService(this,
                 this.messageService);
-        this.menuRenderer = new dev.darkblade.croppy.platform.paper.menu.PaperMenuRenderer(this.itemFactory);
+        this.menuRenderer = new dev.darkblade.croppy.platform.paper.menu.PaperMenuRenderer(this.itemFactory, this.messageService);
         this.menuTicker = new dev.darkblade.croppy.platform.paper.menu.PaperMenuTicker(this.menuRenderer,
                 core.getProcessRegistry());
         this.menuService = new dev.darkblade.croppy.platform.paper.menu.PaperMenuService(core.getMenuRegistry(),
@@ -835,6 +837,7 @@ public class CroppyPlugin extends JavaPlugin {
                 this.pluginConfig.getConsumablesEffectTickInterval(),
                 this.pluginConfig.isConsumablesHudEnabled(),
                 this.croppyLogger);
+        this.effectTicker.setMessageService(this.messageService);
         this.effectTicker.start();
     }
 
@@ -882,6 +885,8 @@ public class CroppyPlugin extends JavaPlugin {
             this.itemFactory = new ItemFactory(this, core.getItemRegistry(), core.getItemMetadataRegistry(), this.croppyLogger);
         }
         this.itemFactory.setAutoLoreEnabled(this.pluginConfig.isConsumablesAutoLore());
+        this.itemFactory.setMessageService(this.messageService);
+        this.itemFactory.setItemLocaleMode(this.pluginConfig.getItemLocaleMode());
         if (this.stationStorage instanceof dev.darkblade.croppy.platform.paper.storage.PdcStationStorage pdcStorage) {
             pdcStorage.setMaxStackSizeResolver(this.itemFactory::resolveMaxStackSize);
         }
@@ -991,6 +996,7 @@ public class CroppyPlugin extends JavaPlugin {
                 this.croppyLogger);
         this.stationViewerTracker = new dev.darkblade.croppy.platform.paper.station.display.StationViewerTracker(
                 getServer(), this.packetStationRenderer, this.itemFactory, this.croppyLogger, core.getProcessRegistry(), core.getRuleEngine());
+        this.stationViewerTracker.setMessageService(this.messageService);
         core.registerService(
                 dev.darkblade.croppy.platform.paper.station.PaperStationService.StationViewerTrackerService.class,
                 new dev.darkblade.croppy.platform.paper.station.PaperStationService.StationViewerTrackerService(this.stationViewerTracker));
@@ -1136,6 +1142,18 @@ public class CroppyPlugin extends JavaPlugin {
         // Reset runtime debug channel overrides back to config.yml values on reload
         logger.applyConfig(this.pluginConfig.getLoggingLevel(), this.pluginConfig.getLoggingDebugChannels());
         setupLocalization();
+        if (this.itemFactory != null) {
+            this.itemFactory.setMessageService(this.messageService);
+            this.itemFactory.setItemLocaleMode(this.pluginConfig.getItemLocaleMode());
+        }
+        if (this.addonManager != null) {
+            this.addonManager.setExtractionPolicy(this.pluginConfig.getAddonExtractionPolicy());
+            this.addonManager.setMessageService(this.messageService);
+            this.addonManager.reloadAllAddonLocales();
+        }
+        if (this.stationViewerTracker != null) {
+            this.stationViewerTracker.invalidateAllHolograms();
+        }
         purgeCoreOwnedRegistries(this.core, this.addonManager, this.craftingRecipeService, this.fertilizerRegistry);
         registerBuiltInConsumablesAndEffects();
         if (this.effectTicker != null) {
@@ -1158,6 +1176,39 @@ public class CroppyPlugin extends JavaPlugin {
                 + core.getRecipeRegistry().size() + " recipes, "
                 + summarizeAddons() + " (preserved)";
         this.lifecycleReporter.emitReloadSummary(elapsedMillis(startNanos), summary);
+    }
+
+    /**
+     * Lightweight localization reload: refreshes {@code locale.default}, {@code locale.item-mode},
+     * core locales, and active addon locale catalogs without unloading addon ClassLoaders.
+     */
+    public LocaleReloadResult reloadLocales() {
+        PaperCroppyLogger logger = ensureLoggerInitialized();
+        reloadConfig();
+        this.pluginConfig.load(getConfig(), logger);
+
+        int coreLocales = setupLocalization();
+        if (this.itemFactory != null) {
+            this.itemFactory.setMessageService(this.messageService);
+            this.itemFactory.setItemLocaleMode(this.pluginConfig.getItemLocaleMode());
+        }
+
+        int addonsReloaded = 0;
+        if (this.addonManager != null) {
+            this.addonManager.setExtractionPolicy(this.pluginConfig.getAddonExtractionPolicy());
+            this.addonManager.setMessageService(this.messageService);
+            addonsReloaded = this.addonManager.reloadAllAddonLocales();
+        }
+
+        if (this.stationViewerTracker != null) {
+            this.stationViewerTracker.invalidateAllHolograms();
+        }
+
+        boolean hybrid = this.pluginConfig.getItemLocaleMode() == dev.darkblade.croppy.api.i18n.ItemLocaleMode.HYBRID_RESOURCE_PACK;
+        return new LocaleReloadResult(coreLocales, addonsReloaded, hybrid);
+    }
+
+    public record LocaleReloadResult(int coreLocales, int addonsReloaded, boolean hybridPackMode) {
     }
 
     /**

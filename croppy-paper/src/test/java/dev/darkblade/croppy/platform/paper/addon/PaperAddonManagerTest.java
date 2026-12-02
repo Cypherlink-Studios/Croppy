@@ -410,6 +410,100 @@ class PaperAddonManagerTest {
         return Optional.empty();
     }
 
+    @Test
+    @DisplayName("Granular JAR extraction, non-destructive disk preservation, key-level locale merge, and disk YAML overrides")
+    void testGranularExtractionAndDiskOverrides() throws IOException {
+        Path addonsDir = tempDir.resolve("addons_granular");
+        Files.createDirectories(addonsDir);
+
+        Path jarFile = addonsDir.resolve("test-addon.jar");
+        try (ZipOutputStream zos = new ZipOutputStream(new FileOutputStream(jarFile.toFile()))) {
+            zos.putNextEntry(new ZipEntry("addon.yml"));
+            zos.write("""
+                    id: "mock-addon"
+                    name: "Mock Addon"
+                    version: "1.0.0"
+                    namespace: "mock_addon"
+                    """.getBytes(StandardCharsets.UTF_8));
+            zos.closeEntry();
+
+            zos.putNextEntry(new ZipEntry("config.yml"));
+            zos.write("test:\n  heat: 85.0\n".getBytes(StandardCharsets.UTF_8));
+            zos.closeEntry();
+
+            zos.putNextEntry(new ZipEntry("locales/en-US.yml"));
+            zos.write("msg.a: \"Jar A\"\nmsg.b: \"Jar B\"\n".getBytes(StandardCharsets.UTF_8));
+            zos.closeEntry();
+
+            zos.putNextEntry(new ZipEntry("items/ingredients/star_fruit.yml"));
+            zos.write("""
+                    id: "mock_addon:star_fruit"
+                    material: "APPLE"
+                    name: "Jar Star Fruit"
+                    """.getBytes(StandardCharsets.UTF_8));
+            zos.closeEntry();
+
+            zos.putNextEntry(new ZipEntry("assets/mock_addon/textures/item/star.png"));
+            zos.write(new byte[]{1, 2, 3});
+            zos.closeEntry();
+        }
+
+        // Pre-seed disk override for locales/en-US.yml (only msg.a) and items/ingredients/star_fruit.yml
+        Path dataDir = addonsDir.resolve("mock-addon");
+        Files.createDirectories(dataDir.resolve("locales"));
+        Files.createDirectories(dataDir.resolve("items/ingredients"));
+        Files.writeString(dataDir.resolve("locales/en-US.yml"), "msg.a: \"Disk A\"\n", StandardCharsets.UTF_8);
+        Files.writeString(dataDir.resolve("items/ingredients/star_fruit.yml"), """
+                id: "mock_addon:star_fruit"
+                material: "GOLDEN_APPLE"
+                name: "Disk Star Fruit"
+                """, StandardCharsets.UTF_8);
+
+        CroppyCore core = new CroppyCore();
+        core.initialize();
+
+        dev.darkblade.croppy.core.i18n.DefaultMessageCatalog catalog = new dev.darkblade.croppy.core.i18n.DefaultMessageCatalog();
+        dev.darkblade.croppy.platform.paper.i18n.PaperMessageService msgService =
+                new dev.darkblade.croppy.platform.paper.i18n.PaperMessageService(catalog, dev.darkblade.croppy.api.logging.NoOpCroppyLogger.INSTANCE);
+
+        java.util.EnumMap<dev.darkblade.croppy.core.addon.AddonResourceCategory, Boolean> policyMap =
+                new java.util.EnumMap<>(dev.darkblade.croppy.core.addon.AddonResourceCategory.class);
+        policyMap.put(dev.darkblade.croppy.core.addon.AddonResourceCategory.CONFIG, false);
+        policyMap.put(dev.darkblade.croppy.core.addon.AddonResourceCategory.LOCALES, true);
+        policyMap.put(dev.darkblade.croppy.core.addon.AddonResourceCategory.ASSETS, true);
+        policyMap.put(dev.darkblade.croppy.core.addon.AddonResourceCategory.ITEMS, true);
+
+        PaperAddonManager manager = new PaperAddonManager(null, core, addonsDir, null);
+        manager.setMessageService(msgService);
+        manager.setExtractionPolicy(new dev.darkblade.croppy.core.addon.AddonExtractionPolicy(policyMap, java.util.Map.of()));
+        manager.discoverAddons();
+        assertTrue(manager.enableAddon("mock-addon"));
+
+        // 1. config: false prevented config.yml extraction
+        assertFalse(Files.exists(dataDir.resolve("config.yml")));
+        // 2. assets: true extracted texture
+        assertTrue(Files.exists(dataDir.resolve("assets/mock_addon/textures/item/star.png")));
+        // 3. Existing disk files were NOT overwritten
+        assertEquals("msg.a: \"Disk A\"\n", Files.readString(dataDir.resolve("locales/en-US.yml"), StandardCharsets.UTF_8));
+        // 4. Key-level merge preserves bundled msg.b while using disk msg.a
+        PaperAddonContext ctx = manager.getContext("mock-addon").orElseThrow();
+        assertEquals("Disk A", ctx.getTranslations().getTemplate(dev.darkblade.croppy.api.i18n.LocaleRef.EN_US, "msg.a").orElseThrow());
+        assertEquals("Jar B", ctx.getTranslations().getTemplate(dev.darkblade.croppy.api.i18n.LocaleRef.EN_US, "msg.b").orElseThrow());
+        // 5. Disk YAML definition overrides JAR entry
+        var loadedItem = core.getItemRegistry().get(Key.of("mock_addon", "star_fruit")).orElseThrow();
+        assertEquals("Disk Star Fruit", loadedItem.displayName());
+        assertEquals("GOLDEN_APPLE", loadedItem.materialKey());
+
+        // 6. Reloading locales updates catalog without unloading addon
+        Files.writeString(dataDir.resolve("locales/en-US.yml"), "msg.a: \"Disk A v2\"\n", StandardCharsets.UTF_8);
+        assertEquals(1, manager.reloadAllAddonLocales());
+        assertEquals("Disk A v2", ctx.getTranslations().getTemplate(dev.darkblade.croppy.api.i18n.LocaleRef.EN_US, "msg.a").orElseThrow());
+
+        // 7. Disabling purges namespace
+        assertTrue(manager.disableAddon("mock-addon"));
+        assertTrue(catalog.getCatalogSnapshot("mock_addon").isEmpty());
+    }
+
     private void createTestAddonJar(Path jarFile) throws IOException {
         try (ZipOutputStream zos = new ZipOutputStream(new FileOutputStream(jarFile.toFile()))) {
             // addon.yml

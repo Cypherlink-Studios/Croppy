@@ -1,0 +1,66 @@
+package dev.darkblade.croppy.platform.paper.resourcepack;
+
+import dev.darkblade.croppy.api.i18n.LocaleRef;
+import dev.darkblade.croppy.core.i18n.DefaultMessageCatalog;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Map;
+import java.util.regex.Pattern;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+class ResourcePackLangCompilerTest {
+
+    @TempDir
+    Path tempDir;
+
+    @Test
+    void testCompilesCoreAndAddonCatalogsToStrictMinecraftJson() throws Exception {
+        DefaultMessageCatalog catalog = new DefaultMessageCatalog(LocaleRef.EN_US, LocaleRef.EN_US);
+        catalog.setCatalogs(Map.of(
+                LocaleRef.EN_US, Map.of("content.item.croppy.wheat.name", "<yellow>Wheat</yellow>"),
+                LocaleRef.ES_ES, Map.of("content.item.croppy.wheat.name", "<yellow>Trigo</yellow>")
+        ));
+        catalog.setNamespaceCatalogs("croppy_cuisine", Map.of(
+                LocaleRef.EN_US, Map.of(
+                        "content.item.parrilla.name", "<gradient:#ff6600:#ffcc33>Argentine Parrilla</gradient>",
+                        "content.item.parrilla.lore", "<gray>Line 1</gray>\n<gold>Line 2</gold>"
+                ),
+                LocaleRef.ES_ES, Map.of(
+                        "content.item.parrilla.name", "<gradient:#ff6600:#ffcc33>Parrilla Argentina</gradient>",
+                        "content.item.parrilla.lore", "<gray>Línea 1</gray>\n<gold>Línea 2</gold>"
+                )
+        ));
+
+        int written = ResourcePackLangCompiler.compile(catalog, tempDir);
+        assertEquals(4, written);
+
+        Path coreEn = tempDir.resolve("assets/croppy/lang/en_us.json");
+        Path cuisineEs = tempDir.resolve("assets/croppy_cuisine/lang/es_es.json");
+        assertTrue(Files.exists(coreEn));
+        assertTrue(Files.exists(cuisineEs));
+
+        String cuisineEsJson = Files.readString(cuisineEs, StandardCharsets.UTF_8);
+        assertFalse(cuisineEsJson.contains("<gradient"));
+        assertFalse(cuisineEsJson.contains("<gray>"));
+        assertTrue(cuisineEsJson.contains("\"croppy_cuisine.content.item.parrilla.name\": \"Parrilla Argentina\""));
+        assertTrue(cuisineEsJson.contains("\"croppy_cuisine.content.item.parrilla.lore.0\": \"Línea 1\""));
+        assertTrue(cuisineEsJson.contains("\"croppy_cuisine.content.item.parrilla.lore.1\": \"Línea 2\""));
+        assertFalse(cuisineEsJson.contains(",\n}"));
+
+        // Verify valid path regex compliance
+        Pattern segmentPattern = Pattern.compile("^[a-z0-9_.-]+$");
+        try (var walk = Files.walk(tempDir.resolve("assets"))) {
+            walk.filter(Files::isRegularFile).forEach(file -> {
+                String rel = tempDir.relativize(file).toString().replace('\\', '/');
+                for (String seg : rel.split("/")) {
+                    assertTrue(segmentPattern.matcher(seg).matches(), "Invalid segment: " + seg);
+                }
+            });
+        }
+    }
+}

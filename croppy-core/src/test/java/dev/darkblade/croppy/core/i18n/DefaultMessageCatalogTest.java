@@ -92,4 +92,43 @@ class DefaultMessageCatalogTest {
         assertTrue(catalog.getTemplate(LocaleRef.EN_US, MessageKey.of("new_key")).isPresent());
         assertTrue(catalog.getTemplate(LocaleRef.EN_US, MessageKey.of("greeting")).isEmpty());
     }
+
+    @Test
+    void testMultiNamespaceIsolationAndCoreReloadPreservation() {
+        catalog.setNamespaceCatalogs("croppy_brewery", Map.of(
+                LocaleRef.EN_US, Map.of("status.ready", "Brew Ready"),
+                LocaleRef.ES_ES, Map.of("status.ready", "Bebida Lista")
+        ));
+        catalog.setNamespaceCatalogs("croppy_cuisine", Map.of(
+                LocaleRef.EN_US, Map.of("status.ready", "Grill Ready")
+        ));
+
+        // Strict isolation between addons and core
+        assertEquals("Brew Ready", catalog.getTemplate(LocaleRef.EN_US, MessageKey.of("croppy_brewery", "status.ready")).orElseThrow());
+        assertEquals("Bebida Lista", catalog.getTemplate(LocaleRef.ES_ES, MessageKey.of("croppy_brewery", "status.ready")).orElseThrow());
+        assertEquals("Grill Ready", catalog.getTemplate(LocaleRef.ES_ES, MessageKey.of("croppy_cuisine", "status.ready")).orElseThrow());
+        assertTrue(catalog.getTemplate(LocaleRef.EN_US, MessageKey.of("croppy", "status.ready")).isEmpty());
+        assertTrue(catalog.getTemplate(LocaleRef.EN_US, MessageKey.of("croppy_brewery", "greeting")).isEmpty());
+
+        // Core reload preserves addon namespaces
+        catalog.setCatalogs(Map.of(LocaleRef.EN_US, Map.of("reloaded", "Core Reloaded")));
+        assertEquals("Core Reloaded", catalog.getTemplate(LocaleRef.EN_US, MessageKey.of("reloaded")).orElseThrow());
+        assertEquals("Brew Ready", catalog.getTemplate(LocaleRef.EN_US, MessageKey.of("croppy_brewery", "status.ready")).orElseThrow());
+
+        // Teardown removes only the target namespace
+        catalog.removeNamespace("croppy_brewery");
+        assertTrue(catalog.getTemplate(LocaleRef.EN_US, MessageKey.of("croppy_brewery", "status.ready")).isEmpty());
+        assertEquals("Grill Ready", catalog.getTemplate(LocaleRef.EN_US, MessageKey.of("croppy_cuisine", "status.ready")).orElseThrow());
+        assertFalse(catalog.getNamespaces().contains("croppy_brewery"));
+        assertTrue(catalog.getNamespaces().contains("croppy_cuisine"));
+    }
+
+    @Test
+    void testGetTemplateListSplitsMultiline() {
+        catalog.setNamespaceCatalogs("croppy_coffee", Map.of(
+                LocaleRef.EN_US, Map.of("menu.lore", "Line 1\nLine 2\nLine 3")
+        ));
+        var lines = catalog.getTemplateList(LocaleRef.EN_US, MessageKey.of("croppy_coffee", "menu.lore")).orElseThrow();
+        assertEquals(java.util.List.of("Line 1", "Line 2", "Line 3"), lines);
+    }
 }

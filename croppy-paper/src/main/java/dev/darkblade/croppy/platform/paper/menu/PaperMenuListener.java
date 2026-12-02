@@ -505,7 +505,11 @@ public final class PaperMenuListener implements Listener {
                 } catch (Exception ignored) {}
             }
             case MESSAGE -> {
-                String msg = PaperMenuRenderer.replacePlaceholders(target, holder.getContext());
+                var msgService = itemFactory.getMessageService();
+                String localized = (msgService != null)
+                        ? msgService.resolveInline(player, holder.getMenu().getKey().namespace(), target)
+                        : target;
+                String msg = PaperMenuRenderer.replacePlaceholders(localized, holder.getContext());
                 player.sendMessage(miniMessage.deserialize(msg));
             }
             case CLOSE -> player.closeInventory();
@@ -686,7 +690,11 @@ public final class PaperMenuListener implements Listener {
                 if (result.isPresent()) {
                     String msg = result.get();
                     if (!msg.isEmpty()) {
-                        player.sendMessage(miniMessage.deserialize(msg));
+                        var msgService = itemFactory.getMessageService();
+                        String localized = (msgService != null)
+                                ? msgService.resolveInline(player, station.getStationKey().namespace(), msg)
+                                : msg;
+                        player.sendMessage(miniMessage.deserialize(localized));
                     }
                     return true;
                 }

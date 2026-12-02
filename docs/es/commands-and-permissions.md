@@ -153,10 +153,13 @@ Permiso: `croppy.admin.items` (incluido en `croppy.admin`).
 
 ```text
 /croppy reload
+/croppy reload locales
 ```
 
 * **`/croppy reload`**:
   Recarga `config.yml`, especies (`crops/`), estaciones (`stations/`), ítems, menús y recetas sin necesidad de reiniciar el servidor.
+* **`/croppy reload locales`**:
+  Recarga ligera de idiomas que relee `locale.default` y `locale.item-mode`, recarga `plugins/Croppy/locales/*.yml` y los catálogos de todos los addons habilitados (aplicando fusión por clave desde disco), ejecuta validaciones locales y actualiza la caché de hologramas de estaciones sin descargar los ClassLoaders de los addons. Recuerda ejecutar `/croppy pack build` si `item-mode` es `HYBRID_RESOURCE_PACK`.
 
 ---
 

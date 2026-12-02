@@ -6,6 +6,8 @@ import dev.darkblade.croppy.api.discovery.RecipeDiscoveryEngine;
 import dev.darkblade.croppy.api.effect.PlayerEffectService;
 import dev.darkblade.croppy.api.effect.StatusEffectRegistry;
 import dev.darkblade.croppy.api.fertilizer.FertilizerRegistry;
+import dev.darkblade.croppy.api.i18n.AddonMessenger;
+import dev.darkblade.croppy.api.i18n.AddonTranslations;
 import dev.darkblade.croppy.api.interaction.InteractionRegistry;
 import dev.darkblade.croppy.api.item.ItemCategoryRegistry;
 import dev.darkblade.croppy.api.item.ItemMetadataRegistry;
@@ -53,6 +55,25 @@ public interface AddonContext {
      */
     default CroppyLogger getCroppyLogger() {
         return new JulCroppyLogger(getLogger());
+    }
+
+    /**
+     * Returns the namespace-scoped {@link AddonTranslations} port for this addon.
+     *
+     * @return scoped translation provider
+     */
+    default AddonTranslations getTranslations() {
+        AddonDescription desc = getDescription();
+        return AddonTranslations.empty(desc != null ? desc.namespace() : null);
+    }
+
+    /**
+     * Returns the namespace-scoped {@link AddonMessenger} port for delivering localized messages.
+     *
+     * @return scoped addon messenger
+     */
+    default AddonMessenger getMessenger() {
+        return AddonMessenger.noOp();
     }
 
     /**

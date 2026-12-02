@@ -103,4 +103,27 @@ class ResourcePackMergerTest {
         int merged = merger.mergeAddonAssets(desc, addonDir);
         assertEquals(0, merged);
     }
+
+    @Test
+    @DisplayName("Disk-extracted addon assets override bundled JAR assets")
+    void testDiskExtractedAssetsOverrideJar() throws IOException {
+        Path jarPath = tempDir.resolve("bakery.jar");
+        try (JarOutputStream jos = new JarOutputStream(new FileOutputStream(jarPath.toFile()))) {
+            jos.putNextEntry(new JarEntry("assets/bakery/textures/item/pie.png"));
+            jos.write("jar-png".getBytes(StandardCharsets.UTF_8));
+            jos.closeEntry();
+        }
+
+        Path dataFolder = tempDir.resolve("addons/bakery-addon");
+        Path diskTex = dataFolder.resolve("assets/bakery/textures/item/pie.png");
+        Files.createDirectories(diskTex.getParent());
+        Files.writeString(diskTex, "disk-override-png", StandardCharsets.UTF_8);
+
+        AddonDescription desc = createDesc("bakery-addon", "bakery");
+        int merged = merger.mergeAddonAssets(desc, jarPath, dataFolder);
+        assertEquals(2, merged);
+
+        Path targetFile = packDir.resolve("assets/bakery/textures/item/pie.png");
+        assertEquals("disk-override-png", Files.readString(targetFile, StandardCharsets.UTF_8));
+    }
 }

@@ -4,6 +4,7 @@ import com.github.retrooper.packetevents.PacketEvents;
 import com.github.retrooper.packetevents.PacketEventsAPI;
 import com.github.retrooper.packetevents.manager.player.PlayerManager;
 import com.github.retrooper.packetevents.protocol.player.ClientVersion;
+import dev.darkblade.croppy.api.i18n.ItemLocaleMode;
 import dev.darkblade.croppy.api.logging.CroppyLogger;
 import dev.darkblade.croppy.api.logging.JulCroppyLogger;
 import dev.darkblade.croppy.api.logging.NoOpCroppyLogger;
@@ -156,14 +157,26 @@ public class PaperResourcePackService implements ResourcePackService, Listener {
         CompletableFuture<PackBuildResult> future = new CompletableFuture<>();
 
         Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> {
+            Path tempLangRoot = null;
             try {
-                List<Path> addonSources = discoverAddonAssetSources();
+                List<Path> addonSources = new ArrayList<>();
+                if (config.getItemLocaleMode() == ItemLocaleMode.HYBRID_RESOURCE_PACK
+                        && plugin.getMessageService() != null) {
+                    tempLangRoot = Files.createTempDirectory("croppy-rp-lang-");
+                    int langCount = ResourcePackLangCompiler.compile(plugin.getMessageService().getCatalog(), tempLangRoot);
+                    if (langCount > 0) {
+                        addonSources.add(tempLangRoot);
+                    }
+                }
+                addonSources.addAll(discoverAddonAssetSources());
                 PackBuildResult result = compiler.compile(basePackDir, addonSources, outputZipFile);
                 activePack.set(result);
                 future.complete(result);
             } catch (Throwable t) {
                 logger.error(LogChannel.PACK, "Failed to build unified companion resource pack: " + t.getMessage(), t);
                 future.completeExceptionally(t);
+            } finally {
+                deleteDirectoryQuietly(tempLangRoot);
             }
         });
 
@@ -294,19 +307,20 @@ public class PaperResourcePackService implements ResourcePackService, Listener {
     }
 
     private List<Path> discoverAddonAssetSources() {
-        List<Path> sources = new ArrayList<>();
+        List<Path> dirSources = new ArrayList<>();
+        List<Path> archiveSources = new ArrayList<>();
         if (!Files.exists(addonsDir) || !Files.isDirectory(addonsDir)) {
-            return sources;
+            return dirSources;
         }
 
         try (DirectoryStream<Path> stream = Files.newDirectoryStream(addonsDir)) {
             for (Path entry : stream) {
                 if (Files.isDirectory(entry)) {
-                    sources.add(entry);
+                    dirSources.add(entry);
                 } else if (Files.isRegularFile(entry)) {
                     String name = entry.getFileName().toString().toLowerCase();
                     if (name.endsWith(".jar") || name.endsWith(".zip")) {
-                        sources.add(entry);
+                        archiveSources.add(entry);
                     }
                 }
             }
@@ -314,7 +328,25 @@ public class PaperResourcePackService implements ResourcePackService, Listener {
             logger.warn(LogChannel.PACK, "Error scanning addons directory for assets: " + e.getMessage());
         }
 
-        return sources;
+        // Directories first so disk-extracted overrides take precedence over bundled JAR archives
+        dirSources.addAll(archiveSources);
+        return dirSources;
+    }
+
+    private static void deleteDirectoryQuietly(Path root) {
+        if (root == null || !Files.exists(root)) {
+            return;
+        }
+        try (var walk = Files.walk(root)) {
+            walk.sorted(java.util.Comparator.reverseOrder())
+                    .forEach(p -> {
+                        try {
+                            Files.deleteIfExists(p);
+                        } catch (IOException ignored) {
+                        }
+                    });
+        } catch (IOException ignored) {
+        }
     }
 
     private PackBuildResult computeExistingPackResult(Path zipPath) throws IOException, NoSuchAlgorithmException {

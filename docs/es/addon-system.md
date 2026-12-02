@@ -106,6 +106,9 @@ Un pack declarativo no requiere conocimientos de programación. Simplemente colo
 ```text
 plugins/Croppy/addons/exotic-fruits/
 ├── addon.yml
+├── locales/
+│   ├── en-US.yml
+│   └── es-ES.yml
 ├── crops/
 │   └── dragonfruit.yml
 ├── items/
@@ -123,8 +126,15 @@ plugins/Croppy/addons/exotic-fruits/
 
 Croppy se encargará automáticamente de:
 1. Parsear `addon.yml`.
-2. Registrar cultivos, ítems y recetas en los registros del núcleo.
-3. Fusionar `assets/exotic_fruits/` en el resource pack del servidor.
+2. Cargar `locales/*.yml` dentro del namespace aislado `exotic_fruits` (con soporte para tags `<i18n:...>` y overrides `content.*`).
+3. Registrar cultivos, ítems y recetas en los registros del núcleo.
+4. Fusionar `assets/exotic_fruits/` en el resource pack del servidor.
+
+### Extracción Granular y Sobrescrituras en Disco para Addons JAR
+
+Los administradores pueden configurar `addons.extraction` en `config.yml` en 11 categorías (`config`, `locales`, `assets`, `crafting`, `crops`, `interactions`, `items`, `menus`, `processes`, `recipes`, `stations`) globalmente o por addon (`overrides.<addon-id>`):
+- Los archivos del JAR se extraen en `plugins/Croppy/addons/<id>/<categoria>/` **solo si no existen en disco** (sin sobrescribir ediciones previas).
+- Los archivos en disco tienen prioridad sobre los del JAR (`locales/` usa fusión clave por clave; `assets/` se superpone durante `/croppy pack build`; las categorías YAML reemplazan entradas del JAR con la misma ruta y permiten añadir archivos nuevos).
 
 ---
 

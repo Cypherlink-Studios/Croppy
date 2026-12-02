@@ -37,6 +37,33 @@ locale:
   # Default server locale when a player's client language is unavailable or for console logs.
   # Bundled locales: en-US, es-ES (see plugins/Croppy/locales/)
   default: "en-US"
+  # Item display name and lore localization mode:
+  # - "SERVER_DEFAULT" (default): Renders items in locale.default with full MiniMessage fidelity.
+  # - "HYBRID_RESOURCE_PACK": Compiles locale bundles to companion resource pack lang/*.json
+  #   files on /croppy pack build and renders items via Component.translatable (leading color
+  #   applied for per-character tags like <gradient>) for native per-client translation.
+  item-mode: "SERVER_DEFAULT"
+
+# ==============================================================================
+# Addon Resource Extraction & Overrides
+# ==============================================================================
+addons:
+  extraction:
+    # Granular toggles controlling which bundled JAR resources are extracted to
+    # plugins/Croppy/addons/<addon-id>/ on enable (existing files on disk are never overwritten).
+    config: true
+    locales: false
+    assets: false
+    crafting: false
+    crops: false
+    interactions: false
+    items: false
+    menus: false
+    processes: false
+    recipes: false
+    stations: false
+    # Per-addon overrides keyed by addon id (e.g., croppy-cuisine: { locales: true })
+    overrides: {}
 
 # ==============================================================================
 # Third-Party Plugin Integrations

@@ -702,4 +702,91 @@ class ItemFactoryTest {
                 }
         );
     }
+
+    @Test
+    @DisplayName("ItemFactory supports SERVER_DEFAULT and HYBRID_RESOURCE_PACK item localization modes and passes LocaleRef to contributors")
+    void testDualItemLocalizationModesAndContributorLocale() {
+        var catalog = new dev.darkblade.croppy.core.i18n.DefaultMessageCatalog(
+                dev.darkblade.croppy.api.i18n.LocaleRef.ES_ES, dev.darkblade.croppy.api.i18n.LocaleRef.EN_US);
+        catalog.setNamespaceCatalogs("croppy_cuisine", Map.of(
+                dev.darkblade.croppy.api.i18n.LocaleRef.ES_ES, Map.of(
+                        "content.item.parrilla.name", "<gradient:#ff6600:#ffcc33>Parrilla Argentina</gradient>",
+                        "content.item.parrilla.lore", "<gray>Línea Uno</gray>\n<gold>Línea Dos</gold>"
+                )
+        ));
+        var msgService = new dev.darkblade.croppy.platform.paper.i18n.PaperMessageService(
+                catalog, dev.darkblade.croppy.api.logging.NoOpCroppyLogger.INSTANCE);
+
+        dev.darkblade.croppy.core.item.DefaultItemMetadataRegistry metaRegistry =
+                new dev.darkblade.croppy.core.item.DefaultItemMetadataRegistry();
+        AtomicReference<dev.darkblade.croppy.api.i18n.LocaleRef> seenContributorLocale = new AtomicReference<>();
+        metaRegistry.register(new dev.darkblade.croppy.api.item.ItemMetadataContributor() {
+            @Override
+            public Key getKey() {
+                return Key.of("croppy_cuisine", "test_contrib");
+            }
+
+            @Override
+            public boolean supports(dev.darkblade.croppy.api.station.StoredItem item) {
+                return item.itemKey().equals(Key.of("croppy_cuisine", "parrilla"));
+            }
+
+            @Override
+            public List<String> formatLore(dev.darkblade.croppy.api.station.StoredItem item, dev.darkblade.croppy.api.i18n.LocaleRef locale) {
+                seenContributorLocale.set(locale);
+                return List.of("<aqua>Extra (" + locale + ")</aqua>");
+            }
+        });
+
+        ItemFactory localizedFactory = new ItemFactory(null, null, registry, metaRegistry,
+                dev.darkblade.croppy.api.logging.NoOpCroppyLogger.INSTANCE);
+        localizedFactory.setMessageService(msgService);
+
+        ItemDefinition parrilla = new ItemDefinition(
+                Key.of("croppy_cuisine", "parrilla"),
+                "stations",
+                "minecraft:barrier",
+                0,
+                "<white>Literal</white>",
+                List.of(),
+                Map.of()
+        );
+
+        // 1. SERVER_DEFAULT mode
+        localizedFactory.setItemLocaleMode(dev.darkblade.croppy.api.i18n.ItemLocaleMode.SERVER_DEFAULT);
+        AtomicReference<Component> nameRef = new AtomicReference<>();
+        AtomicReference<List<Component>> loreRef = new AtomicReference<>();
+        ItemMeta metaServer = createMockItemMeta(new AtomicInteger(), new AtomicReference<>(), nameRef, loreRef, new HashMap<>());
+        localizedFactory.applyToMeta(metaServer, parrilla, 0);
+        assertEquals("Parrilla Argentina",
+                net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText().serialize(nameRef.get()));
+        assertEquals(2, loreRef.get().size());
+
+        // Contributor receives server default LocaleRef
+        localizedFactory.applyStoredMetadataToMeta(metaServer,
+                new dev.darkblade.croppy.api.station.StoredItem(parrilla.key(), 1, 0, Map.of()));
+        assertEquals(dev.darkblade.croppy.api.i18n.LocaleRef.ES_ES, seenContributorLocale.get());
+
+        // 2. HYBRID_RESOURCE_PACK mode
+        localizedFactory.setItemLocaleMode(dev.darkblade.croppy.api.i18n.ItemLocaleMode.HYBRID_RESOURCE_PACK);
+        AtomicReference<Component> hybridName = new AtomicReference<>();
+        AtomicReference<List<Component>> hybridLore = new AtomicReference<>();
+        ItemMeta metaHybrid = createMockItemMeta(new AtomicInteger(), new AtomicReference<>(), hybridName, hybridLore, new HashMap<>());
+        localizedFactory.applyToMeta(metaHybrid, parrilla, 0);
+
+        assertInstanceOf(net.kyori.adventure.text.TranslatableComponent.class, hybridName.get());
+        var tc = (net.kyori.adventure.text.TranslatableComponent) hybridName.get();
+        assertEquals("croppy_cuisine.content.item.parrilla.name", tc.key());
+        assertEquals("Parrilla Argentina", tc.fallback());
+        // Leading color of <gradient:#ff6600:#ffcc33> preserved on translatable style
+        assertNotNull(tc.style().color());
+        assertEquals(0xff6600, tc.style().color().value());
+
+        assertEquals(2, hybridLore.get().size());
+        assertInstanceOf(net.kyori.adventure.text.TranslatableComponent.class, hybridLore.get().get(0));
+        assertEquals("croppy_cuisine.content.item.parrilla.lore.0",
+                ((net.kyori.adventure.text.TranslatableComponent) hybridLore.get().get(0)).key());
+        assertEquals("croppy_cuisine.content.item.parrilla.lore.1",
+                ((net.kyori.adventure.text.TranslatableComponent) hybridLore.get().get(1)).key());
+    }
 }

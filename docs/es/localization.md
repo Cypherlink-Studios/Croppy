@@ -19,26 +19,28 @@ Croppy sigue una estricta **Arquitectura Hexagonal (Puertos y Adaptadores)** par
 +--------------------------------------------------------+
 |                      croppy-api                        |
 |   Contratos en Java 21 puro, cero dependencias         |
-|   * MessageKey (registro semántico inmutable de clave) |
-|   * LocaleRef (representación de etiqueta BCP-47)      |
+|   * MessageKey y LocaleRef                             |
 |   * TranslationProvider (puerto SPI de consulta)       |
+|   * AddonTranslations y AddonMessenger                 |
+|   * MessageRecipient, PrefixMode e ItemLocaleMode      |
 +--------------------------+-----------------------------+
                            | implementado por
 +--------------------------v-----------------------------+
 |                      croppy-core                       |
 |   Motor de dominio y catálogo puro en memoria          |
-|   * DefaultMessageCatalog (concurrente, atomic swap)   |
-|   * YamlLocaleLoader (aplanador SnakeYAML)             |
-|   * LocaleValidator & LocaleValidationReport          |
+|   * DefaultMessageCatalog (mapa atómico por namespace) |
+|   * YamlLocaleLoader (listas YAML y merge por clave)   |
+|   * I18nReferenceResolver (<i18n:...> y overrides)     |
+|   * LocaleValidator y LocaleValidationReport           |
 +--------------------------+-----------------------------+
                            | adaptado por
 +--------------------------v-----------------------------+
 |                     croppy-paper                       |
 |   Adaptador de plataforma Paper (Paper 1.21.4–1.21.11) |
 |   * PaperMessageService (MiniMessage & Adventure)      |
-|   * Sanitización de argumentos (previene inyecciones)  |
-|   * Resolvedor de reemplazos de contenido localizado   |
-|   * Paquetes de recursos embebidos (en-US, es-ES)      |
+|   * PaperAddonTranslations y PaperAddonMessenger       |
+|   * ItemFactory y ResourcePackLangCompiler             |
+|   * Menús por jugador y hologramas PacketEvents        |
 +--------------------------------------------------------+
 ```
 
@@ -53,9 +55,9 @@ Al resolver un mensaje para una audiencia (como un `Player`), el catálogo eval�
 
 1. **Etiqueta Exacta del Cliente**: Coincide con el idioma del cliente Minecraft del jugador (ej. `es-MX`).
 2. **Fallback al Idioma Base**: Si a `es-MX` le falta la clave, recurre al catálogo del idioma base (ej. `es-ES` o `es`).
-3. **Idioma Predeterminado del Servidor**: Configurado mediante `messages.default-locale` en `config.yml` (por defecto `en-US`).
-4. **Idioma Fuente Canónico Embebido**: Fallback canónico `en-US` integrado dentro del JAR del plugin.
-5. **Token Seguro de Clave Faltante**: Si la clave falta en todos los catálogos, devuelve `<missing:namespace:value>` sin lanzar excepciones ni detener el tick del servidor. Las claves faltantes se registran con limitación de frecuencia para evitar saturación de logs.
+3. **Idioma Predeterminado del Servidor**: Configurado mediante `locale.default` en `config.yml` (con respaldo heredado de `messages.default-locale`; por defecto `en-US`).
+4. **Idioma Fuente Canónico Embebido**: Fallback canónico `en-US` integrado dentro del JAR del plugin o del addon propietario.
+5. **Token Seguro de Clave Faltante**: Si la clave falta en todos los catálogos de ese namespace, devuelve `<missing:namespace:value>` sin lanzar excepciones ni detener el tick del servidor. Las claves faltantes se registran con limitación de frecuencia para evitar saturación de logs.
 
 ---
 
@@ -89,7 +91,15 @@ content:
           - "<gold>Calidad superior garantizada.</gold>"
 ```
 
-`PaperMessageService#resolveItemDisplayName` y `resolveItemLore` priorizarán automáticamente estos textos traducidos sobre los definidos por defecto en `items/seeds/wheat_seeds.yml`.
+`PaperMessageService` evalúa los campos declarativos mediante una precedencia estricta de 3 niveles:
+
+1. **Referencia Explícita `<i18n:...>`**:
+   * Como valor completo (`"<i18n:menu.grinder.title>"`) o inline (`"<gold><i18n:station.grill.title></gold> <gray>({slots.occupied}/4)</gray>"`), resuelta recursivamente hasta profundidad 3 antes de sustituir placeholders.
+   * Por defecto apunta al namespace del addon o ítem propietario; `<i18n:croppy:general.cancel>` permite referencias explícitas de solo lectura entre namespaces.
+2. **Override Implícito por Convención (`content.*`)**:
+   * Claves acotadas por namespace: `content.item.<val>.(name|lore)`, `content.species.<val>.name`, `content.recipe.<val>.name`, `content.category.<val>.name`, `content.station.<val>.(name|hologram)`, `content.menu.<val>.title` y `content.effect.<val>.name` (manteniendo compatibilidad con `content.item.<ns>.<val>.*` en el core).
+   * Las listas YAML de strings (`List<?>`) se aplanan con saltos `\n` y se consultan como lista ordenada mediante `TranslationProvider#getTemplateList`.
+3. **Valor Literal YAML**: Si no hay referencia ni override, conserva la cadena MiniMessage literal definida en el YAML de contenido.
 
 ---
 
@@ -170,4 +180,28 @@ files:
 
 ### Independencia en Tiempo de Ejecución
 
-Croppy es completamente independiente de Crowdin en el servidor. Crowdin opera exclusivamente en CI/CD; el plugin no realiza llamadas de red externas para funcionar.
+Croppy es completamente independiente de Crowdin en el servidor. El plugin ejecuta validaciones locales con `LocaleValidator` durante el arranque y en `/croppy reload locales`, sin realizar llamadas de red externas para funcionar.
+
+---
+
+## 7. Catálogos Multi-Namespace para Addons, Superficies por Jugador y Modos de Ítem
+
+### Aislamiento por Namespace y Fusión por Clave
+
+- `DefaultMessageCatalog` mantiene un contenedor aislado por namespace (`croppy` más el `namespace` de cada addon habilitado).
+- `/croppy reload` reemplaza únicamente el bucket de `croppy` sin afectar a los addons activos, mientras que `AddonDecommissioner` purga el namespace del addon al deshabilitarlo o descargarlo.
+- Al cargar `locales/*.yml` de un addon JAR, las entradas embebidas se fusionan clave por clave con las sobrescrituras en `plugins/Croppy/addons/<id>/locales/*.yml` (consulta `addons.extraction.locales` en `config.yml`).
+- Para recargar idiomas sin reiniciar ClassLoaders de addons, utiliza `/croppy reload locales`.
+
+### GUIs por Jugador y Hologramas por Espectador
+
+- **`PaperMenuRenderer` y `PaperMenuListener`**: Títulos de menús, nombres/lore de slots, plantillas condicionales, acciones `SEND_MESSAGE` y feedback de `StationActionContributor` se renderizan en el idioma de cada `Player`.
+- **`PacketStationDisplay`**: Los hologramas de estaciones (`text_display.format` y actionbar compacto) se renderizan en el servidor por idioma de espectador agrupando cada ciclo por `LocaleRef` activo, preservando gradientes MiniMessage completos sin depender del resource pack.
+- **Efectos de Estado**: Resuelven `content.effect.<val>.name` o `CustomStatusEffect#getDisplayName(LocaleRef)`.
+
+### Modos Duales de Localización de Ítems (`locale.item-mode`)
+
+Para que los ítems compartan exactamente el mismo NBT/DataComponents y se apilen correctamente entre clientes con distintos idiomas:
+
+- **`SERVER_DEFAULT`** *(predeterminado)*: `ItemFactory` (y `ItemMetadataContributor#resolveDisplayName` / `formatLore(StoredItem, LocaleRef)`) renderiza los ítems usando `locale.default` con formato MiniMessage completo.
+- **`HYBRID_RESOURCE_PACK`**: `ResourcePackLangCompiler` genera archivos UTF-8 `assets/<namespace>/lang/<mc_locale>.json` al ejecutar `/croppy pack build` (con claves `<namespace>.<key>` y sufijos `.0`, `.1` para cada línea de lore). `ItemFactory` compila los textos a `Component.translatable` con argumentos `%s` preservando el estilo (y aplicando el color inicial si hay `<gradient>`/`<rainbow>`), logrando traducción nativa en cada cliente sin romper el apilamiento.

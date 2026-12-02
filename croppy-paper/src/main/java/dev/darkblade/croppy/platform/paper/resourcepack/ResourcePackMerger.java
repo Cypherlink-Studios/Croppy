@@ -48,6 +48,20 @@ public class ResourcePackMerger {
      * @throws IOException if an I/O error occurs
      */
     public int mergeAddonAssets(AddonDescription addon, Path addonPath) throws IOException {
+        return mergeAddonAssets(addon, addonPath, null);
+    }
+
+    /**
+     * Merges assets from the specified addon source into the companion resource pack,
+     * overlaying any disk-extracted assets in {@code dataFolder/assets/} on top of bundled JAR assets.
+     *
+     * @param addon      source addon description
+     * @param addonPath  directory or JAR file path of the addon
+     * @param dataFolder optional addon data folder for disk overrides (may be null)
+     * @return the number of asset files merged
+     * @throws IOException if an I/O error occurs
+     */
+    public int mergeAddonAssets(AddonDescription addon, Path addonPath, Path dataFolder) throws IOException {
         Objects.requireNonNull(addon, "addon cannot be null");
         Objects.requireNonNull(addonPath, "addonPath cannot be null");
 
@@ -60,12 +74,16 @@ public class ResourcePackMerger {
             Files.createDirectories(targetAssetsDir);
         }
 
+        int merged = 0;
         if (Files.isDirectory(addonPath)) {
-            return mergeFromDirectory(addon, addonPath.resolve("assets"), targetAssetsDir);
+            merged += mergeFromDirectory(addon, addonPath.resolve("assets"), targetAssetsDir);
         } else if (addonPath.getFileName().toString().endsWith(".jar") || addonPath.getFileName().toString().endsWith(".zip")) {
-            return mergeFromJar(addon, addonPath, targetAssetsDir);
+            merged += mergeFromJar(addon, addonPath, targetAssetsDir);
+            if (dataFolder != null && !dataFolder.equals(addonPath)) {
+                merged += mergeFromDirectory(addon, dataFolder.resolve("assets"), targetAssetsDir);
+            }
         }
-        return 0;
+        return merged;
     }
 
     private int mergeFromDirectory(AddonDescription addon, Path sourceAssetsDir, Path targetAssetsDir) throws IOException {

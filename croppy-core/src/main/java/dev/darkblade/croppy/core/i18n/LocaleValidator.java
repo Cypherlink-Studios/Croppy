@@ -161,6 +161,21 @@ public class LocaleValidator {
         return validate(sourceLocale, loaded);
     }
 
+    /**
+     * Validates a specific namespace snapshot inside a {@link DefaultMessageCatalog}.
+     *
+     * @param catalog      message catalog
+     * @param namespace    target namespace (e.g. addon namespace)
+     * @param sourceLocale reference source locale (typically {@code LocaleRef.EN_US})
+     * @return validation report for that namespace
+     */
+    public LocaleValidationReport validateNamespace(DefaultMessageCatalog catalog, String namespace, LocaleRef sourceLocale) {
+        Objects.requireNonNull(catalog, "catalog cannot be null");
+        Objects.requireNonNull(namespace, "namespace cannot be null");
+        Objects.requireNonNull(sourceLocale, "sourceLocale cannot be null");
+        return validate(sourceLocale, catalog.getCatalogSnapshot(namespace));
+    }
+
     private Set<String> findEmptyValues(Map<String, String> messages) {
         Set<String> empty = new TreeSet<>();
         for (Map.Entry<String, String> entry : messages.entrySet()) {

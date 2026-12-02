@@ -106,6 +106,9 @@ A Declarative Content Pack requires zero Java knowledge. Simply place your files
 ```text
 plugins/Croppy/addons/exotic-fruits/
 ├── addon.yml
+├── locales/
+│   ├── en-US.yml
+│   └── es-ES.yml
 ├── crops/
 │   └── dragonfruit.yml
 ├── items/
@@ -123,8 +126,15 @@ plugins/Croppy/addons/exotic-fruits/
 
 Croppy will automatically:
 1. Parse `addon.yml`.
-2. Load all crop species, items, and culinary recipes into core registries.
-3. Collate `assets/exotic_fruits/` into the server's companion resource pack.
+2. Load `locales/*.yml` into an isolated `exotic_fruits` message catalog namespace (supporting `<i18n:...>` tags and `content.*` overrides).
+3. Load all crop species, items, and culinary recipes into core registries.
+4. Collate `assets/exotic_fruits/` into the server's companion resource pack.
+
+### Granular Extraction & Disk Overrides for JAR Addons
+
+Administrators can configure `addons.extraction` in `config.yml` across 11 resource categories (`config`, `locales`, `assets`, `crafting`, `crops`, `interactions`, `items`, `menus`, `processes`, `recipes`, `stations`) globally or per addon (`overrides.<addon-id>`):
+- Bundled files are copied to `plugins/Croppy/addons/<id>/<category>/` **only when absent** on disk (never overwriting admin edits).
+- Extracted/placed files on disk take precedence over bundled JAR entries (`locales/` uses key-level merge; `assets/` overlays bundled pack assets during `/croppy pack build`; YAML categories replace same-path JAR entries and allow new disk files).
 
 ---
 

@@ -97,14 +97,16 @@ Valores de `ProtectionAction`: `PLANT`, `HARVEST`, `BREAK`, `WATER`, `FERTILIZE`
 * `boolean deposit(UUID playerId, double amount)`
 * `String format(double amount)`
 
-### Localización (`TranslationProvider`, `MessageKey`, `LocaleRef`)
+### Localización (`TranslationProvider`, `AddonTranslations`, `AddonMessenger`)
 
-`dev.darkblade.croppy.api.i18n.TranslationProvider` consulta plantillas MiniMessage crudas a través de la cadena de respaldo de 5 niveles de Croppy (ver [Localización e Internacionalización](../localization.md)):
+`dev.darkblade.croppy.api.i18n.TranslationProvider` consulta plantillas MiniMessage crudas a través de la cadena de respaldo de 5 niveles de Croppy dentro de namespaces aislados (ver [Localización e Internacionalización](../localization.md)):
 
-* `Optional<String> getTemplate(LocaleRef locale, MessageKey key)`
+* `Optional<String> getTemplate(LocaleRef locale, MessageKey key)` y `Optional<List<String>> getTemplateList(LocaleRef locale, MessageKey key)`
 * `boolean hasTranslation(LocaleRef locale, MessageKey key)`
 * `Set<LocaleRef> getSupportedLocales()` / `LocaleRef getDefaultLocale()`
 * **`MessageKey`**: Record inmutable `<namespace>:<key>` (`MessageKey.of("croppy", "inspector.title")` o `MessageKey.of("inspector.title")`).
 * **`LocaleRef`**: Record normalizado de idioma/país BCP-47 (`LocaleRef.EN_US`, `LocaleRef.ES_ES`, `LocaleRef.parse("es-MX")`, `baseLanguage()`, `toLanguageTag()`).
+* **`AddonTranslations` y `AddonMessenger`**: Expuestos mediante `AddonContext#getTranslations()` y `AddonContext#getMessenger()`, siempre acotados al namespace del addon. Soportan `MessageRecipient.player(UUID)` / `MessageRecipient.console()`, `PrefixMode` (`ADDON_OR_CORE`, `CORE`, `NONE` — evitando prefijos duplicados), placeholders posicionales (`{0}`) y nombrados (`<arg>`), chat, barras de acción y títulos.
+* **`ItemLocaleMode`**: Enum (`SERVER_DEFAULT`, `HYBRID_RESOURCE_PACK`) que define la estrategia de renderizado determinista de ítems entre idiomas.
 
 En Paper, los placeholders dinámicos no confiables pasados a `PaperMessageService.arg(key, value)` o `PaperMessageService.args(...)` se envuelven mediante `Placeholder.unparsed(...)` para prevenir inyección de etiquetas MiniMessage, mientras que el formato enriquecido emplea argumentos `Component` de Adventure preconstruidos.

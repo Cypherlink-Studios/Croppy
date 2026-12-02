@@ -2,6 +2,9 @@ package dev.darkblade.croppy.platform.paper.item;
 
 import com.destroystokyo.paper.profile.PlayerProfile;
 import com.destroystokyo.paper.profile.ProfileProperty;
+import dev.darkblade.croppy.api.i18n.ItemLocaleMode;
+import dev.darkblade.croppy.api.i18n.LocaleRef;
+import dev.darkblade.croppy.api.i18n.MessageKey;
 import dev.darkblade.croppy.api.identifier.Key;
 import dev.darkblade.croppy.api.item.ConsumableProperties;
 import dev.darkblade.croppy.api.item.ConsumeCooldown;
@@ -18,6 +21,9 @@ import dev.darkblade.croppy.api.logging.LogChannel;
 import dev.darkblade.croppy.api.logging.NoOpCroppyLogger;
 import dev.darkblade.croppy.api.station.StoredItem;
 import dev.darkblade.croppy.api.station.visual.StationModelOverride;
+import dev.darkblade.croppy.core.i18n.I18nReferenceResolver;
+import dev.darkblade.croppy.platform.paper.i18n.MiniMessageTranslatableCompiler;
+import dev.darkblade.croppy.platform.paper.i18n.PaperMessageService;
 import io.papermc.paper.datacomponent.DataComponentTypes;
 import io.papermc.paper.datacomponent.item.Consumable;
 import io.papermc.paper.datacomponent.item.UseCooldown;
@@ -67,6 +73,8 @@ public class ItemFactory {
     private final MiniMessage miniMessage;
     private final CroppyLogger logger;
     private volatile boolean autoLoreEnabled = false;
+    private volatile PaperMessageService messageService;
+    private volatile ItemLocaleMode itemLocaleMode = ItemLocaleMode.SERVER_DEFAULT;
 
     public ItemFactory(Plugin plugin, ItemRegistry itemRegistry) {
         this(plugin, (plugin != null ? plugin.getServer() : null), itemRegistry);
@@ -110,6 +118,22 @@ public class ItemFactory {
 
     public boolean isAutoLoreEnabled() {
         return autoLoreEnabled;
+    }
+
+    public void setMessageService(PaperMessageService messageService) {
+        this.messageService = messageService;
+    }
+
+    public PaperMessageService getMessageService() {
+        return messageService;
+    }
+
+    public void setItemLocaleMode(ItemLocaleMode itemLocaleMode) {
+        this.itemLocaleMode = itemLocaleMode != null ? itemLocaleMode : ItemLocaleMode.SERVER_DEFAULT;
+    }
+
+    public ItemLocaleMode getItemLocaleMode() {
+        return itemLocaleMode;
     }
 
     /**
@@ -161,19 +185,13 @@ public class ItemFactory {
         Objects.requireNonNull(definition, "definition cannot be null");
 
         // 1. Display Name
-        if (definition.displayName() != null && !definition.displayName().isBlank()) {
-            Component name = miniMessage.deserialize(definition.displayName())
-                    .decoration(TextDecoration.ITALIC, false);
-            meta.displayName(name);
+        Component resolvedDisplayName = resolveDisplayNameComponent(definition);
+        if (resolvedDisplayName != null) {
+            meta.displayName(resolvedDisplayName.decoration(TextDecoration.ITALIC, false));
         }
 
         // 2. Lore
-        List<Component> lore = new ArrayList<>();
-        if (definition.lore() != null && !definition.lore().isEmpty()) {
-            for (String line : definition.lore()) {
-                lore.add(miniMessage.deserialize(line).decoration(TextDecoration.ITALIC, false));
-            }
-        }
+        List<Component> lore = new ArrayList<>(resolveLoreComponents(definition));
         if (autoLoreEnabled && definition.getConsumableProperties().isPresent()) {
             for (String autoLine : formatConsumableAutoLore(definition.getConsumableProperties().get(), quality)) {
                 lore.add(miniMessage.deserialize(autoLine).decoration(TextDecoration.ITALIC, false));
@@ -346,13 +364,12 @@ public class ItemFactory {
             pdc.set(qualityKey, PersistentDataType.INTEGER, stored.quality());
         }
 
+        LocaleRef targetLocale = (messageService != null) ? messageService.getCatalog().getDefaultLocale() : LocaleRef.EN_US;
+
         if (autoLoreEnabled && stored.quality() > 0) {
             Optional<ItemDefinition> defOpt = itemRegistry.get(stored.itemKey());
             if (defOpt.isPresent() && defOpt.get().getConsumableProperties().isPresent()) {
-                List<Component> rebuilt = new ArrayList<>();
-                for (String baseLine : defOpt.get().lore()) {
-                    rebuilt.add(miniMessage.deserialize(baseLine).decoration(TextDecoration.ITALIC, false));
-                }
+                List<Component> rebuilt = new ArrayList<>(resolveLoreComponents(defOpt.get()));
                 for (String autoLine : formatConsumableAutoLore(defOpt.get().getConsumableProperties().get(), stored.quality())) {
                     rebuilt.add(miniMessage.deserialize(autoLine).decoration(TextDecoration.ITALIC, false));
                 }
@@ -362,8 +379,12 @@ public class ItemFactory {
 
         List<Component> extraLore = new ArrayList<>();
         for (ItemMetadataContributor contributor : contributors) {
-            contributor.resolveDisplayName(stored).ifPresent(name ->
-                    meta.displayName(miniMessage.deserialize(name).decoration(TextDecoration.ITALIC, false)));
+            contributor.resolveDisplayName(stored, targetLocale).ifPresent(name -> {
+                String resolvedName = (messageService != null)
+                        ? messageService.resolveInline(targetLocale, stored.itemKey().namespace(), name)
+                        : name;
+                meta.displayName(miniMessage.deserialize(resolvedName).decoration(TextDecoration.ITALIC, false));
+            });
             contributor.resolveItemModel(stored).ifPresent(modelKey ->
                     meta.setItemModel(new NamespacedKey(modelKey.namespace(), modelKey.value())));
 
@@ -373,10 +394,13 @@ public class ItemFactory {
                     pdc.set(parseOrMakeKey(entry.getKey()), PersistentDataType.STRING, entry.getValue());
                 }
             }
-            List<String> loreLines = contributor.formatLore(stored);
+            List<String> loreLines = contributor.formatLore(stored, targetLocale);
             if (loreLines != null) {
                 for (String line : loreLines) {
-                    extraLore.add(miniMessage.deserialize(line).decoration(TextDecoration.ITALIC, false));
+                    String resolvedLine = (messageService != null)
+                            ? messageService.resolveInline(targetLocale, stored.itemKey().namespace(), line)
+                            : line;
+                    extraLore.add(miniMessage.deserialize(resolvedLine).decoration(TextDecoration.ITALIC, false));
                 }
             }
         }
@@ -387,6 +411,79 @@ public class ItemFactory {
             combined.addAll(extraLore);
             meta.lore(combined);
         }
+    }
+
+    private Component resolveDisplayNameComponent(ItemDefinition definition) {
+        String raw = definition.displayName();
+        if (messageService == null) {
+            if (raw == null || raw.isBlank()) {
+                return null;
+            }
+            return miniMessage.deserialize(raw).decoration(TextDecoration.ITALIC, false);
+        }
+
+        LocaleRef defaultLocale = messageService.getCatalog().getDefaultLocale();
+        if (itemLocaleMode == ItemLocaleMode.HYBRID_RESOURCE_PACK) {
+            Optional<MessageKey> keyOpt = I18nReferenceResolver.resolveContentKey(
+                    messageService.getCatalog(), defaultLocale, "item", definition.key(), "name", raw);
+            if (keyOpt.isPresent()) {
+                MessageKey msgKey = keyOpt.get();
+                String template = I18nReferenceResolver.resolveInline(
+                        messageService.getCatalog(), defaultLocale, msgKey.namespace(),
+                        messageService.getCatalog().getTemplate(defaultLocale, msgKey).orElse(""));
+                return MiniMessageTranslatableCompiler.buildTranslatable(
+                        MiniMessageTranslatableCompiler.toResourcePackKey(msgKey), template);
+            }
+        }
+
+        if ((raw == null || raw.isBlank())
+                && I18nReferenceResolver.lookupImplicitOverride(messageService.getCatalog(), defaultLocale, "item", definition.key(), "name").isEmpty()) {
+            return null;
+        }
+        return messageService.resolveItemDisplayNameForLocale(defaultLocale, definition).decoration(TextDecoration.ITALIC, false);
+    }
+
+    private List<Component> resolveLoreComponents(ItemDefinition definition) {
+        List<String> rawLore = definition.lore() != null ? definition.lore() : List.of();
+        if (messageService == null) {
+            List<Component> result = new ArrayList<>(rawLore.size());
+            for (String line : rawLore) {
+                result.add(miniMessage.deserialize(line).decoration(TextDecoration.ITALIC, false));
+            }
+            return result;
+        }
+
+        LocaleRef defaultLocale = messageService.getCatalog().getDefaultLocale();
+        if (itemLocaleMode == ItemLocaleMode.HYBRID_RESOURCE_PACK) {
+            Optional<MessageKey> blockKeyOpt = Optional.empty();
+            if (rawLore.size() == 1) {
+                blockKeyOpt = I18nReferenceResolver.parseStandaloneReference(rawLore.get(0), definition.key().namespace());
+            } else if (rawLore.isEmpty() || rawLore.stream().noneMatch(I18nReferenceResolver::containsReference)) {
+                blockKeyOpt = I18nReferenceResolver.resolveContentKey(
+                        messageService.getCatalog(), defaultLocale, "item", definition.key(), "lore", null);
+            }
+
+            if (blockKeyOpt.isPresent()) {
+                MessageKey blockKey = blockKeyOpt.get();
+                List<String> lines = I18nReferenceResolver.resolveLines(
+                        messageService.getCatalog(), defaultLocale, blockKey.namespace(),
+                        List.of("<i18n:" + blockKey.asString() + ">"));
+                String baseRpKey = MiniMessageTranslatableCompiler.toResourcePackKey(blockKey);
+                List<Component> result = new ArrayList<>(lines.size());
+                for (int i = 0; i < lines.size(); i++) {
+                    String rpKey = lines.size() == 1 ? baseRpKey : (baseRpKey + "." + i);
+                    result.add(MiniMessageTranslatableCompiler.buildTranslatable(rpKey, lines.get(i)));
+                }
+                return result;
+            }
+        }
+
+        List<Component> resolved = messageService.resolveItemLoreForLocale(defaultLocale, definition);
+        List<Component> nonItalic = new ArrayList<>(resolved.size());
+        for (Component line : resolved) {
+            nonItalic.add(line.decoration(TextDecoration.ITALIC, false));
+        }
+        return nonItalic;
     }
 
     /**
@@ -790,13 +887,36 @@ public class ItemFactory {
             FoodProperties fp = props.getFood().get();
             int hunger = fp.qualityScaling().scaleHunger(fp.hunger(), quality);
             float sat = fp.qualityScaling().scaleSaturation(fp.saturation(), quality);
-            lines.add(String.format(Locale.ROOT,
-                    "<gray>Nutrition:</gray> <gold>%d</gold> <gray>| Saturation:</gray> <yellow>%.1f</yellow>",
-                    hunger, sat));
+            String formatted = null;
+            if (messageService != null) {
+                LocaleRef defaultLocale = messageService.getCatalog().getDefaultLocale();
+                Optional<String> tpl = messageService.getCatalog().getTemplate(
+                        defaultLocale, MessageKey.of("item.auto-lore.nutrition"));
+                if (tpl.isPresent()) {
+                    formatted = tpl.get()
+                            .replace("<hunger>", Integer.toString(hunger))
+                            .replace("<saturation>", String.format(Locale.ROOT, "%.1f", sat));
+                }
+            }
+            if (formatted == null) {
+                formatted = String.format(Locale.ROOT,
+                        "<gray>Nutrition:</gray> <gold>%d</gold> <gray>| Saturation:</gray> <yellow>%.1f</yellow>",
+                        hunger, sat);
+            }
+            lines.add(formatted);
         }
         for (ConsumeEffectSpec eff : props.effects()) {
             if (quality >= eff.minQuality()) {
-                lines.add("<dark_gray>• " + eff.type().value().replace('_', ' ') + "</dark_gray>");
+                String effName = eff.type().value().replace('_', ' ');
+                if (messageService != null) {
+                    LocaleRef defaultLocale = messageService.getCatalog().getDefaultLocale();
+                    Optional<String> effOverride = messageService.getCatalog().getTemplate(
+                            defaultLocale, MessageKey.of(eff.type().namespace(), "content.effect." + eff.type().value() + ".name"));
+                    if (effOverride.isPresent()) {
+                        effName = effOverride.get();
+                    }
+                }
+                lines.add("<dark_gray>• " + effName + "</dark_gray>");
             }
         }
         return lines;

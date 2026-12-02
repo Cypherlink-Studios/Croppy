@@ -11,6 +11,8 @@ import dev.darkblade.croppy.api.effect.PlayerEffectService;
 import dev.darkblade.croppy.api.effect.StatusEffectRegistry;
 import dev.darkblade.croppy.api.fertilizer.FertilizerRegistry;
 import dev.darkblade.croppy.api.growth.GrowthModifier;
+import dev.darkblade.croppy.api.i18n.AddonMessenger;
+import dev.darkblade.croppy.api.i18n.AddonTranslations;
 import dev.darkblade.croppy.api.identifier.Key;
 import dev.darkblade.croppy.api.interaction.InteractionRegistry;
 import dev.darkblade.croppy.api.item.ItemCategoryRegistry;
@@ -35,6 +37,9 @@ import dev.darkblade.croppy.api.station.StationTickListener;
 import dev.darkblade.croppy.api.storage.DatabaseService;
 import dev.darkblade.croppy.api.variable.DataTypeRegistry;
 import dev.darkblade.croppy.core.CroppyCore;
+import dev.darkblade.croppy.core.addon.AddonExtractionPolicy;
+import dev.darkblade.croppy.core.addon.AddonResourceCategory;
+import dev.darkblade.croppy.core.i18n.DefaultMessageCatalog;
 import org.bukkit.event.Listener;
 import org.bukkit.plugin.Plugin;
 import org.bukkit.scheduler.BukkitTask;
@@ -70,6 +75,10 @@ public class PaperAddonContext implements AddonContext {
     private final CroppyCore core;
     private final ExecutorService managedExecutor;
     private dev.darkblade.croppy.api.addon.AddonConfig config;
+    private volatile AddonExtractionPolicy extractionPolicy = AddonExtractionPolicy.defaults();
+    private volatile AddonTranslations translations;
+    private volatile AddonMessenger messenger = AddonMessenger.noOp();
+    private volatile DefaultMessageCatalog messageCatalog;
 
     // Tracked resources for leak-proof cleanup
     private final Set<Listener> registeredListeners = ConcurrentHashMap.newKeySet();
@@ -229,6 +238,30 @@ public class PaperAddonContext implements AddonContext {
 
     public void setAddonClassLoader(ClassLoader addonClassLoader) {
         this.addonClassLoader = addonClassLoader;
+    }
+
+    public void setExtractionPolicy(AddonExtractionPolicy extractionPolicy) {
+        this.extractionPolicy = extractionPolicy != null ? extractionPolicy : AddonExtractionPolicy.defaults();
+    }
+
+    public void setLocalization(DefaultMessageCatalog catalog, AddonTranslations translations, AddonMessenger messenger) {
+        this.messageCatalog = catalog;
+        this.translations = translations;
+        this.messenger = messenger != null ? messenger : AddonMessenger.noOp();
+    }
+
+    public DefaultMessageCatalog getMessageCatalog() {
+        return messageCatalog;
+    }
+
+    @Override
+    public AddonTranslations getTranslations() {
+        return translations != null ? translations : AddonTranslations.empty(description.namespace());
+    }
+
+    @Override
+    public AddonMessenger getMessenger() {
+        return messenger != null ? messenger : AddonMessenger.noOp();
     }
 
     @Override
@@ -537,6 +570,11 @@ public class PaperAddonContext implements AddonContext {
 
     @Override
     public synchronized void saveDefaultConfig() {
+        if (!extractionPolicy.shouldExtract(description.id(), AddonResourceCategory.CONFIG)) {
+            croppyLogger.debug(LogChannel.ADDON, () ->
+                    "Skipping default config.yml extraction for addon '" + description.id() + "' (disabled by addons.extraction.config)");
+            return;
+        }
         Path targetFile = dataFolder.resolve("config.yml");
         if (java.nio.file.Files.exists(targetFile)) {
             return;

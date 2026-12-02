@@ -118,6 +118,36 @@ public class YamlLocaleLoader {
         return Collections.unmodifiableMap(result);
     }
 
+    /**
+     * Merges a base (bundled) locale catalog map with an overlay (disk override) map on a key-by-key basis.
+     * Overlay entries take precedence per key while retaining any bundled keys absent from the overlay.
+     *
+     * @param bundled  base bundled locales (nullable, treated as empty)
+     * @param override disk override locales (nullable, treated as empty)
+     * @return immutable merged locale map
+     */
+    public static Map<LocaleRef, Map<String, String>> mergeLocales(
+            Map<LocaleRef, Map<String, String>> bundled,
+            Map<LocaleRef, Map<String, String>> override) {
+        Map<LocaleRef, Map<String, String>> merged = new HashMap<>();
+        if (bundled != null) {
+            for (Map.Entry<LocaleRef, Map<String, String>> entry : bundled.entrySet()) {
+                merged.put(entry.getKey(), new HashMap<>(entry.getValue()));
+            }
+        }
+        if (override != null) {
+            for (Map.Entry<LocaleRef, Map<String, String>> entry : override.entrySet()) {
+                merged.computeIfAbsent(entry.getKey(), k -> new HashMap<>())
+                        .putAll(entry.getValue());
+            }
+        }
+        Map<LocaleRef, Map<String, String>> immutable = new HashMap<>();
+        for (Map.Entry<LocaleRef, Map<String, String>> entry : merged.entrySet()) {
+            immutable.put(entry.getKey(), Map.copyOf(entry.getValue()));
+        }
+        return Collections.unmodifiableMap(immutable);
+    }
+
     @SuppressWarnings("unchecked")
     private void flattenMap(String prefix, Map<String, Object> map, Map<String, String> output) {
         for (Map.Entry<String, Object> entry : map.entrySet()) {

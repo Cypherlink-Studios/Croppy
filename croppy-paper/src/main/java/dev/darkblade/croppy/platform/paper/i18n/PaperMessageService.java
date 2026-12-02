@@ -12,6 +12,7 @@ import dev.darkblade.croppy.api.recipe.RecipeCategoryRegistry;
 import dev.darkblade.croppy.api.recipe.RecipeDefinition;
 import dev.darkblade.croppy.api.species.Species;
 import dev.darkblade.croppy.core.i18n.DefaultMessageCatalog;
+import dev.darkblade.croppy.core.i18n.I18nReferenceResolver;
 import net.kyori.adventure.audience.Audience;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.TextColor;
@@ -211,40 +212,77 @@ public class PaperMessageService {
     }
 
     // ---------------------------------------------------------------------------------------------
-    // Content Localization Overrides
+    // Content Localization Overrides & <i18n:...> Tag Resolution
     // ---------------------------------------------------------------------------------------------
+
+    /**
+     * Resolves explicit {@code <i18n:...>} references (full-value or inline) inside an arbitrary string.
+     */
+    public String resolveInline(Audience audience, String defaultNamespace, String raw) {
+        return resolveInline(resolveLocale(audience), defaultNamespace, raw);
+    }
+
+    /**
+     * Resolves explicit {@code <i18n:...>} references (full-value or inline) for an explicit locale.
+     */
+    public String resolveInline(LocaleRef locale, String defaultNamespace, String raw) {
+        LocaleRef target = (locale != null) ? locale : catalog.getDefaultLocale();
+        return I18nReferenceResolver.resolveInline(catalog, target, defaultNamespace, raw);
+    }
+
+    /**
+     * Resolves {@code <i18n:...>} references and multi-line list expansions in a list of YAML lines.
+     */
+    public List<String> resolveInlineLines(LocaleRef locale, String defaultNamespace, List<String> rawLines) {
+        LocaleRef target = (locale != null) ? locale : catalog.getDefaultLocale();
+        return I18nReferenceResolver.resolveLines(catalog, target, defaultNamespace, rawLines);
+    }
+
+    /**
+     * Resolves a declarative content text field using explicit {@code <i18n:...>} tags,
+     * implicit {@code content.<type>.<val>.<field>} overrides, or the raw literal fallback.
+     */
+    public String resolveContentText(LocaleRef locale, String contentType, Key contentKey, String field, String rawLiteral) {
+        LocaleRef target = (locale != null) ? locale : catalog.getDefaultLocale();
+        return I18nReferenceResolver.resolveContentField(catalog, target, contentType, contentKey, field, rawLiteral);
+    }
 
     /**
      * Resolves the localized display name for an item definition, falling back to definition name.
      */
     public Component resolveItemDisplayName(Audience audience, ItemDefinition def) {
-        LocaleRef locale = resolveLocale(audience);
-        MessageKey overrideKey = MessageKey.of("content.item." + def.key().asString().replace(':', '.') + ".name");
-        Optional<String> template = catalog.getTemplate(locale, overrideKey);
-        if (template.isPresent()) {
-            return miniMessage.deserialize(template.get());
+        return resolveItemDisplayNameForLocale(resolveLocale(audience), def);
+    }
+
+    /**
+     * Resolves the localized display name for an item definition for an explicit {@link LocaleRef}.
+     */
+    public Component resolveItemDisplayNameForLocale(LocaleRef locale, ItemDefinition def) {
+        if (def == null) {
+            return Component.empty();
         }
-        return miniMessage.deserialize(def.displayName());
+        String resolved = resolveContentText(locale, "item", def.key(), "name", def.displayName());
+        return miniMessage.deserialize(resolved != null ? resolved : "");
     }
 
     /**
      * Resolves localized lore lines for an item definition, falling back to definition lore.
      */
     public List<Component> resolveItemLore(Audience audience, ItemDefinition def) {
-        LocaleRef locale = resolveLocale(audience);
-        MessageKey overrideKey = MessageKey.of("content.item." + def.key().asString().replace(':', '.') + ".lore");
-        Optional<String> template = catalog.getTemplate(locale, overrideKey);
-        if (template.isPresent()) {
-            String[] lines = template.get().split("\n");
-            List<Component> result = new ArrayList<>(lines.length);
-            for (String line : lines) {
-                result.add(miniMessage.deserialize(line));
-            }
-            return result;
-        }
+        return resolveItemLoreForLocale(resolveLocale(audience), def);
+    }
 
-        List<Component> result = new ArrayList<>(def.lore().size());
-        for (String line : def.lore()) {
+    /**
+     * Resolves localized lore lines for an item definition for an explicit {@link LocaleRef}.
+     */
+    public List<Component> resolveItemLoreForLocale(LocaleRef locale, ItemDefinition def) {
+        if (def == null) {
+            return List.of();
+        }
+        LocaleRef target = (locale != null) ? locale : catalog.getDefaultLocale();
+        List<String> lines = I18nReferenceResolver.resolveContentLines(catalog, target, "item", def.key(), "lore", def.lore());
+        List<Component> result = new ArrayList<>(lines.size());
+        for (String line : lines) {
             result.add(miniMessage.deserialize(line));
         }
         return result;
@@ -257,14 +295,9 @@ public class PaperMessageService {
         if (species == null) {
             return Component.empty();
         }
-        LocaleRef locale = resolveLocale(audience);
-        MessageKey overrideKey = MessageKey.of("content.species." + species.getKey().asString().replace(':', '.') + ".name");
-        Optional<String> template = catalog.getTemplate(locale, overrideKey);
-        if (template.isPresent()) {
-            return miniMessage.deserialize(template.get());
-        }
-        String name = (species.getName() != null) ? species.getName() : species.getKey().asString();
-        return miniMessage.deserialize(name);
+        String fallback = (species.getName() != null) ? species.getName() : species.getKey().asString();
+        String resolved = resolveContentText(resolveLocale(audience), "species", species.getKey(), "name", fallback);
+        return miniMessage.deserialize(resolved);
     }
 
     /**
@@ -274,13 +307,8 @@ public class PaperMessageService {
         if (recipe == null) {
             return Component.empty();
         }
-        LocaleRef locale = resolveLocale(audience);
-        MessageKey overrideKey = MessageKey.of("content.recipe." + recipe.key().asString().replace(':', '.') + ".name");
-        Optional<String> template = catalog.getTemplate(locale, overrideKey);
-        if (template.isPresent()) {
-            return miniMessage.deserialize(template.get());
-        }
-        return miniMessage.deserialize(recipe.displayName());
+        String resolved = resolveContentText(resolveLocale(audience), "recipe", recipe.key(), "name", recipe.displayName());
+        return miniMessage.deserialize(resolved != null ? resolved : "");
     }
 
     /**
@@ -296,7 +324,7 @@ public class PaperMessageService {
         }
         String displayName = category.displayName();
         return displayName != null && !displayName.isBlank()
-                ? miniMessage.deserialize(displayName)
+                ? miniMessage.deserialize(resolveInline(audience, category.key().namespace(), displayName))
                 : Component.text(category.key().value());
     }
 
@@ -320,8 +348,9 @@ public class PaperMessageService {
 
     private Optional<Component> resolveCategoryOverride(Audience audience, Key categoryKey) {
         LocaleRef locale = resolveLocale(audience);
-        MessageKey overrideKey = MessageKey.of("content.category." + categoryKey.asString().replace(':', '.') + ".name");
-        return catalog.getTemplate(locale, overrideKey).map(miniMessage::deserialize);
+        return I18nReferenceResolver.lookupImplicitOverride(catalog, locale, "category", categoryKey, "name")
+                .map(raw -> resolveInline(locale, categoryKey.namespace(), raw))
+                .map(miniMessage::deserialize);
     }
 
     // ---------------------------------------------------------------------------------------------

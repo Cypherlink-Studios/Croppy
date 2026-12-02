@@ -1,6 +1,8 @@
 package dev.darkblade.croppy.platform.paper.menu;
 
 import dev.darkblade.croppy.api.expression.EvaluationContext;
+import dev.darkblade.croppy.api.i18n.LocaleRef;
+import dev.darkblade.croppy.api.i18n.MessageKey;
 import dev.darkblade.croppy.api.identifier.Key;
 import dev.darkblade.croppy.api.item.ItemDefinition;
 import dev.darkblade.croppy.api.menu.MenuDefinition;
@@ -11,6 +13,7 @@ import dev.darkblade.croppy.api.station.StationInstance;
 import dev.darkblade.croppy.api.station.StoredItem;
 import dev.darkblade.croppy.api.station.component.StorageComponent;
 import dev.darkblade.croppy.core.menu.MenuExpressionEvaluator;
+import dev.darkblade.croppy.platform.paper.i18n.PaperMessageService;
 import dev.darkblade.croppy.platform.paper.item.ItemFactory;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.TextDecoration;
@@ -18,6 +21,7 @@ import net.kyori.adventure.text.minimessage.MiniMessage;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.enchantments.Enchantment;
+import org.bukkit.entity.Player;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemFlag;
 import org.bukkit.inventory.ItemStack;
@@ -41,10 +45,16 @@ public class PaperMenuRenderer {
     private static final Pattern PLACEHOLDER_PATTERN = Pattern.compile("\\{([a-zA-Z0-9_.-]+)\\}");
 
     private final ItemFactory itemFactory;
+    private final PaperMessageService messageService;
     private final MiniMessage miniMessage;
 
     public PaperMenuRenderer(ItemFactory itemFactory) {
+        this(itemFactory, itemFactory != null ? itemFactory.getMessageService() : null);
+    }
+
+    public PaperMenuRenderer(ItemFactory itemFactory, PaperMessageService messageService) {
         this.itemFactory = Objects.requireNonNull(itemFactory, "itemFactory cannot be null");
+        this.messageService = messageService;
         this.miniMessage = MiniMessage.miniMessage();
     }
 
@@ -57,8 +67,14 @@ public class PaperMenuRenderer {
     public Inventory createInventory(PaperMenuHolder holder) {
         Objects.requireNonNull(holder, "holder cannot be null");
         MenuDefinition menu = holder.getMenu();
+        PaperMessageService activeMsg = resolveMessageService();
+        LocaleRef locale = resolveLocale(holder.getContext(), activeMsg);
+        String namespace = menu.getKey().namespace();
 
-        String rawTitle = replacePlaceholders(menu.title(), holder.getContext());
+        String localizedTitle = (activeMsg != null)
+                ? activeMsg.resolveContentText(locale, "menu", menu.getKey(), "title", menu.title())
+                : menu.title();
+        String rawTitle = replacePlaceholders(localizedTitle, holder.getContext());
         Component titleComponent = miniMessage.deserialize(rawTitle).decoration(TextDecoration.ITALIC, false);
         Inventory inv = Bukkit.createInventory(holder, menu.size(), titleComponent);
         holder.setInventory(inv);
@@ -73,10 +89,10 @@ public class PaperMenuRenderer {
             }
             SlotDefinition slot = slotOpt.get();
             if (slot.type() == SlotType.DECORATION) {
-                slot.getDefaultTemplate().ifPresent(t -> inv.setItem(slotIndex, renderTemplate(t, holder.getContext())));
+                slot.getDefaultTemplate().ifPresent(t -> inv.setItem(slotIndex, renderTemplate(t, holder.getContext(), namespace)));
             } else if (slot.type() == SlotType.ACTION || slot.type() == SlotType.STATUS) {
                 Optional<MenuItemTemplate> template = MenuExpressionEvaluator.resolveTemplate(slot, holder.getContext());
-                template.ifPresent(t -> inv.setItem(slotIndex, renderTemplate(t, holder.getContext())));
+                template.ifPresent(t -> inv.setItem(slotIndex, renderTemplate(t, holder.getContext(), namespace)));
             }
         }
 
@@ -187,12 +203,13 @@ public class PaperMenuRenderer {
         }
 
         MenuDefinition menu = holder.getMenu();
+        String namespace = menu.getKey().namespace();
 
         // Refresh STATUS slots
         for (int slot : menu.getSlotsForType(SlotType.STATUS)) {
             menu.getSlotAt(slot).ifPresent(slotDef -> {
                 Optional<MenuItemTemplate> template = MenuExpressionEvaluator.resolveTemplate(slotDef, holder.getContext());
-                ItemStack item = template.map(t -> renderTemplate(t, holder.getContext())).orElse(null);
+                ItemStack item = template.map(t -> renderTemplate(t, holder.getContext(), namespace)).orElse(null);
                 inv.setItem(slot, item);
             });
         }
@@ -201,7 +218,7 @@ public class PaperMenuRenderer {
         for (int slot : menu.getSlotsForType(SlotType.ACTION)) {
             menu.getSlotAt(slot).ifPresent(slotDef -> {
                 Optional<MenuItemTemplate> template = MenuExpressionEvaluator.resolveTemplate(slotDef, holder.getContext());
-                ItemStack item = template.map(t -> renderTemplate(t, holder.getContext())).orElse(null);
+                ItemStack item = template.map(t -> renderTemplate(t, holder.getContext(), namespace)).orElse(null);
                 inv.setItem(slot, item);
             });
         }
@@ -220,6 +237,14 @@ public class PaperMenuRenderer {
      * @return constructed ItemStack
      */
     public ItemStack renderTemplate(MenuItemTemplate template, EvaluationContext context) {
+        return renderTemplate(template, context, MessageKey.DEFAULT_NAMESPACE);
+    }
+
+    /**
+     * Renders an {@link ItemStack} from a {@link MenuItemTemplate} resolving {@code <i18n:...>} tags,
+     * placeholders, and MiniMessage formatting for the viewing player's locale.
+     */
+    public ItemStack renderTemplate(MenuItemTemplate template, EvaluationContext context, String defaultNamespace) {
         Objects.requireNonNull(template, "template cannot be null");
         Material mat = resolveMaterial(template.material());
         ItemStack item = new ItemStack(mat, template.amount());
@@ -228,14 +253,24 @@ public class PaperMenuRenderer {
             return item;
         }
 
+        PaperMessageService activeMsg = resolveMessageService();
+        LocaleRef locale = resolveLocale(context, activeMsg);
+        String ns = (defaultNamespace == null || defaultNamespace.isBlank()) ? MessageKey.DEFAULT_NAMESPACE : defaultNamespace;
+
         if (template.displayName() != null && !template.displayName().isBlank()) {
-            String resolved = replacePlaceholders(template.displayName(), context);
+            String localized = (activeMsg != null)
+                    ? activeMsg.resolveInline(locale, ns, template.displayName())
+                    : template.displayName();
+            String resolved = replacePlaceholders(localized, context);
             meta.displayName(miniMessage.deserialize(resolved).decoration(TextDecoration.ITALIC, false));
         }
 
         if (!template.lore().isEmpty()) {
-            List<Component> lore = new ArrayList<>();
-            for (String line : template.lore()) {
+            List<String> rawLines = (activeMsg != null)
+                    ? activeMsg.resolveInlineLines(locale, ns, template.lore())
+                    : template.lore();
+            List<Component> lore = new ArrayList<>(rawLines.size());
+            for (String line : rawLines) {
                 String resolved = replacePlaceholders(line, context);
                 lore.add(miniMessage.deserialize(resolved).decoration(TextDecoration.ITALIC, false));
             }
@@ -253,6 +288,20 @@ public class PaperMenuRenderer {
 
         item.setItemMeta(meta);
         return item;
+    }
+
+    private PaperMessageService resolveMessageService() {
+        return messageService != null ? messageService : itemFactory.getMessageService();
+    }
+
+    private LocaleRef resolveLocale(EvaluationContext context, PaperMessageService activeMsg) {
+        if (context != null) {
+            Optional<Object> playerObj = context.getVariable("player");
+            if (playerObj.isPresent() && playerObj.get() instanceof Player player) {
+                return LocaleRef.from(player.locale());
+            }
+        }
+        return activeMsg != null ? activeMsg.getCatalog().getDefaultLocale() : LocaleRef.EN_US;
     }
 
     /**

@@ -80,4 +80,34 @@ class YamlLocaleLoaderTest {
         assertEquals("Hello", loaded.get(LocaleRef.EN_US).get("hello"));
         assertEquals("Hola", loaded.get(LocaleRef.ES_ES).get("hello"));
     }
+
+    @Test
+    void testMergeLocalesKeyLevelOverridePreservesNewBundledKeys() {
+        Map<LocaleRef, Map<String, String>> bundled = Map.of(
+                LocaleRef.EN_US, Map.of(
+                        "key.a", "Bundled A",
+                        "key.b", "Bundled B"
+                ),
+                LocaleRef.ES_ES, Map.of(
+                        "key.a", "Empaquetado A",
+                        "key.b", "Empaquetado B"
+                )
+        );
+        Map<LocaleRef, Map<String, String>> diskOverride = Map.of(
+                LocaleRef.EN_US, Map.of(
+                        "key.a", "Custom Disk A",
+                        "key.c", "Custom Disk C"
+                ),
+                LocaleRef.of("fr", "FR"), Map.of(
+                        "key.a", "Disque A"
+                )
+        );
+
+        Map<LocaleRef, Map<String, String>> merged = YamlLocaleLoader.mergeLocales(bundled, diskOverride);
+        assertEquals("Custom Disk A", merged.get(LocaleRef.EN_US).get("key.a"));
+        assertEquals("Bundled B", merged.get(LocaleRef.EN_US).get("key.b"));
+        assertEquals("Custom Disk C", merged.get(LocaleRef.EN_US).get("key.c"));
+        assertEquals("Empaquetado B", merged.get(LocaleRef.ES_ES).get("key.b"));
+        assertEquals("Disque A", merged.get(LocaleRef.of("fr", "FR")).get("key.a"));
+    }
 }

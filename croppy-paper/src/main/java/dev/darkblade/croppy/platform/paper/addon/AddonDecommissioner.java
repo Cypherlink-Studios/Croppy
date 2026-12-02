@@ -136,6 +136,11 @@ public final class AddonDecommissioner {
             }
         }
 
+        // Purge addon-owned localization namespace
+        if (context.getMessageCatalog() != null) {
+            context.getMessageCatalog().removeNamespace(context.getDescription().namespace());
+        }
+
         // Phase 5: ClassLoader Severing (Unload only)
         if (isUnload && classLoader != null) {
             try {

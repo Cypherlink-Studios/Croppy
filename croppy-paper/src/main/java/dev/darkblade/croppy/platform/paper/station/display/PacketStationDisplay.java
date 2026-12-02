@@ -1,7 +1,9 @@
 package dev.darkblade.croppy.platform.paper.station.display;
 
+import dev.darkblade.croppy.api.i18n.LocaleRef;
 import dev.darkblade.croppy.api.station.StationInstance;
 import dev.darkblade.croppy.api.world.BlockPosition;
+import net.kyori.adventure.text.Component;
 
 import java.util.Collections;
 import java.util.HashSet;
@@ -36,6 +38,9 @@ public final class PacketStationDisplay {
     private final Map<Integer, UUID> slotEntityUuids = new ConcurrentHashMap<>();
     private final Map<Integer, Set<UUID>> slotViewers = new ConcurrentHashMap<>();
     private volatile net.kyori.adventure.text.Component lastRenderedText;
+    private final Map<LocaleRef, Component> lastRenderedByLocale = new ConcurrentHashMap<>();
+    private final Map<UUID, String> lastActionBarByPlayer = new ConcurrentHashMap<>();
+    private final Map<UUID, Long> lastActionBarTimeByPlayer = new ConcurrentHashMap<>();
     private volatile Integer lastBrightnessOverride;
 
     private volatile Double cachedHeadroom;
@@ -173,6 +178,8 @@ public final class PacketStationDisplay {
         for (Set<UUID> viewers : slotViewers.values()) {
             viewers.remove(playerId);
         }
+        lastActionBarByPlayer.remove(playerId);
+        lastActionBarTimeByPlayer.remove(playerId);
     }
 
     public void clearAllViewers() {
@@ -183,7 +190,57 @@ public final class PacketStationDisplay {
             viewers.clear();
         }
         this.lastRenderedText = null;
+        this.lastRenderedByLocale.clear();
+        this.lastActionBarByPlayer.clear();
+        this.lastActionBarTimeByPlayer.clear();
         this.lastBrightnessOverride = null;
+    }
+
+    public void invalidateHologramCache() {
+        this.lastRenderedText = null;
+        this.lastRenderedByLocale.clear();
+        this.lastActionBarByPlayer.clear();
+        this.lastActionBarTimeByPlayer.clear();
+    }
+
+    public Component getLastRenderedText(LocaleRef locale) {
+        return locale != null ? lastRenderedByLocale.get(locale) : lastRenderedText;
+    }
+
+    public void setLastRenderedText(LocaleRef locale, Component rendered) {
+        if (locale == null) {
+            this.lastRenderedText = rendered;
+        } else if (rendered == null) {
+            lastRenderedByLocale.remove(locale);
+        } else {
+            lastRenderedByLocale.put(locale, rendered);
+        }
+    }
+
+    public String getLastActionBarText(UUID playerId) {
+        return playerId != null ? lastActionBarByPlayer.get(playerId) : lastActionBarText;
+    }
+
+    public void setLastActionBarText(UUID playerId, String text) {
+        if (playerId == null) {
+            this.lastActionBarText = text;
+        } else if (text == null) {
+            lastActionBarByPlayer.remove(playerId);
+        } else {
+            lastActionBarByPlayer.put(playerId, text);
+        }
+    }
+
+    public long getLastActionBarTime(UUID playerId) {
+        return playerId != null ? lastActionBarTimeByPlayer.getOrDefault(playerId, 0L) : lastActionBarTime;
+    }
+
+    public void setLastActionBarTime(UUID playerId, long timestamp) {
+        if (playerId == null) {
+            this.lastActionBarTime = timestamp;
+        } else {
+            lastActionBarTimeByPlayer.put(playerId, timestamp);
+        }
     }
 
     public Integer getLastBrightnessOverride() {

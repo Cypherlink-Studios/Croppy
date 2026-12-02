@@ -67,18 +67,27 @@ storage:
 
 ## 3. Localización e Idioma por Defecto (`locale`)
 
-Croppy cuenta con un sistema integral de internacionalización multi-idioma. El idioma de reserva global para el servidor se configura en `config.yml`:
+Croppy cuenta con un sistema de internacionalización multi-namespace. El idioma por defecto del servidor y el modo de renderizado de ítems se configuran bajo `locale` en `config.yml`:
 
 ```yaml
 locale:
   # Idioma por defecto cuando el cliente del jugador carece de traducción o para logs de consola.
   # Idiomas incluidos: en-US, es-ES (ver plugins/Croppy/locales/)
   default: "en-US"
+  # Modo de localización para nombres y lore de ítems:
+  # - "SERVER_DEFAULT" (predeterminado): Renderiza ítems en locale.default con soporte MiniMessage completo.
+  # - "HYBRID_RESOURCE_PACK": Compila los catálogos en assets/<ns>/lang/<mc_locale>.json
+  #   durante /croppy pack build y renderiza ítems mediante Component.translatable (extrayendo el color
+  #   inicial en tags por carácter como <gradient>) para traducción nativa por cliente.
+  item-mode: "SERVER_DEFAULT"
 ```
 
 * **`default`**: Código BCP-47 utilizado cuando un cliente carece de traducción o para los avisos en la consola del servidor. Por defecto: `en-US`.
+* **`item-mode`**: Controla cómo se serializan los nombres y el lore de los `ItemStack` garantizando que el NBT/DataComponents sea idéntico entre jugadores y el apilamiento funcione entre idiomas:
+  * `SERVER_DEFAULT` (predeterminado): Renderiza los ítems en `locale.default` conservando gradientes y estilos MiniMessage completos.
+  * `HYBRID_RESOURCE_PACK`: Emite `Component.translatable` respaldado por `assets/<namespace>/lang/<mc_locale>.json` compilado durante `/croppy pack build`.
 * **Retrocompatibilidad**: Si una instalación existente tiene configurado `messages.default-locale`, el plugin lo detectará automáticamente como alternativa.
-* **Personalización de Mensajes y Prefijos**: Todos los mensajes de chat, avisos de comandos, nombres de ítems y textos de interfaces se gestionan en los archivos YAML correspondientes dentro de `plugins/Croppy/locales/` (ej. `en-US.yml`, `es-ES.yml`). Para más detalles, consulta la [Guía de Localización](./localization.md).
+* **Personalización de Mensajes y Prefijos**: Los idiomas del núcleo se ubican en `plugins/Croppy/locales/` y las sobrescrituras de addons en `plugins/Croppy/addons/<id>/locales/`. Para más detalles, consulta la [Guía de Localización](./localization.md).
 
 ---
 
@@ -164,3 +173,31 @@ consumables:
       trigger-threshold: 70.0
       duration-seconds: 60
 ```
+
+---
+
+## 8. Extracción Granular de Recursos de Addons (`addons.extraction`)
+
+Controla qué recursos empaquetados dentro de los JAR de addons se copian de forma no destructiva en `plugins/Croppy/addons/<addon-id>/` al habilitarse. Los archivos existentes en disco **nunca se sobrescriben** y tienen prioridad sobre los recursos del JAR al cargar definiciones y compilar el resource pack:
+
+```yaml
+addons:
+  extraction:
+    config: true
+    locales: false
+    assets: false
+    crafting: false
+    crops: false
+    interactions: false
+    items: false
+    menus: false
+    processes: false
+    recipes: false
+    stations: false
+    # Excepciones por addon indexadas por addon id (ej. croppy-cuisine: { locales: true })
+    overrides: {}
+```
+
+* **`config`**: Por defecto `true` para extraer automáticamente el `config.yml` de cada addon.
+* **Categorías de Contenido y Assets (`locales`, `assets`, `crafting`, `crops`, `interactions`, `items`, `menus`, `processes`, `recipes`, `stations`)**: Por defecto `false` para mantener limpio el directorio hasta que un administrador habilite globalmente o por addon bajo `overrides`.
+* **Fusión por Clave en Locales**: Para `locales/*.yml`, Croppy carga primero los archivos del JAR y superpone las claves presentes en disco; así las claves nuevas de futuras actualizaciones siguen disponibles aunque exista un archivo parcial en disco.

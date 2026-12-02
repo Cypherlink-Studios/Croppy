@@ -99,4 +99,45 @@ class PaperMenuRendererTest {
         holder.setContext(context.with("key", "new_val"));
         assertEquals("new_val", holder.getContext().getVariable("key").orElse(null));
     }
+
+    @Test
+    @DisplayName("resolveLocalizedMenuStrings expands <i18n:...> tags per player locale before placeholder substitution")
+    void testPerPlayerMenuLocalizationResolution() {
+        var catalog = new dev.darkblade.croppy.core.i18n.DefaultMessageCatalog(
+                dev.darkblade.croppy.api.i18n.LocaleRef.EN_US, dev.darkblade.croppy.api.i18n.LocaleRef.EN_US);
+        catalog.setNamespaceCatalogs("croppy_coffee", Map.of(
+                dev.darkblade.croppy.api.i18n.LocaleRef.EN_US, Map.of(
+                        "menu.grinder.title", "<gold>Coffee Grinder</gold>",
+                        "menu.grinder.lore", "<gray>Progress: <aqua>{progress}%</aqua></gray>\n<dark_gray>Click to grind</dark_gray>"
+                ),
+                dev.darkblade.croppy.api.i18n.LocaleRef.ES_ES, Map.of(
+                        "menu.grinder.title", "<gold>Molinillo de Café</gold>",
+                        "menu.grinder.lore", "<gray>Progreso: <aqua>{progress}%</aqua></gray>\n<dark_gray>Clic para moler</dark_gray>"
+                )
+        ));
+        var msgService = new dev.darkblade.croppy.platform.paper.i18n.PaperMessageService(
+                catalog, dev.darkblade.croppy.api.logging.NoOpCroppyLogger.INSTANCE);
+
+        org.bukkit.entity.Player enPlayer = (org.bukkit.entity.Player) java.lang.reflect.Proxy.newProxyInstance(
+                org.bukkit.entity.Player.class.getClassLoader(),
+                new Class<?>[]{org.bukkit.entity.Player.class},
+                (p, m, a) -> "locale".equals(m.getName()) ? java.util.Locale.US : null
+        );
+        org.bukkit.entity.Player esPlayer = (org.bukkit.entity.Player) java.lang.reflect.Proxy.newProxyInstance(
+                org.bukkit.entity.Player.class.getClassLoader(),
+                new Class<?>[]{org.bukkit.entity.Player.class},
+                (p, m, a) -> "locale".equals(m.getName()) ? java.util.Locale.forLanguageTag("es-ES") : null
+        );
+
+        String enTitle = msgService.resolveInline(msgService.resolveLocale(enPlayer), "croppy_coffee", "<i18n:menu.grinder.title>");
+        String esTitle = msgService.resolveInline(msgService.resolveLocale(esPlayer), "croppy_coffee", "<i18n:menu.grinder.title>");
+        assertEquals("<gold>Coffee Grinder</gold>", enTitle);
+        assertEquals("<gold>Molinillo de Café</gold>", esTitle);
+
+        List<String> esLore = msgService.resolveInlineLines(msgService.resolveLocale(esPlayer), "croppy_coffee", List.of("<i18n:menu.grinder.lore>"));
+        assertEquals(2, esLore.size());
+        assertEquals("<gray>Progreso: <aqua>50%</aqua></gray>",
+                PaperMenuRenderer.replacePlaceholders(esLore.get(0), EvaluationContext.empty().with("progress", 50)));
+        assertEquals("<dark_gray>Clic para moler</dark_gray>", esLore.get(1));
+    }
 }

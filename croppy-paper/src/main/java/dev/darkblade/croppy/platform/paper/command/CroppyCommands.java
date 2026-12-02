@@ -658,6 +658,24 @@ public class CroppyCommands {
         }
     }
 
+    @Command("croppy reload locales")
+    @Permission("croppy.admin")
+    public void reloadLocales(Source source) {
+        CommandSender sender = source.source();
+        try {
+            CroppyPlugin.LocaleReloadResult result = plugin.reloadLocales();
+            sendPrefixed(sender, MessageKey.of("command.reload.locales-success"),
+                    "core", result.coreLocales(),
+                    "addons", result.addonsReloaded());
+            if (result.hybridPackMode()) {
+                sendPrefixed(sender, MessageKey.of("command.reload.locales-pack-hint"));
+            }
+        } catch (Exception e) {
+            sendPrefixed(sender, MessageKey.of("general.reload-failed"), "error", e.getMessage() != null ? e.getMessage() : "Unknown error");
+            resolveLogger().error(LogChannel.I18N, "Failed to reload Croppy locales", e);
+        }
+    }
+
     @Command("croppy water")
     @Permission("croppy.admin")
     public void waterTarget(Source source) {

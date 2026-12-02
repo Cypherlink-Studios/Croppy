@@ -67,18 +67,27 @@ storage:
 
 ## 3. Localization & Default Locale (`locale`)
 
-Croppy features a full multi-locale internationalization system. The server-wide fallback locale is configured in `config.yml`:
+Croppy features a multi-namespace internationalization system. The server default locale and item rendering behavior are configured under `locale` in `config.yml`:
 
 ```yaml
 locale:
   # Default server locale when a player's client language is unavailable or for console logs.
   # Bundled locales: en-US, es-ES (see plugins/Croppy/locales/)
   default: "en-US"
+  # Item display name and lore localization mode:
+  # - "SERVER_DEFAULT" (default): Renders items in locale.default with full MiniMessage fidelity.
+  # - "HYBRID_RESOURCE_PACK": Compiles locale bundles to companion resource pack lang/*.json
+  #   files on /croppy pack build and renders items via Component.translatable (leading color
+  #   applied for per-character tags like <gradient>) for native per-client translation.
+  item-mode: "SERVER_DEFAULT"
 ```
 
 * **`default`**: The BCP-47 locale tag used when a player's client language is not translated or when messages are dispatched to the server console. Default: `en-US`.
+* **`item-mode`**: Controls how custom item display names and lore are encoded on `ItemStack`s while keeping stack metadata identical across players so cross-locale stacking always works:
+  * `SERVER_DEFAULT` (default): Renders item metadata in `locale.default` with full MiniMessage gradients and formatting.
+  * `HYBRID_RESOURCE_PACK`: Emits `Component.translatable` backed by `assets/<namespace>/lang/<mc_locale>.json` generated during `/croppy pack build`.
 * **Backward Compatibility**: If an existing installation defines `messages.default-locale`, the plugin automatically reads it as a fallback.
-* **Customizing Messages & Prefixes**: All chat messages, command notifications, item names, and UI labels are managed through per-locale YAML bundles in `plugins/Croppy/locales/` (e.g. `en-US.yml`, `es-ES.yml`). For complete details, see the [Localization Guide](./localization.md).
+* **Customizing Messages & Prefixes**: Core bundles live in `plugins/Croppy/locales/`, while addon overrides (when extracted or placed manually) live in `plugins/Croppy/addons/<id>/locales/`. For complete details, see the [Localization Guide](./localization.md).
 
 ---
 
@@ -164,3 +173,31 @@ consumables:
       trigger-threshold: 70.0
       duration-seconds: 60
 ```
+
+---
+
+## 8. Granular Addon Resource Extraction (`addons.extraction`)
+
+Controls which bundled resources from JAR addons are non-destructively copied into `plugins/Croppy/addons/<addon-id>/` on enable. Existing files on disk are **never overwritten**, and files present on disk take precedence over bundled JAR entries during loading and resource pack merging:
+
+```yaml
+addons:
+  extraction:
+    config: true
+    locales: false
+    assets: false
+    crafting: false
+    crops: false
+    interactions: false
+    items: false
+    menus: false
+    processes: false
+    recipes: false
+    stations: false
+    # Per-addon overrides keyed by addon id (e.g., croppy-cuisine: { locales: true })
+    overrides: {}
+```
+
+* **`config`**: Defaults to `true` so addon `config.yml` files extract automatically.
+* **Content & Asset Categories (`locales`, `assets`, `crafting`, `crops`, `interactions`, `items`, `menus`, `processes`, `recipes`, `stations`)**: Default to `false` to keep `plugins/Croppy/addons/` clean until an administrator opts in globally or per addon under `overrides`.
+* **Key-Level Locale Merging**: For `locales/*.yml`, Croppy loads the bundled JAR catalog first and overlays keys defined on disk, so new keys introduced in addon updates remain available even when a partial override file exists on disk.

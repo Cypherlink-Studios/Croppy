@@ -3,15 +3,22 @@ package dev.darkblade.croppy.platform.paper.addon;
 import dev.darkblade.croppy.api.addon.AddonDescription;
 import dev.darkblade.croppy.api.addon.AddonState;
 import dev.darkblade.croppy.api.addon.CroppyAddon;
+import dev.darkblade.croppy.api.i18n.LocaleRef;
 import dev.darkblade.croppy.api.identifier.Key;
 import dev.darkblade.croppy.api.logging.CroppyLogger;
 import dev.darkblade.croppy.api.logging.JulCroppyLogger;
 import dev.darkblade.croppy.api.logging.LogChannel;
 import dev.darkblade.croppy.api.logging.NoOpCroppyLogger;
 import dev.darkblade.croppy.core.CroppyCore;
+import dev.darkblade.croppy.core.addon.AddonExtractionPolicy;
 import dev.darkblade.croppy.core.addon.AddonGraphValidator;
+import dev.darkblade.croppy.core.addon.AddonResourceCategory;
 import dev.darkblade.croppy.core.addon.DefaultAddonManager;
 import dev.darkblade.croppy.core.crafting.YamlCraftingRecipeLoader;
+import dev.darkblade.croppy.core.i18n.DefaultMessageCatalog;
+import dev.darkblade.croppy.core.i18n.LocaleValidationReport;
+import dev.darkblade.croppy.core.i18n.LocaleValidator;
+import dev.darkblade.croppy.core.i18n.YamlLocaleLoader;
 import dev.darkblade.croppy.core.interaction.YamlInteractionLoader;
 import dev.darkblade.croppy.core.item.YamlItemLoader;
 import dev.darkblade.croppy.core.menu.YamlMenuLoader;
@@ -20,6 +27,9 @@ import dev.darkblade.croppy.core.recipe.YamlRecipeLoader;
 import dev.darkblade.croppy.core.species.YamlSpeciesLoader;
 import dev.darkblade.croppy.core.station.YamlStationLoader;
 import dev.darkblade.croppy.platform.paper.CroppyPlugin;
+import dev.darkblade.croppy.platform.paper.i18n.PaperAddonMessenger;
+import dev.darkblade.croppy.platform.paper.i18n.PaperAddonTranslations;
+import dev.darkblade.croppy.platform.paper.i18n.PaperMessageService;
 import dev.darkblade.croppy.platform.paper.resourcepack.ResourcePackMerger;
 
 import java.io.IOException;
@@ -27,9 +37,11 @@ import java.io.InputStream;
 import java.net.URL;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Enumeration;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -50,6 +62,8 @@ public class PaperAddonManager extends DefaultAddonManager {
     private final CroppyPlugin plugin;
     private final CroppyCore core;
     private final ResourcePackMerger resourcePackMerger;
+    private volatile AddonExtractionPolicy extractionPolicy = AddonExtractionPolicy.defaults();
+    private volatile PaperMessageService messageService;
 
     private final Map<String, AddonClassLoader> classLoaders = new ConcurrentHashMap<>();
     private final Map<String, CroppyAddon> addonInstances = new ConcurrentHashMap<>();
@@ -79,6 +93,28 @@ public class PaperAddonManager extends DefaultAddonManager {
         this.plugin = plugin;
         this.core = core;
         this.resourcePackMerger = resourcePackMerger;
+        if (plugin != null) {
+            this.messageService = plugin.getMessageService();
+        }
+    }
+
+    public void setExtractionPolicy(AddonExtractionPolicy extractionPolicy) {
+        this.extractionPolicy = extractionPolicy != null ? extractionPolicy : AddonExtractionPolicy.defaults();
+        for (PaperAddonContext ctx : addonContexts.values()) {
+            ctx.setExtractionPolicy(this.extractionPolicy);
+        }
+    }
+
+    public AddonExtractionPolicy getExtractionPolicy() {
+        return extractionPolicy;
+    }
+
+    public void setMessageService(PaperMessageService messageService) {
+        this.messageService = messageService;
+    }
+
+    public PaperMessageService getMessageService() {
+        return messageService;
     }
 
     public enum AddonOwnedRegistry {
@@ -390,6 +426,8 @@ public class PaperAddonManager extends DefaultAddonManager {
                 logger,
                 plugin, core
         );
+        context.setExtractionPolicy(extractionPolicy);
+        bindLocalization(context);
         addonContexts.put(addonId, context);
 
         // 3. If Java code addon, instantiate AddonClassLoader
@@ -439,13 +477,29 @@ public class PaperAddonManager extends DefaultAddonManager {
 
         PaperAddonContext context = addonContexts.get(addonId);
         Path path = addonPaths.get(addonId);
+        if (context != null) {
+            context.setExtractionPolicy(extractionPolicy);
+            bindLocalization(context);
+        }
 
-        // 1. Load declarative YAML contents from directory or JAR archive
-        if (path != null && core != null) {
+        // 0. Non-destructive granular extraction for JAR/ZIP addons
+        boolean isJarAddon = path != null && Files.isRegularFile(path)
+                && (path.toString().endsWith(".jar") || path.toString().endsWith(".zip"));
+        if (isJarAddon && context != null) {
+            extractJarResources(desc, path, context.getDataFolder());
+        }
+
+        // 0b. Load and merge addon localization catalogs (before onEnable so Java addons can use them immediately)
+        if (context != null && path != null) {
+            loadAddonLocales(context, path);
+        }
+
+        // 1. Load declarative YAML contents from directory or JAR archive (disk overrides win for JARs)
+        if (path != null && core != null && context != null) {
             if (Files.isDirectory(path)) {
                 loadDirectoryContent(context, path);
-            } else if (Files.isRegularFile(path) && (path.toString().endsWith(".jar") || path.toString().endsWith(".zip"))) {
-                loadJarContent(context, path);
+            } else if (isJarAddon) {
+                loadJarWithDiskOverrides(context, path);
             }
         }
 
@@ -470,10 +524,10 @@ public class PaperAddonManager extends DefaultAddonManager {
             }
         }
 
-        // 3. Merge resource pack assets if merger is available
-        if (resourcePackMerger != null && path != null) {
+        // 3. Merge resource pack assets if merger is available (JAR assets overlaid by disk overrides)
+        if (resourcePackMerger != null && path != null && context != null) {
             try {
-                resourcePackMerger.mergeAddonAssets(desc, path);
+                resourcePackMerger.mergeAddonAssets(desc, path, context.getDataFolder());
             } catch (Exception e) {
                 logger.warn(LogChannel.ADDON, "Failed to merge assets for addon '" + addonId + "'", e);
             }
@@ -670,7 +724,237 @@ public class PaperAddonManager extends DefaultAddonManager {
         }
     }
 
-    private void loadJarContent(PaperAddonContext context, Path jarPath) {
+    private void bindLocalization(PaperAddonContext context) {
+        if (messageService == null || context == null) {
+            return;
+        }
+        String addonId = context.getDescription().id();
+        String namespace = context.getDescription().namespace();
+        DefaultMessageCatalog catalog = messageService.getCatalog();
+        PaperAddonTranslations translations = new PaperAddonTranslations(
+                namespace,
+                catalog,
+                () -> reloadAddonLocales(addonId)
+        );
+        PaperAddonMessenger messenger = new PaperAddonMessenger(namespace, messageService, translations);
+        context.setLocalization(catalog, translations, messenger);
+    }
+
+    /**
+     * Non-destructively extracts bundled JAR entries matching enabled {@link AddonResourceCategory}
+     * policies into {@code dataFolder}, never overwriting existing files on disk.
+     */
+    private void extractJarResources(AddonDescription desc, Path jarPath, Path dataFolder) {
+        if (dataFolder == null || Files.isDirectory(jarPath)) {
+            return;
+        }
+        Path normalizedRoot = dataFolder.toAbsolutePath().normalize();
+        try (JarFile jar = new JarFile(jarPath.toFile())) {
+            Enumeration<JarEntry> entries = jar.entries();
+            while (entries.hasMoreElements()) {
+                JarEntry entry = entries.nextElement();
+                if (entry.isDirectory()) {
+                    continue;
+                }
+                String name = entry.getName().replace('\\', '/');
+                AddonResourceCategory matched = matchExtractableCategory(name);
+                if (matched == null || !extractionPolicy.shouldExtract(desc.id(), matched)) {
+                    continue;
+                }
+                Path target = normalizedRoot.resolve(name).normalize();
+                if (!target.startsWith(normalizedRoot)) {
+                    logger.warn(LogChannel.ADDON, "Skipping unsafe archive entry path '" + name + "' in addon '" + desc.id() + "'.");
+                    continue;
+                }
+                if (Files.exists(target)) {
+                    continue;
+                }
+                if (target.getParent() != null && !Files.exists(target.getParent())) {
+                    Files.createDirectories(target.getParent());
+                }
+                try (InputStream in = jar.getInputStream(entry)) {
+                    Files.copy(in, target, StandardCopyOption.REPLACE_EXISTING);
+                }
+            }
+        } catch (IOException e) {
+            logger.warn(LogChannel.ADDON, "Failed to extract resources for addon '" + desc.id() + "' from " + jarPath.getFileName(), e);
+        }
+    }
+
+    private static AddonResourceCategory matchExtractableCategory(String normalizedEntryName) {
+        if (normalizedEntryName == null || normalizedEntryName.isEmpty()) {
+            return null;
+        }
+        // Note: CONFIG ("config.yml") is also respected by saveDefaultConfig(); extracting it here
+        // enables declarative packs with config.yml while never overwriting existing disk configs.
+        for (AddonResourceCategory category : AddonResourceCategory.values()) {
+            if (category.matchesJarEntry(normalizedEntryName)) {
+                return category;
+            }
+        }
+        return null;
+    }
+
+    private void loadAddonLocales(PaperAddonContext context, Path addonPath) {
+        if (messageService == null || context == null || addonPath == null) {
+            return;
+        }
+        AddonDescription desc = context.getDescription();
+        YamlLocaleLoader loader = new YamlLocaleLoader();
+        Map<LocaleRef, Map<String, String>> merged;
+
+        if (Files.isDirectory(addonPath)) {
+            merged = loader.loadDirectory(addonPath.resolve("locales"), logger);
+        } else {
+            Map<LocaleRef, Map<String, String>> bundled = loadJarLocales(jarPathOrNull(addonPath), desc.id(), loader);
+            Map<LocaleRef, Map<String, String>> diskOverrides = loader.loadDirectory(context.getDataFolder().resolve("locales"), logger);
+            merged = YamlLocaleLoader.mergeLocales(bundled, diskOverrides);
+        }
+
+        DefaultMessageCatalog catalog = messageService.getCatalog();
+        if (!merged.isEmpty()) {
+            catalog.setNamespaceCatalogs(desc.namespace(), merged);
+            validateAddonLocales(desc, merged, catalog.getSourceLocale());
+            context.getCroppyLogger().debug(LogChannel.I18N, () ->
+                    "Loaded " + merged.size() + " locale(s) for addon '" + desc.id() + "' (namespace '" + desc.namespace() + "').");
+        } else {
+            catalog.removeNamespace(desc.namespace());
+        }
+    }
+
+    private static Path jarPathOrNull(Path path) {
+        return (path != null && Files.isRegularFile(path)) ? path : null;
+    }
+
+    private Map<LocaleRef, Map<String, String>> loadJarLocales(Path jarPath, String addonId, YamlLocaleLoader loader) {
+        if (jarPath == null || !Files.exists(jarPath)) {
+            return Collections.emptyMap();
+        }
+        Map<LocaleRef, Map<String, String>> result = new HashMap<>();
+        try (JarFile jar = new JarFile(jarPath.toFile())) {
+            Enumeration<JarEntry> entries = jar.entries();
+            while (entries.hasMoreElements()) {
+                JarEntry entry = entries.nextElement();
+                if (entry.isDirectory()) {
+                    continue;
+                }
+                String name = entry.getName().replace('\\', '/');
+                if (!name.startsWith("locales/") || !(name.endsWith(".yml") || name.endsWith(".yaml"))) {
+                    continue;
+                }
+                String fileName = name.substring("locales/".length());
+                if (fileName.contains("/")) {
+                    continue;
+                }
+                String baseName = fileName.substring(0, fileName.lastIndexOf('.'));
+                try (InputStream in = jar.getInputStream(entry)) {
+                    LocaleRef localeRef = LocaleRef.parse(baseName);
+                    Map<String, String> messages = loader.load(in, name);
+                    result.put(localeRef, messages);
+                } catch (Exception e) {
+                    logger.warn(LogChannel.I18N, "Failed to parse bundled locale '" + name + "' in addon '" + addonId + "'", e);
+                }
+            }
+        } catch (IOException e) {
+            logger.warn(LogChannel.I18N, "Error reading bundled locales from JAR for addon '" + addonId + "'", e);
+        }
+        return result;
+    }
+
+    private void validateAddonLocales(AddonDescription desc,
+                                      Map<LocaleRef, Map<String, String>> locales,
+                                      LocaleRef sourceLocale) {
+        LocaleValidator validator = new LocaleValidator();
+        LocaleValidationReport report = validator.validate(sourceLocale, locales);
+        if (!report.syntaxErrors().isEmpty()) {
+            for (String err : report.syntaxErrors()) {
+                logger.warn(LogChannel.I18N, "[Addon:" + desc.id() + "] Locale validation error: " + err);
+            }
+        }
+        if (!report.missingKeysPerLocale().isEmpty()) {
+            report.missingKeysPerLocale().forEach((locale, missing) ->
+                    logger.debug(LogChannel.I18N, () ->
+                            "[Addon:" + desc.id() + "] Locale [" + locale + "] is missing " + missing.size()
+                                    + " key(s) present in [" + sourceLocale + "]: " + String.join(", ", missing)));
+        }
+    }
+
+    /**
+     * Reloads localization catalogs for a single enabled addon (with optional extraction if enabled).
+     *
+     * @param addonId addon identifier
+     * @return true if reloaded
+     */
+    public synchronized boolean reloadAddonLocales(String addonId) {
+        if (addonId == null || getState(addonId) != AddonState.ENABLED) {
+            return false;
+        }
+        PaperAddonContext context = addonContexts.get(addonId);
+        Path path = addonPaths.get(addonId);
+        if (context == null || path == null) {
+            return false;
+        }
+        context.setExtractionPolicy(extractionPolicy);
+        bindLocalization(context);
+        if (Files.isRegularFile(path) && (path.toString().endsWith(".jar") || path.toString().endsWith(".zip"))) {
+            extractJarResources(context.getDescription(), path, context.getDataFolder());
+        }
+        loadAddonLocales(context, path);
+        return true;
+    }
+
+    /**
+     * Reloads localization catalogs across all currently enabled addons without unloading ClassLoaders.
+     *
+     * @return number of addons whose localization state was refreshed
+     */
+    public synchronized int reloadAllAddonLocales() {
+        int reloaded = 0;
+        for (AddonDescription desc : getDiscoveredAddons()) {
+            if (getState(desc.id()) == AddonState.ENABLED) {
+                if (reloadAddonLocales(desc.id())) {
+                    reloaded++;
+                }
+            }
+        }
+        return reloaded;
+    }
+
+    private void loadJarWithDiskOverrides(PaperAddonContext context, Path jarPath) {
+        Path dataFolder = context.getDataFolder();
+        Set<String> diskRelativePaths = collectDiskYamlRelativePaths(dataFolder);
+        if (!diskRelativePaths.isEmpty()) {
+            loadDirectoryContent(context, dataFolder);
+        }
+        loadJarContent(context, jarPath, diskRelativePaths);
+    }
+
+    private static Set<String> collectDiskYamlRelativePaths(Path dataFolder) {
+        if (dataFolder == null || !Files.exists(dataFolder) || !Files.isDirectory(dataFolder)) {
+            return Set.of();
+        }
+        String[] contentDirs = {"items", "crops", "recipes", "stations", "processes", "menus", "interactions", "crafting"};
+        Set<String> paths = new HashSet<>();
+        for (String dirName : contentDirs) {
+            Path subDir = dataFolder.resolve(dirName);
+            if (!Files.exists(subDir) || !Files.isDirectory(subDir)) {
+                continue;
+            }
+            try (Stream<Path> stream = Files.walk(subDir)) {
+                for (Path file : (Iterable<Path>) stream.filter(Files::isRegularFile)::iterator) {
+                    String fileName = file.getFileName().toString();
+                    if (fileName.endsWith(".yml") || fileName.endsWith(".yaml")) {
+                        String rel = dataFolder.relativize(file).toString().replace('\\', '/');
+                        paths.add(rel);
+                    }
+                }
+            } catch (IOException ignored) {
+            }
+        }
+        return paths;
+    }
+
+    private void loadJarContent(PaperAddonContext context, Path jarPath, Set<String> diskOverridePaths) {
         CroppyLogger addonLogger = context.getCroppyLogger();
         YamlSpeciesLoader speciesLoader = new YamlSpeciesLoader();
         YamlItemLoader itemLoader = new YamlItemLoader(addonLogger);
@@ -688,6 +972,10 @@ public class PaperAddonManager extends DefaultAddonManager {
                 JarEntry entry = rawEntries.nextElement();
                 String name = entry.getName().replace('\\', '/');
                 if (!entry.isDirectory() && (name.endsWith(".yml") || name.endsWith(".yaml"))) {
+                    if (diskOverridePaths != null && diskOverridePaths.contains(name)) {
+                        addonLogger.debug(LogChannel.LOADER, () -> "Skipping bundled JAR entry '" + name + "' (overridden on disk)");
+                        continue;
+                    }
                     yamlEntries.add(entry);
                 }
             }
