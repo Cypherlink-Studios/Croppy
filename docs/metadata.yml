@@ -30,6 +30,17 @@ versions:
   # -------------------------------------------------------------
   # CURRENT VERSION (LATEST) -> Always index 0
   # -------------------------------------------------------------
+  - version: "0.20.1"
+    releaseDate: "2026-12-02"
+    reference: "v0.20.1"
+    downloadUrl: https://github.com/Cypherlink-Studios/Croppy/releases
+    changelog: "Fixed workstation TextDisplay hologram dimming/opacity loss after server restarts or player rejoin, and resolved physical station Shift+Right-Click ghost items and double-firing caused by duplicate MAIN_HAND INTERACT_AT packets and missing immediate inventory/display synchronization."
+    minecraft:
+      - "1.21.4–1.21.11"
+
+  # -------------------------------------------------------------
+  # ARCHIVED VERSIONS (HISTORICAL)
+  # -------------------------------------------------------------
   - version: "0.20.0"
     releaseDate: "2026-12-02"
     reference: "v0.20.0"
@@ -37,10 +48,6 @@ versions:
     changelog: "Added multi-namespace layered localization for addons (`AddonTranslations`, `AddonMessenger`, `MessageRecipient`, `PrefixMode`, isolated per-addon namespaces with key-level disk/JAR merging, and YAML list templates), explicit `<i18n:...>` tags and implicit `content.*` overrides across items, species, recipes, categories, stations, menus, and effects, per-player menu and per-viewer PacketEvents station hologram localization, dual item localization modes (`SERVER_DEFAULT` and `HYBRID_RESOURCE_PACK` with `/croppy pack build` `lang/*.json` compilation), granular 11-category `addons.extraction` with disk-override precedence, `/croppy reload locales`, and localized core `content.*` bundles."
     minecraft:
       - "1.21.4–1.21.11"
-
-  # -------------------------------------------------------------
-  # ARCHIVED VERSIONS (HISTORICAL)
-  # -------------------------------------------------------------
   - version: "0.19.0"
     releaseDate: "2026-12-01"
     reference: "v0.19.0"

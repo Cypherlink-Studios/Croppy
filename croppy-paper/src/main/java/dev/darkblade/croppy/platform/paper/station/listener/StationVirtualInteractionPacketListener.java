@@ -155,8 +155,9 @@ public class StationVirtualInteractionPacketListener extends PacketListenerAbstr
         WrapperPlayClientInteractEntity.InteractAction action = packet.getAction();
         InteractionHand hand = packet.getHand();
 
-        // Avoid double-firing on off-hand for right-click interactions
-        if (action != WrapperPlayClientInteractEntity.InteractAction.ATTACK && hand == InteractionHand.OFF_HAND) {
+        // Minecraft sends both INTERACT and INTERACT_AT for MAIN_HAND (plus OFF_HAND);
+        // handle only MAIN_HAND INTERACT (and ATTACK) to avoid double-firing station actions.
+        if (!shouldHandleInteraction(action, hand)) {
             return;
         }
 
@@ -204,6 +205,14 @@ public class StationVirtualInteractionPacketListener extends PacketListenerAbstr
         } catch (Exception ex) {
             logger.trace(LogChannel.PACKET, () -> "Error rewriting block change packet for station", ex);
         }
+    }
+
+    static boolean shouldHandleInteraction(WrapperPlayClientInteractEntity.InteractAction action, InteractionHand hand) {
+        if (action == WrapperPlayClientInteractEntity.InteractAction.ATTACK) {
+            return true;
+        }
+        return action == WrapperPlayClientInteractEntity.InteractAction.INTERACT
+                && hand != InteractionHand.OFF_HAND;
     }
 
     Optional<StationInstance> resolveStation(BlockPosition blockPos) {

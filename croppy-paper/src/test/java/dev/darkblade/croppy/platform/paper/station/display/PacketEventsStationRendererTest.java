@@ -10,17 +10,30 @@ import com.github.retrooper.packetevents.netty.NettyManager;
 import com.github.retrooper.packetevents.protocol.entity.data.EntityData;
 import com.github.retrooper.packetevents.util.Quaternion4f;
 import com.github.retrooper.packetevents.util.Vector3f;
+import com.github.retrooper.packetevents.wrapper.PacketWrapper;
+import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerEntityMetadata;
+import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerSpawnEntity;
+import dev.darkblade.croppy.api.identifier.Key;
+import dev.darkblade.croppy.api.station.StationDefinition;
+import dev.darkblade.croppy.api.station.StationInteractionType;
 import dev.darkblade.croppy.api.station.visual.BillboardMode;
 import dev.darkblade.croppy.api.station.visual.DisplayTransform;
+import dev.darkblade.croppy.api.station.visual.TextDisplayTemplate;
+import dev.darkblade.croppy.api.world.BlockPosition;
+import dev.darkblade.croppy.core.station.DefaultStationInstance;
 import dev.darkblade.croppy.platform.paper.display.DisplayMetadataLayout;
+import net.kyori.adventure.text.Component;
+import org.bukkit.entity.Player;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
+import java.lang.reflect.Proxy;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.logging.Logger;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -150,6 +163,58 @@ class PacketEventsStationRendererTest {
         List<EntityData<?>> unsetMetadata = new ArrayList<>();
         renderer.applyBrightnessMetadata(unsetMetadata, null);
         assertNull(findData(unsetMetadata, layout.brightness()));
+    }
+
+    @Test
+    void testTextDisplayMetadataIncludesBrightnessOverrideAndFullTextOpacity() {
+        List<PacketWrapper<?>> captured = new ArrayList<>();
+        PacketEventsStationRenderer capturingRenderer = new PacketEventsStationRenderer(Logger.getLogger("test")) {
+            @Override
+            public void sendPacket(Player player, PacketWrapper<?> packet) {
+                captured.add(packet);
+            }
+        };
+
+        Player dummyPlayer = (Player) Proxy.newProxyInstance(
+                getClass().getClassLoader(),
+                new Class<?>[]{Player.class},
+                (proxy, method, args) -> "isOnline".equals(method.getName()) ? true : null
+        );
+
+        StationDefinition def = new StationDefinition(
+                Key.of("croppy", "aging_cask"),
+                "Aging Cask",
+                "minecraft:barrel",
+                StationInteractionType.GUI,
+                2, 2, true,
+                List.of(), Map.of()
+        );
+        DefaultStationInstance station = new DefaultStationInstance(def.key(), new BlockPosition("world", 10, 64, 20), def);
+        PacketStationDisplay display = new PacketStationDisplay(station);
+        int expectedBrightness = PacketEventsStationRenderer.packBrightness(12, 15);
+        display.setLastBrightnessOverride(expectedBrightness);
+
+        TextDisplayTemplate template = new TextDisplayTemplate(
+                true, "<yellow>{recipe_name}</yellow>",
+                DisplayTransform.of(0.0, 1.35, 0.0, 1.0f, 1.0f, 1.0f),
+                BillboardMode.VERTICAL,
+                8, 220, 0, false, true
+        );
+
+        capturingRenderer.spawnTextDisplay(dummyPlayer, display, template, Component.text("Aging Cask"));
+
+        assertEquals(2, captured.size());
+        assertInstanceOf(WrapperPlayServerSpawnEntity.class, captured.get(0));
+        assertInstanceOf(WrapperPlayServerEntityMetadata.class, captured.get(1));
+
+        WrapperPlayServerEntityMetadata metaPacket = (WrapperPlayServerEntityMetadata) captured.get(1);
+        DisplayMetadataLayout layout = DisplayMetadataLayout.V_1_21_4_TO_1_21_11;
+        List<EntityData<?>> metadata = metaPacket.getEntityMetadata();
+
+        assertEquals(Integer.valueOf(expectedBrightness), findData(metadata, layout.brightness()));
+        assertEquals(Byte.valueOf((byte) -1), findData(metadata, layout.textOpacity()));
+        assertEquals(Integer.valueOf(0), findData(metadata, layout.backgroundColor()));
+        assertEquals(Byte.valueOf((byte) 0x01), findData(metadata, layout.textFlags()));
     }
 
     @SuppressWarnings("unchecked")

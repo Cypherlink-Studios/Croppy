@@ -37,6 +37,7 @@ import org.bukkit.Location;
 import org.bukkit.NamespacedKey;
 import org.bukkit.Particle;
 import org.bukkit.Sound;
+import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -392,6 +393,8 @@ public final class StationInteractListener implements Listener {
             });
 
             processEngine.tryStartProcess(station, context);
+            syncPlayerInventory(player);
+            syncStationDisplay(player, station);
         }
     }
 
@@ -423,6 +426,8 @@ public final class StationInteractListener implements Listener {
         });
 
         processEngine.clearFinishedProcessIfOutputsEmpty(station);
+        syncPlayerInventory(player);
+        syncStationDisplay(player, station);
         player.playSound(player.getLocation(), Sound.ENTITY_ITEM_PICKUP, 1.0f, 1.0f);
     }
 
@@ -456,6 +461,8 @@ public final class StationInteractListener implements Listener {
         });
 
         processEngine.clearFinishedProcessIfOutputsEmpty(station);
+        syncPlayerInventory(player);
+        syncStationDisplay(player, station);
         player.playSound(player.getLocation(), Sound.ENTITY_ITEM_PICKUP, 1.0f, 1.0f);
     }
 
@@ -591,6 +598,8 @@ public final class StationInteractListener implements Listener {
                     display.setDirty(true);
                 });
             }
+            syncPlayerInventory(player);
+            syncStationDisplay(player, station);
             player.playSound(player.getLocation(), Sound.ENTITY_ITEM_PICKUP, 1.0f, 1.0f);
             return;
         }
@@ -612,6 +621,8 @@ public final class StationInteractListener implements Listener {
                     display.setDisplayedItem(null);
                     display.setDirty(true);
                 });
+                syncPlayerInventory(player);
+                syncStationDisplay(player, station);
                 player.playSound(player.getLocation(), Sound.ENTITY_ITEM_PICKUP, 1.0f, 1.0f);
                 return;
             }
@@ -627,6 +638,8 @@ public final class StationInteractListener implements Listener {
                 boolean advanced = processEngine.handleManualInteraction(station, itemKey, amount);
                 if (advanced) {
                     handItem.subtract(1);
+                    syncPlayerInventory(player);
+                    syncStationDisplay(player, station);
                     player.playSound(player.getLocation(), Sound.BLOCK_BREWING_STAND_BREW, 1.0f, 1.0f);
                     return;
                 }
@@ -654,6 +667,8 @@ public final class StationInteractListener implements Listener {
 
                 EvaluationContext context = (evalCtx != null) ? evalCtx.with("player", player) : EvaluationContext.empty().with("player", player);
                 processEngine.tryStartProcess(station, context);
+                syncPlayerInventory(player);
+                syncStationDisplay(player, station);
             }
             return;
         }
@@ -770,6 +785,30 @@ public final class StationInteractListener implements Listener {
         }
         return itemFactory.getItemId(item)
                 .orElseGet(() -> Key.of("minecraft", item.getType().name().toLowerCase(Locale.ROOT)));
+    }
+
+    private void syncPlayerInventory(Player player) {
+        if (player == null) {
+            return;
+        }
+        try {
+            player.updateInventory();
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private void syncStationDisplay(Player player, StationInstance station) {
+        if (viewerTracker == null || player == null || station == null) {
+            return;
+        }
+        World world = player.getWorld();
+        if (world == null) {
+            return;
+        }
+        ProcessInstance proc = station.getComponent(ProcessComponent.class)
+                .flatMap(ProcessComponent::getActiveProcess)
+                .orElse(null);
+        viewerTracker.syncStation(station, world, proc);
     }
 
     private ItemStack createBukkitItem(StoredItem stored) {

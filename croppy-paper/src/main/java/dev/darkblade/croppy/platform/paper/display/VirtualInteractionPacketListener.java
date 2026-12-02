@@ -162,8 +162,10 @@ public class VirtualInteractionPacketListener extends PacketListenerAbstract {
         WrapperPlayClientInteractEntity.InteractAction action = packet.getAction();
         InteractionHand hand = packet.getHand();
 
-        // Avoid double-firing on off-hand for right-click interactions
-        if (action != WrapperPlayClientInteractEntity.InteractAction.ATTACK && hand == InteractionHand.OFF_HAND) {
+        // Minecraft sends both INTERACT and INTERACT_AT for MAIN_HAND (plus OFF_HAND);
+        // handle only MAIN_HAND INTERACT (and ATTACK) to avoid double-firing crop actions.
+        if (action != WrapperPlayClientInteractEntity.InteractAction.ATTACK
+                && (hand == InteractionHand.OFF_HAND || action == WrapperPlayClientInteractEntity.InteractAction.INTERACT_AT)) {
             return;
         }
 

@@ -506,7 +506,7 @@ public class StationViewerTracker {
                     if (!viewing) {
                         display.addViewer(VisualTier.TEXT_DISPLAY, playerId);
                         renderer.spawnTextDisplay(player, display, textTemplate, viewerComp, effectiveTextTransform);
-                    } else if (isDirty || viewerTextChanged || transformChanged) {
+                    } else if (isDirty || viewerTextChanged || transformChanged || brightnessChanged) {
                         renderer.updateTextDisplayMetadata(player, display, textTemplate, viewerComp, effectiveTextTransform);
                     }
                 } else if (viewing) {

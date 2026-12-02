@@ -210,6 +210,9 @@ public final class PaperMenuListener implements Listener {
                 ItemStack current = event.getCurrentItem();
                 if (current != null && !current.getType().isAir()) {
                     routeShiftClickToInputs(holder, current);
+                    if (event.getWhoClicked() instanceof Player p) {
+                        p.updateInventory();
+                    }
                     scheduleSync(holder, event.getWhoClicked() instanceof Player p ? p : null);
                 }
             }

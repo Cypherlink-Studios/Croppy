@@ -324,11 +324,13 @@ public class PacketEventsStationRenderer {
 
         DisplayTransform effectiveTransform = (transformOverride != null) ? transformOverride : template.transform();
         applyTransformMetadata(metadata, effectiveTransform, template.billboard(), 0, display.getStation().getYaw());
+        applyBrightnessMetadata(metadata, display.getLastBrightnessOverride());
 
         Component cleanText = (text == null) ? Component.empty() : text;
         metadata.add(new EntityData(layout.text(), EntityDataTypes.ADV_COMPONENT, cleanText));
         metadata.add(new EntityData(layout.lineWidth(), EntityDataTypes.INT, template.lineWidth()));
         metadata.add(new EntityData(layout.backgroundColor(), EntityDataTypes.INT, template.backgroundColor()));
+        metadata.add(new EntityData(layout.textOpacity(), EntityDataTypes.BYTE, (byte) -1));
 
         byte flags = 0;
         if (template.textShadow()) flags |= 0x01;

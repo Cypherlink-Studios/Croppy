@@ -714,6 +714,102 @@ class StationViewerTrackerTest {
     }
 
     @Test
+    void testTextDisplayReceivesAmbientBrightnessAndUpdatesOnLightChange() {
+        dev.darkblade.croppy.core.station.component.DefaultDisplayComponent displayComp =
+                new dev.darkblade.croppy.core.station.component.DefaultDisplayComponent();
+
+        dev.darkblade.croppy.api.station.visual.TextDisplayTemplate textDef =
+                new dev.darkblade.croppy.api.station.visual.TextDisplayTemplate(
+                        true,
+                        "<yellow>Aging Cask</yellow>",
+                        dev.darkblade.croppy.api.station.visual.DisplayTransform.of(0.0, 1.35, 0.0, 1.0f, 1.0f, 1.0f),
+                        dev.darkblade.croppy.api.station.visual.BillboardMode.VERTICAL,
+                        8, 220, 0, false, true
+                );
+        StationDefinition barrelDef = new StationDefinition(
+                Key.of("croppy", "aging_cask"),
+                "Aging Cask",
+                "minecraft:barrel",
+                StationInteractionType.GUI,
+                2, 2, null, true,
+                List.of(), Map.of(),
+                new dev.darkblade.croppy.api.station.visual.StationVisualDefinition(null, null, textDef, true, null)
+        );
+        DefaultStationInstance barrel = new DefaultStationInstance(barrelDef.key(), new BlockPosition("world", 10, 64, 20), barrelDef);
+        barrel.setComponent(dev.darkblade.croppy.api.station.component.DisplayComponent.class, displayComp);
+
+        final byte[] airBlockLight = {14};
+        final byte[] airSkyLight = {15};
+
+        org.bukkit.block.Block occludingCenter = (org.bukkit.block.Block) java.lang.reflect.Proxy.newProxyInstance(
+                getClass().getClassLoader(),
+                new Class<?>[]{org.bukkit.block.Block.class},
+                (proxy, method, args) -> {
+                    if ("getType".equals(method.getName())) return org.bukkit.Material.BARREL;
+                    if ("getLightFromBlocks".equals(method.getName())) return (byte) 0;
+                    if ("getLightFromSky".equals(method.getName())) return (byte) 0;
+                    return null;
+                }
+        );
+
+        org.bukkit.block.Block openAirAbove = (org.bukkit.block.Block) java.lang.reflect.Proxy.newProxyInstance(
+                getClass().getClassLoader(),
+                new Class<?>[]{org.bukkit.block.Block.class},
+                (proxy, method, args) -> {
+                    if ("getType".equals(method.getName())) return org.bukkit.Material.AIR;
+                    if ("getLightFromBlocks".equals(method.getName())) return airBlockLight[0];
+                    if ("getLightFromSky".equals(method.getName())) return airSkyLight[0];
+                    return null;
+                }
+        );
+
+        UUID playerId = UUID.randomUUID();
+        Player dummyPlayer = (Player) java.lang.reflect.Proxy.newProxyInstance(
+                getClass().getClassLoader(),
+                new Class<?>[]{Player.class},
+                (proxy, method, args) -> {
+                    if ("getUniqueId".equals(method.getName())) return playerId;
+                    if ("getLocation".equals(method.getName())) return new org.bukkit.Location(null, 10.5, 64.0, 20.5);
+                    return null;
+                }
+        );
+
+        org.bukkit.World testWorld = (org.bukkit.World) java.lang.reflect.Proxy.newProxyInstance(
+                getClass().getClassLoader(),
+                new Class<?>[]{org.bukkit.World.class},
+                (proxy, method, args) -> {
+                    if ("getPlayers".equals(method.getName())) return List.of(dummyPlayer);
+                    if ("getName".equals(method.getName())) return "world";
+                    if ("getBlockAt".equals(method.getName())) {
+                        int x = (int) args[0];
+                        int y = (int) args[1];
+                        int z = (int) args[2];
+                        if (x == 10 && y == 64 && z == 20) return occludingCenter;
+                        if (x == 10 && y == 65 && z == 20) return openAirAbove;
+                    }
+                    return null;
+                }
+        );
+
+        // 1. Initial sync spawns text display with ambient brightness cached on display
+        tracker.syncStation(barrel, testWorld, null);
+        PacketStationDisplay display = tracker.getDisplay(barrel.getPosition()).orElseThrow();
+        assertEquals(PacketEventsStationRenderer.packBrightness(14, 15), display.getLastBrightnessOverride());
+        assertEquals(1, testRenderer.spawnTextCallCount);
+        assertEquals(0, testRenderer.updateTextCallCount);
+
+        // 2. Unchanged light -> suppressed
+        tracker.syncStation(barrel, testWorld, null);
+        assertEquals(0, testRenderer.updateTextCallCount);
+
+        // 3. Ambient light changes -> text display metadata updated with new brightness
+        airBlockLight[0] = 6;
+        tracker.syncStation(barrel, testWorld, null);
+        assertEquals(PacketEventsStationRenderer.packBrightness(6, 15), display.getLastBrightnessOverride());
+        assertEquals(1, testRenderer.updateTextCallCount);
+    }
+
+    @Test
     void testMultiSlotPerSlotDisplaysSpawnUpdateAndDestroy() {
         dev.darkblade.croppy.api.station.visual.DisplayTransform slot0 =
                 dev.darkblade.croppy.api.station.visual.DisplayTransform.of(-0.22, 0.88, -0.22, 0.35f, 0.35f, 0.35f);
