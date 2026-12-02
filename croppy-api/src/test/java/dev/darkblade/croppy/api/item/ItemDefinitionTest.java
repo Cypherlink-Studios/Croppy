@@ -116,5 +116,31 @@ class ItemDefinitionTest {
         assertTrue(def.pdcProperties().isEmpty());
         assertNull(def.itemModel());
         assertTrue(def.getItemModel().isEmpty());
+        assertNull(def.paintingVariant());
+        assertTrue(def.getPaintingVariant().isEmpty());
+    }
+
+    @Test
+    @DisplayName("Canonical 11-arg constructor retains paintingVariant")
+    void testCanonicalConstructorWithPaintingVariant() {
+        Key itemKey = Key.of("winery", "harvest_painting");
+        Key paintingKey = Key.of("winery", "vineyard_harvest");
+
+        ItemDefinition def = new ItemDefinition(
+                itemKey,
+                "misc",
+                "minecraft:painting",
+                0,
+                null,
+                null,
+                "<gold>Harvest Painting</gold>",
+                List.of(),
+                Map.of(),
+                null,
+                paintingKey
+        );
+
+        assertEquals(paintingKey, def.paintingVariant());
+        assertEquals(paintingKey, def.getPaintingVariant().orElseThrow());
     }
 }

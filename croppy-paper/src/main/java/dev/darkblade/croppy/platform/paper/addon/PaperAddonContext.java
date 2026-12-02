@@ -24,6 +24,7 @@ import dev.darkblade.croppy.api.logging.LogChannel;
 import dev.darkblade.croppy.api.logging.LogLevel;
 import dev.darkblade.croppy.api.logging.NoOpCroppyLogger;
 import dev.darkblade.croppy.api.menu.MenuRegistry;
+import dev.darkblade.croppy.api.painting.PaintingRegistry;
 import dev.darkblade.croppy.api.process.ProcessListener;
 import dev.darkblade.croppy.api.process.ProcessRegistry;
 import dev.darkblade.croppy.api.recipe.RecipeCategoryRegistry;
@@ -92,6 +93,7 @@ public class PaperAddonContext implements AddonContext {
     private final Set<Key> registeredProcesses = ConcurrentHashMap.newKeySet();
     private final Set<Key> registeredStations = ConcurrentHashMap.newKeySet();
     private final Set<Key> registeredMenus = ConcurrentHashMap.newKeySet();
+    private final Set<Key> registeredPaintings = ConcurrentHashMap.newKeySet();
     private final Set<Key> registeredInteractions = ConcurrentHashMap.newKeySet();
     private final Set<Key> registeredConsumeEffects = ConcurrentHashMap.newKeySet();
     private final Set<Key> registeredStatusEffects = ConcurrentHashMap.newKeySet();
@@ -476,6 +478,11 @@ public class PaperAddonContext implements AddonContext {
     }
 
     @Override
+    public PaintingRegistry getPaintingRegistry() {
+        return core != null ? core.getPaintingRegistry() : null;
+    }
+
+    @Override
     public Optional<DatabaseService> getDatabaseService() {
         if (core == null) {
             return Optional.empty();
@@ -689,6 +696,10 @@ public class PaperAddonContext implements AddonContext {
         if (key != null) registeredInteractions.add(key);
     }
 
+    public void trackPainting(Key key) {
+        if (key != null) registeredPaintings.add(key);
+    }
+
     public void trackGrowthModifier(GrowthModifier modifier) {
         if (modifier != null) registeredGrowthModifiers.add(modifier);
     }
@@ -735,6 +746,10 @@ public class PaperAddonContext implements AddonContext {
 
     public Set<Key> getRegisteredMenus() {
         return Collections.unmodifiableSet(registeredMenus);
+    }
+
+    public Set<Key> getRegisteredPaintings() {
+        return Collections.unmodifiableSet(registeredPaintings);
     }
 
     public Set<Key> getRegisteredInteractions() {

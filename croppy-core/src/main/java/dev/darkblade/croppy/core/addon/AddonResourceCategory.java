@@ -15,6 +15,7 @@ public enum AddonResourceCategory {
     INTERACTIONS("interactions", "interactions/", true),
     ITEMS("items", "items/", true),
     MENUS("menus", "menus/", true),
+    PAINTINGS("paintings", "paintings/", true),
     PROCESSES("processes", "processes/", true),
     RECIPES("recipes", "recipes/", true),
     STATIONS("stations", "stations/", true);

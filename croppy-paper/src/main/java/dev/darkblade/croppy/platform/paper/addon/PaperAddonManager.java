@@ -30,6 +30,8 @@ import dev.darkblade.croppy.platform.paper.CroppyPlugin;
 import dev.darkblade.croppy.platform.paper.i18n.PaperAddonMessenger;
 import dev.darkblade.croppy.platform.paper.i18n.PaperAddonTranslations;
 import dev.darkblade.croppy.platform.paper.i18n.PaperMessageService;
+import dev.darkblade.croppy.platform.paper.painting.BootstrapPaintingRegistryBridge;
+import dev.darkblade.croppy.platform.paper.painting.BootstrapPaintingScanner;
 import dev.darkblade.croppy.platform.paper.resourcepack.ResourcePackMerger;
 
 import java.io.IOException;
@@ -127,6 +129,7 @@ public class PaperAddonManager extends DefaultAddonManager {
         PROCESS,
         STATION,
         MENU,
+        PAINTING,
         INTERACTION,
         CONSUME_EFFECT,
         STATUS_EFFECT
@@ -178,6 +181,7 @@ public class PaperAddonManager extends DefaultAddonManager {
             case PROCESS -> context.getRegisteredProcesses();
             case STATION -> context.getRegisteredStations();
             case MENU -> context.getRegisteredMenus();
+            case PAINTING -> context.getRegisteredPaintings();
             case INTERACTION -> context.getRegisteredInteractions();
             case CONSUME_EFFECT -> context.getRegisteredConsumeEffects();
             case STATUS_EFFECT -> context.getRegisteredStatusEffects();
@@ -217,6 +221,7 @@ public class PaperAddonManager extends DefaultAddonManager {
         unloadAll();
         rediscoverUnloadedAddons();
         enableAll();
+        warnIfPaintingsDivergedOnReload(null);
         int enabledCount = 0;
         for (AddonDescription desc : getDiscoveredAddons()) {
             if (getState(desc.id()) == AddonState.ENABLED) {
@@ -323,6 +328,7 @@ public class PaperAddonManager extends DefaultAddonManager {
                 logger.warn(LogChannel.ADDON, "Failed to re-enable dependent addon '" + desc.id() + "' after reloading '" + addonId + "'.");
             }
         }
+        warnIfPaintingsDivergedOnReload(addonId);
 
         // Restore any dependents that were previously only in LOADED state
         for (String loadedOnlyId : previouslyLoadedOnlyDependents) {
@@ -503,6 +509,13 @@ public class PaperAddonManager extends DefaultAddonManager {
             }
         }
 
+        // 1b. Track bootstrap-committed painting variants owned by this addon
+        if (context != null) {
+            for (Key paintingKey : BootstrapPaintingRegistryBridge.getKeysOwnedByAddon(addonId)) {
+                context.trackPainting(paintingKey);
+            }
+        }
+
         // 2. If code addon, instantiate and invoke onEnable
         if (desc.isCodeAddon()) {
             AddonClassLoader loader = classLoaders.get(addonId);
@@ -550,8 +563,26 @@ public class PaperAddonManager extends DefaultAddonManager {
         appendSummaryCount(parts, context.getRegisteredStations().size(), "station", "stations");
         appendSummaryCount(parts, context.getRegisteredProcesses().size(), "process", "processes");
         appendSummaryCount(parts, context.getRegisteredMenus().size(), "menu", "menus");
+        appendSummaryCount(parts, context.getRegisteredPaintings().size(), "painting", "paintings");
         appendSummaryCount(parts, context.getRegisteredInteractions().size(), "interaction", "interactions");
         return parts.isEmpty() ? "" : " (" + String.join(", ", parts) + ")";
+    }
+
+    private void warnIfPaintingsDivergedOnReload(String addonId) {
+        if (plugin == null) {
+            return;
+        }
+        Path dataDir = plugin.getDataFolder().toPath();
+        BootstrapPaintingScanner scanner = new BootstrapPaintingScanner();
+        boolean diverged = (addonId == null)
+                ? BootstrapPaintingRegistryBridge.hasDiskDivergence(dataDir, scanner)
+                : BootstrapPaintingRegistryBridge.hasAddonDiskDivergence(dataDir, addonId, scanner);
+        if (diverged) {
+            String scope = (addonId == null) ? "addon(s)" : "addon '" + addonId + "'";
+            logger.warn(LogChannel.ADDON,
+                    "Custom painting definitions for " + scope
+                            + " changed on disk since server startup. Painting variants are frozen during bootstrap and require a full server restart to take effect.");
+        }
     }
 
     private static void appendSummaryCount(List<String> parts, int count, String singular, String plural) {

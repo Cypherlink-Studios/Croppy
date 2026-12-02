@@ -789,4 +789,32 @@ class ItemFactoryTest {
         assertEquals("croppy_cuisine.content.item.parrilla.lore.1",
                 ((net.kyori.adventure.text.TranslatableComponent) hybridLore.get().get(1)).key());
     }
+
+    @Test
+    @DisplayName("applyToMeta persists paintingVariant in PDC and extractPaintingVariant reads it back")
+    void testApplyToMetaPersistsAndExtractsPaintingVariant() {
+        Key paintingKey = Key.of("winery", "vineyard_harvest");
+        ItemDefinition def = new ItemDefinition(
+                Key.of("winery", "harvest_painting"),
+                "misc",
+                "minecraft:painting",
+                0,
+                null,
+                null,
+                "<gold>Vineyard Harvest</gold>",
+                List.of(),
+                Map.of(),
+                null,
+                paintingKey
+        );
+
+        Map<NamespacedKey, Object> pdcMap = new HashMap<>();
+        ItemMeta metaProxy = createMockItemMeta(
+                new AtomicInteger(), new AtomicReference<>(), new AtomicReference<>(), new AtomicReference<>(), pdcMap);
+
+        itemFactory.applyToMeta(metaProxy, def);
+
+        assertEquals("winery:vineyard_harvest", pdcMap.get(itemFactory.getPaintingVariantKey()));
+        assertEquals(paintingKey, itemFactory.extractPaintingVariant(metaProxy).orElseThrow());
+    }
 }

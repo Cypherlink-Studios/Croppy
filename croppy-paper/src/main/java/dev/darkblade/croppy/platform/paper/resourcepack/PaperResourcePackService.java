@@ -9,6 +9,8 @@ import dev.darkblade.croppy.api.logging.CroppyLogger;
 import dev.darkblade.croppy.api.logging.JulCroppyLogger;
 import dev.darkblade.croppy.api.logging.NoOpCroppyLogger;
 import dev.darkblade.croppy.api.logging.LogChannel;
+import dev.darkblade.croppy.api.painting.PaintingDefinition;
+import dev.darkblade.croppy.api.painting.PaintingRegistry;
 import dev.darkblade.croppy.api.resourcepack.PackBuildResult;
 import dev.darkblade.croppy.api.resourcepack.ResourcePackCompiler;
 import dev.darkblade.croppy.api.resourcepack.ResourcePackService;
@@ -170,6 +172,9 @@ public class PaperResourcePackService implements ResourcePackService, Listener {
                 }
                 addonSources.addAll(discoverAddonAssetSources());
                 PackBuildResult result = compiler.compile(basePackDir, addonSources, outputZipFile);
+                if (plugin.getCore() != null) {
+                    validatePaintingTextures(plugin.getCore().getPaintingRegistry(), outputZipFile, logger);
+                }
                 activePack.set(result);
                 future.complete(result);
             } catch (Throwable t) {
@@ -331,6 +336,38 @@ public class PaperResourcePackService implements ResourcePackService, Listener {
         // Directories first so disk-extracted overrides take precedence over bundled JAR archives
         dirSources.addAll(archiveSources);
         return dirSources;
+    }
+
+    /**
+     * Validates that every registered custom painting variant has a matching PNG texture
+     * inside the compiled unified resource pack ZIP, logging diagnostic warnings if absent.
+     *
+     * @return number of missing painting textures detected
+     */
+    static int validatePaintingTextures(PaintingRegistry paintingRegistry, Path compiledZip, CroppyLogger logger) {
+        if (paintingRegistry == null || paintingRegistry.isEmpty() || compiledZip == null || !Files.exists(compiledZip)) {
+            return 0;
+        }
+        int missing = 0;
+        try (java.util.zip.ZipFile zip = new java.util.zip.ZipFile(compiledZip.toFile())) {
+            for (PaintingDefinition def : paintingRegistry.values()) {
+                String expectedPath = "assets/" + def.assetId().namespace()
+                        + "/textures/painting/" + def.assetId().value() + ".png";
+                if (zip.getEntry(expectedPath) == null) {
+                    missing++;
+                    if (logger != null) {
+                        logger.warn(LogChannel.PACK,
+                                "Custom painting '" + def.key() + "' references missing texture '"
+                                        + expectedPath + "' in unified resource pack.");
+                    }
+                }
+            }
+        } catch (IOException e) {
+            if (logger != null) {
+                logger.warn(LogChannel.PACK, "Failed to validate painting textures in compiled pack: " + e.getMessage());
+            }
+        }
+        return missing;
     }
 
     private static void deleteDirectoryQuietly(Path root) {

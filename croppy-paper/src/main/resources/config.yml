@@ -59,6 +59,7 @@ addons:
     interactions: false
     items: false
     menus: false
+    paintings: false
     processes: false
     recipes: false
     stations: false

@@ -285,4 +285,28 @@ class YamlItemLoaderTest {
         assertThrows(IllegalArgumentException.class, () ->
                 loader.load(new ByteArrayInputStream(zeroConsumeSeconds.getBytes(StandardCharsets.UTF_8)), "ingredients", "bad2.yml"));
     }
+
+    @Test
+    @DisplayName("Load optional painting-variant binding from root or nested item block")
+    void testPaintingVariantBinding() {
+        String yaml = """
+                id: "winery:harvest_painting"
+                material: "PAINTING"
+                painting-variant: "vineyard_harvest"
+                """;
+
+        ItemDefinition def = loader.load(
+                new ByteArrayInputStream(yaml.getBytes(StandardCharsets.UTF_8)), "misc", "harvest_painting.yml");
+        assertEquals(Key.of("winery", "vineyard_harvest"), def.getPaintingVariant().orElseThrow());
+
+        String nestedYaml = """
+                id: "croppy:cellar_frame"
+                item:
+                  material: "minecraft:painting"
+                  painting_variant: "winery:cellar_portrait"
+                """;
+        ItemDefinition nestedDef = loader.load(
+                new ByteArrayInputStream(nestedYaml.getBytes(StandardCharsets.UTF_8)), "misc", "cellar_frame.yml");
+        assertEquals(Key.of("winery", "cellar_portrait"), nestedDef.getPaintingVariant().orElseThrow());
+    }
 }

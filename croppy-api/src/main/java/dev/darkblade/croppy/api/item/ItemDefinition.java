@@ -21,6 +21,7 @@ import java.util.Optional;
  * @param lore MiniMessage formatted lore lines
  * @param pdcProperties arbitrary persistent data key-value properties configured in YAML
  * @param consumableProperties optional food, consumption behavior, and effect properties
+ * @param paintingVariant optional custom painting variant key bound to {@code minecraft:painting} items
  */
 public record ItemDefinition(
         Key key,
@@ -32,7 +33,8 @@ public record ItemDefinition(
         String displayName,
         List<String> lore,
         Map<String, String> pdcProperties,
-        ConsumableProperties consumableProperties
+        ConsumableProperties consumableProperties,
+        Key paintingVariant
 ) implements Keyed {
 
     public ItemDefinition {
@@ -41,6 +43,24 @@ public record ItemDefinition(
         Objects.requireNonNull(materialKey, "materialKey cannot be null");
         lore = (lore == null) ? List.of() : List.copyOf(lore);
         pdcProperties = (pdcProperties == null) ? Map.of() : Map.copyOf(pdcProperties);
+    }
+
+    /**
+     * Backward-compatible constructor without {@code paintingVariant}.
+     */
+    public ItemDefinition(
+            Key key,
+            String category,
+            String materialKey,
+            int customModelData,
+            Key itemModel,
+            String skullTexture,
+            String displayName,
+            List<String> lore,
+            Map<String, String> pdcProperties,
+            ConsumableProperties consumableProperties
+    ) {
+        this(key, category, materialKey, customModelData, itemModel, skullTexture, displayName, lore, pdcProperties, consumableProperties, null);
     }
 
     /**
@@ -116,6 +136,15 @@ public record ItemDefinition(
      */
     public Optional<ConsumableProperties> getConsumableProperties() {
         return Optional.ofNullable(consumableProperties);
+    }
+
+    /**
+     * Gets the optional custom painting variant key bound to this item.
+     *
+     * @return Optional containing the painting variant Key, or empty if not configured
+     */
+    public Optional<Key> getPaintingVariant() {
+        return Optional.ofNullable(paintingVariant);
     }
 
     @Override

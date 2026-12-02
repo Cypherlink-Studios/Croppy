@@ -121,6 +121,11 @@ crop:
     not-enough-space: "<red>Not enough space to plant this crop.</red>"
     not-enough-vertical-space: "<red>Not enough vertical space for this crop.</red>"
 
+painting:
+  place:
+    not-enough-space: "<red>Not enough wall space to place this <yellow><width>x<height></yellow> painting.</red>"
+    missing-variant: "<red>Painting variant '<variant>' is not registered on this server (a restart may be required).</red>"
+
 inspector:
   title: "<gradient:#70e000:#38b000><bold>Croppy</bold></gradient> <dark_gray>» <gray>Crop Inspection"
   species: "<dark_gray>├─ <gold>Species: <yellow><name></yellow> <gray>(<key>)</gray>"

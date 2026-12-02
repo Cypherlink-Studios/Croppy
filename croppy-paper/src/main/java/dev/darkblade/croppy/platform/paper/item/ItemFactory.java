@@ -62,6 +62,7 @@ public class ItemFactory {
     public static final String ITEM_ID_KEY_NAME = "item_id";
     public static final String CATEGORY_KEY_NAME = "category";
     public static final String QUALITY_KEY_NAME = "quality";
+    public static final String PAINTING_VARIANT_KEY_NAME = "painting_variant";
 
     private final Plugin plugin;
     private final Server server;
@@ -70,6 +71,7 @@ public class ItemFactory {
     private final NamespacedKey itemIdKey;
     private final NamespacedKey categoryKey;
     private final NamespacedKey qualityKey;
+    private final NamespacedKey paintingVariantKey;
     private final MiniMessage miniMessage;
     private final CroppyLogger logger;
     private volatile boolean autoLoreEnabled = false;
@@ -108,6 +110,7 @@ public class ItemFactory {
         this.itemIdKey = new NamespacedKey("croppy", ITEM_ID_KEY_NAME);
         this.categoryKey = new NamespacedKey("croppy", CATEGORY_KEY_NAME);
         this.qualityKey = new NamespacedKey("croppy", QUALITY_KEY_NAME);
+        this.paintingVariantKey = new NamespacedKey("croppy", PAINTING_VARIANT_KEY_NAME);
         this.miniMessage = MiniMessage.miniMessage();
         this.logger = logger != null ? logger : NoOpCroppyLogger.INSTANCE;
     }
@@ -134,6 +137,42 @@ public class ItemFactory {
 
     public ItemLocaleMode getItemLocaleMode() {
         return itemLocaleMode;
+    }
+
+    public NamespacedKey getPaintingVariantKey() {
+        return paintingVariantKey;
+    }
+
+    /**
+     * Extracts a bound custom painting variant key from the item stack's PDC, if present.
+     */
+    public Optional<Key> extractPaintingVariant(ItemStack stack) {
+        if (stack == null || !stack.hasItemMeta()) {
+            return Optional.empty();
+        }
+        return extractPaintingVariant(stack.getItemMeta());
+    }
+
+    /**
+     * Extracts a bound custom painting variant key from an {@link ItemMeta}'s PDC, if present.
+     */
+    public Optional<Key> extractPaintingVariant(ItemMeta meta) {
+        if (meta == null) {
+            return Optional.empty();
+        }
+        PersistentDataContainer pdc = meta.getPersistentDataContainer();
+        if (pdc == null) {
+            return Optional.empty();
+        }
+        String raw = pdc.get(paintingVariantKey, PersistentDataType.STRING);
+        if (raw == null || raw.isBlank()) {
+            return Optional.empty();
+        }
+        try {
+            return Optional.of(Key.parse(raw.trim()));
+        } catch (IllegalArgumentException e) {
+            return Optional.empty();
+        }
     }
 
     /**
@@ -222,6 +261,8 @@ public class ItemFactory {
         if (pdc != null) {
             pdc.set(itemIdKey, PersistentDataType.STRING, definition.key().asString());
             pdc.set(categoryKey, PersistentDataType.STRING, definition.category());
+            definition.getPaintingVariant().ifPresent(variant ->
+                    pdc.set(paintingVariantKey, PersistentDataType.STRING, variant.asString()));
 
             // 5. Arbitrary YAML PDC properties
             for (Map.Entry<String, String> entry : definition.pdcProperties().entrySet()) {

@@ -13,6 +13,7 @@ import dev.darkblade.croppy.api.item.ItemCategoryRegistry;
 import dev.darkblade.croppy.api.item.ItemMetadataRegistry;
 import dev.darkblade.croppy.api.item.ItemRegistry;
 import dev.darkblade.croppy.api.menu.MenuRegistry;
+import dev.darkblade.croppy.api.painting.PaintingRegistry;
 import dev.darkblade.croppy.api.process.ProcessListener;
 import dev.darkblade.croppy.api.process.ProcessRegistry;
 import dev.darkblade.croppy.api.recipe.RecipeCategoryRegistry;
@@ -140,6 +141,13 @@ public interface AddonContext {
      * @return the global menu registry
      */
     MenuRegistry getMenuRegistry();
+
+    /**
+     * @return the global custom painting registry populated from bootstrap definitions
+     */
+    default PaintingRegistry getPaintingRegistry() {
+        return null;
+    }
 
     /**
      * @return the global typed variable data type registry

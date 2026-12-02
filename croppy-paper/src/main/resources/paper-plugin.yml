@@ -1,7 +1,8 @@
 name: Croppy
 version: ${version}
 main: dev.darkblade.croppy.platform.paper.CroppyPlugin
-api-version: "1.21"
+bootstrapper: dev.darkblade.croppy.platform.paper.CroppyBootstrap
+api-version: "1.21.4"
 description: Configurable agriculture, ingredients, processing and cooking ecosystem for Minecraft Paper servers.
 authors:
   - DarkBladeDev

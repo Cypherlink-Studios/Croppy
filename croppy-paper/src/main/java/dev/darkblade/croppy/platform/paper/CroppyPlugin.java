@@ -335,10 +335,17 @@ public class CroppyPlugin extends JavaPlugin {
                 setupInteractionDefinitions();
                 setupRuleDefinitions();
                 setupCraftingRecipeDefinitions();
+                int bootstrapPaintings = dev.darkblade.croppy.platform.paper.painting.BootstrapPaintingRegistryBridge
+                        .populateRuntimeRegistry(core.getPaintingRegistry());
+                if (bootstrapPaintings > 0) {
+                    logger.debug(LogChannel.LOADER,
+                            () -> "Populated " + bootstrapPaintings + " bootstrap custom painting(s) into PaintingRegistry.");
+                }
                 return core.getItemRegistry().size() + " items, "
                         + core.getSpeciesRegistry().size() + " crops, "
                         + core.getStationRegistry().size() + " stations, "
-                        + core.getRecipeRegistry().size() + " recipes";
+                        + core.getRecipeRegistry().size() + " recipes"
+                        + (bootstrapPaintings > 0 ? ", " + bootstrapPaintings + " paintings" : "");
             });
 
             runPhase(5, "Addons", () -> {
@@ -553,6 +560,10 @@ public class CroppyPlugin extends JavaPlugin {
         pm.registerEvents(
                 new dev.darkblade.croppy.platform.paper.listener.PlateWashListener(
                         this.itemFactory, this.messageService, getProtectionPort()),
+                this);
+        pm.registerEvents(
+                new dev.darkblade.croppy.platform.paper.painting.PaperPaintingListener(
+                        this.itemFactory, this.messageService, this.croppyLogger),
                 this);
         pm.registerEvents(new TimeSkipListener(this.dailyTransitionService), this);
         pm.registerEvents(
@@ -1170,6 +1181,12 @@ public class CroppyPlugin extends JavaPlugin {
         setupStationDefinitions();
         setupInteractionDefinitions();
         setupRuleDefinitions();
+        if (dev.darkblade.croppy.platform.paper.painting.BootstrapPaintingRegistryBridge.hasDiskDivergence(
+                getDataFolder().toPath(),
+                new dev.darkblade.croppy.platform.paper.painting.BootstrapPaintingScanner())) {
+            logger.warn(LogChannel.CORE,
+                    "Custom painting definitions on disk differ from server startup. Painting variants are frozen at bootstrap and require a full server restart to take effect.");
+        }
         String summary = core.getItemRegistry().size() + " items, "
                 + core.getSpeciesRegistry().size() + " crops, "
                 + core.getStationRegistry().size() + " stations, "

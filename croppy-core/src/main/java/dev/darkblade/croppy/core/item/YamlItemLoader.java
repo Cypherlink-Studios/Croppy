@@ -176,6 +176,24 @@ public class YamlItemLoader {
         // 8. Optional Consumable & Food Properties
         ConsumableProperties consumableProperties = parseConsumableProperties(root, itemMap, material, sourceName);
 
+        // 9. Optional Custom Painting Variant Binding
+        String paintingVariantStr = getString(root, "painting-variant", getString(root, "painting_variant", null));
+        if (paintingVariantStr == null && itemMap != null) {
+            paintingVariantStr = getString(itemMap, "painting-variant", getString(itemMap, "painting_variant", null));
+        }
+        Key paintingVariant = null;
+        if (paintingVariantStr != null && !paintingVariantStr.isBlank()) {
+            String trimmedVariant = paintingVariantStr.trim();
+            try {
+                paintingVariant = trimmedVariant.contains(":")
+                        ? Key.parse(trimmedVariant)
+                        : Key.of(key.namespace(), trimmedVariant);
+            } catch (Exception e) {
+                log.warn(LogChannel.LOADER,
+                        "Invalid painting-variant key '" + trimmedVariant + "' in " + sourceName + ": " + e.getMessage());
+            }
+        }
+
         return new ItemDefinition(
                 key,
                 category.toLowerCase(Locale.ROOT),
@@ -186,7 +204,8 @@ public class YamlItemLoader {
                 displayName,
                 lore,
                 pdcProperties,
-                consumableProperties
+                consumableProperties,
+                paintingVariant
         );
     }
 
