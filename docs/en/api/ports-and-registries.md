@@ -46,6 +46,9 @@ Enabled addons can query or register domain definitions through `AddonContext`:
 | `getInteractionRegistry()` | `InteractionRegistry` | `api.interaction` |
 | `getRuleRegistry()` | `RuleRegistry` | `api.rule` |
 | `getMenuRegistry()` | `MenuRegistry` | `api.menu` |
+| `getPaintingRegistry()` | `PaintingRegistry` | `api.painting` |
+| `getGlyphRegistry()` | `GlyphRegistry` | `api.glyph` |
+| `getGuideRegistry()` | `GuideRegistry` | `api.guide` |
 | `getItemMetadataRegistry()` | `ItemMetadataRegistry` | `api.item` |
 | `getStationActionRegistry()` | `StationActionRegistry` | `api.station` |
 | `getConsumeEffectRegistry()` | `ConsumeEffectRegistry` | `api.consumable` |
@@ -110,3 +113,9 @@ boolean allowed = protectionPort.canInteract(
 * **`ItemLocaleMode`**: Enum (`SERVER_DEFAULT`, `HYBRID_RESOURCE_PACK`) controlling deterministic cross-locale item rendering.
 
 On Paper, untrusted dynamic placeholders passed to `PaperMessageService.arg(key, value)` or `PaperMessageService.args(...)` are wrapped via `Placeholder.unparsed(...)` to prevent MiniMessage tag injection, while rich formatting uses pre-built Adventure `Component` arguments.
+
+### Resource Pack, Glyphs & Guides (`ResourcePackService`, `GlyphRegistry`, `GuideRegistry`)
+
+* **`ResourcePackService`** (`dev.darkblade.croppy.api.resourcepack`): Exposes `hasLoadedPack(UUID playerUniqueId)` (default `false`) reflecting live `PlayerResourcePackStatusEvent` state on Paper.
+* **`GlyphRegistry` & `GlyphDefinition`** (`dev.darkblade.croppy.api.glyph`): Assigns deterministic BMP PUA codepoints (`getCodepoint(Key)`, `getAssignedCodepoints()`) in `U+E000–U+F6FF` for strict JSON compilation into `assets/croppy/font/glyphs.json`. Controlled via `GlyphDisplayMode` (`AUTO`, `ALWAYS_GLYPH`, `ALWAYS_FALLBACK`).
+* **`GuideRegistry` & `GuideDefinition`** (`dev.darkblade.croppy.api.guide`): Manages ordered Compendium Written Book chapters (`getOrdered()`, `getByCategory(Key)`), automatically tracked per addon via `AddonContext#getGuideRegistry()`.

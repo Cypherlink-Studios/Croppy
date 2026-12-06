@@ -118,6 +118,10 @@ plugins/Croppy/addons/exotic-fruits/
 │       └── dragonfruit.yml
 ├── recipes/
 │   └── dragonfruit_smoothie.yml
+├── glyphs/
+│   └── guides.yml
+├── guides/
+│   └── dragonfruit_guide.yml
 └── assets/
     └── exotic_fruits/
         ├── models/item/dragonfruit.json
@@ -127,12 +131,49 @@ plugins/Croppy/addons/exotic-fruits/
 Croppy se encargará automáticamente de:
 1. Parsear `addon.yml`.
 2. Cargar `locales/*.yml` dentro del namespace aislado `exotic_fruits` (con soporte para tags `<i18n:...>` y overrides `content.*`).
-3. Registrar cultivos, ítems y recetas en los registros del núcleo.
-4. Fusionar `assets/exotic_fruits/` en el resource pack del servidor.
+3. Registrar cultivos, ítems, recetas, glifos (`glyphs/*.yml`) y capítulos de guías (`guides/*.yml`) en los registros del núcleo.
+4. Fusionar `assets/exotic_fruits/` en el resource pack del servidor y compilar los glifos registrados en `assets/croppy/font/glyphs.json`.
+
+### Glifos Declarativos (`glyphs/*.yml`)
+
+Los addons pueden declarar iconos y diagramas bitmap reutilizables en `glyphs/*.yml` (glifo único o mapa `glyphs:`) sin coordinar codepoints Unicode manualmente:
+
+```yaml
+glyphs:
+  guide/dragonfruit:
+    texture: "exotic_fruits:item/dragonfruit" # assets/exotic_fruits/textures/item/dragonfruit.png
+    height: 16                                # 1..256 px (por defecto: 8)
+    ascent: 12                                # debe cumplir ascent <= height
+    fallback: "<light_purple>[Dragonfruit]</light_purple>"
+```
+
+- Los codepoints se asignan de forma determinista por orden lexicográfico de `Key` (`U+E000–U+F6FF`, reservando `U+F700–U+F8FF`) y se compilan en `assets/croppy/font/glyphs.json` durante `/croppy pack build`, con validación automática de PNGs en el ZIP.
+- Referéncialos en mensajes, menús o páginas de guías mediante `<glyph:exotic_fruits:guide/dragonfruit>` (o `<glyph:guide/dragonfruit>` dentro del mismo namespace) y alinea gráficos con `<shift:N>` (`-1024..1024` px).
+
+### Guías Declarativas (`guides/*.yml`)
+
+Los addons pueden registrar capítulos ilustrados en libro escrito directamente dentro de `/croppy guide`:
+
+```yaml
+id: "exotic_fruits:dragonfruit_guide"
+category: "exotic_fruits:exotic_farming"
+order: 50
+icon: "exotic_fruits:dragonfruit"
+title: "<i18n:guide.dragonfruit.title>"
+subtitle: "<i18n:guide.dragonfruit.subtitle>"
+author: "Exotic Fruits"
+pages:
+  - |
+    <shift:44><glyph:exotic_fruits:guide/dragonfruit>
+
+    <dark_purple><bold>Cultivar Dragonfruit</bold></dark_purple>
+    <black>Planta las semillas en suelo cálido y revisa tus recetas:</black>
+    <click:run_command:'/croppy recipes'><dark_blue><underlined>Abrir Recetas</underlined></dark_blue></click>
+```
 
 ### Extracción Granular y Sobrescrituras en Disco para Addons JAR
 
-Los administradores pueden configurar `addons.extraction` en `config.yml` en 11 categorías (`config`, `locales`, `assets`, `crafting`, `crops`, `interactions`, `items`, `menus`, `processes`, `recipes`, `stations`) globalmente o por addon (`overrides.<addon-id>`):
+Los administradores pueden configurar `addons.extraction` en `config.yml` en 14 categorías (`config`, `locales`, `assets`, `crafting`, `crops`, `glyphs`, `guides`, `interactions`, `items`, `menus`, `paintings`, `processes`, `recipes`, `stations`) globalmente o por addon (`overrides.<addon-id>`):
 - Los archivos del JAR se extraen en `plugins/Croppy/addons/<id>/<categoria>/` **solo si no existen en disco** (sin sobrescribir ediciones previas).
 - Los archivos en disco tienen prioridad sobre los del JAR (`locales/` usa fusión clave por clave; `assets/` se superpone durante `/croppy pack build`; las categorías YAML reemplazan entradas del JAR con la misma ruta y permiten añadir archivos nuevos).
 

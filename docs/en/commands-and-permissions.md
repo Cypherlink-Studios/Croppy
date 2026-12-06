@@ -17,8 +17,10 @@ The root command alias is `/croppy`.
 
 | Command | Permission | Description |
 |---|---|---|
-| `/croppy recipes` | *None (All Players)* | Opens the interactive Culinary Compendium GUI. |
-| `/croppy recipes <category>` | *None (All Players)* | Opens the compendium filtered to a specific category (`bakery`, `soups`, `cooking`, `beverages`, `preserves`, `all`). |
+| `/croppy compendium` | *None (All Players)* | Opens the 3-card Compendium Hub (Culinary Recipes, 3x3 Crafting, and Guides). |
+| `/croppy recipes [action] [query]` | *None (All Players)* | Opens Culinary Recipes directly (`all`, `next`, `prev`, `catnext`, `catprev`, `ready`, `search <query>`, `clear`, or any core/addon category key). |
+| `/croppy crafting [action] [query]` | *None (All Players)* | Opens the 3x3 Crafting Recipe browser (`all`, `next`, `prev`, `catnext`, `catprev`, `search <query>`, `view <recipe_key>`, `back`, `clear`, or category filter). |
+| `/croppy guide [action] [target]` | *None (All Players)* | Opens the Guides index GUI or opens a chapter Written Book directly (e.g., `/croppy guide getting_started` or `/croppy guide read <key>`). |
 
 ---
 

@@ -46,6 +46,9 @@ Los addons habilitados pueden consultar o registrar definiciones de dominio medi
 | `getInteractionRegistry()` | `InteractionRegistry` | `api.interaction` |
 | `getRuleRegistry()` | `RuleRegistry` | `api.rule` |
 | `getMenuRegistry()` | `MenuRegistry` | `api.menu` |
+| `getPaintingRegistry()` | `PaintingRegistry` | `api.painting` |
+| `getGlyphRegistry()` | `GlyphRegistry` | `api.glyph` |
+| `getGuideRegistry()` | `GuideRegistry` | `api.guide` |
 | `getItemMetadataRegistry()` | `ItemMetadataRegistry` | `api.item` |
 | `getStationActionRegistry()` | `StationActionRegistry` | `api.station` |
 | `getConsumeEffectRegistry()` | `ConsumeEffectRegistry` | `api.consumable` |
@@ -110,3 +113,9 @@ Valores de `ProtectionAction`: `PLANT`, `HARVEST`, `BREAK`, `WATER`, `FERTILIZE`
 * **`ItemLocaleMode`**: Enum (`SERVER_DEFAULT`, `HYBRID_RESOURCE_PACK`) que define la estrategia de renderizado determinista de ítems entre idiomas.
 
 En Paper, los placeholders dinámicos no confiables pasados a `PaperMessageService.arg(key, value)` o `PaperMessageService.args(...)` se envuelven mediante `Placeholder.unparsed(...)` para prevenir inyección de etiquetas MiniMessage, mientras que el formato enriquecido emplea argumentos `Component` de Adventure preconstruidos.
+
+### Resource Pack, Glifos y Guías (`ResourcePackService`, `GlyphRegistry`, `GuideRegistry`)
+
+* **`ResourcePackService`** (`dev.darkblade.croppy.api.resourcepack`): Expone `hasLoadedPack(UUID playerUniqueId)` (por defecto `false`) reflejando el estado en vivo de `PlayerResourcePackStatusEvent` en Paper.
+* **`GlyphRegistry` y `GlyphDefinition`** (`dev.darkblade.croppy.api.glyph`): Asigna codepoints PUA BMP deterministas (`getCodepoint(Key)`, `getAssignedCodepoints()`) en `U+E000–U+F6FF` para compilar `assets/croppy/font/glyphs.json` en JSON estricto. Controlado mediante `GlyphDisplayMode` (`AUTO`, `ALWAYS_GLYPH`, `ALWAYS_FALLBACK`).
+* **`GuideRegistry` y `GuideDefinition`** (`dev.darkblade.croppy.api.guide`): Gestiona capítulos ordenados de libros escritos del Compendio (`getOrdered()`, `getByCategory(Key)`), rastreados automáticamente por addon mediante `AddonContext#getGuideRegistry()`.

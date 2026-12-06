@@ -17,8 +17,10 @@ El comando raíz es `/croppy`.
 
 | Comando | Permiso | Descripción |
 |---|---|---|
-| `/croppy recipes` | *Ninguno (Todos)* | Abre la interfaz del Compendio Culinario. |
-| `/croppy recipes <categoría>` | *Ninguno (Todos)* | Abre el compendio filtrado por una categoría (`bakery`, `soups`, `cooking`, `beverages`, `preserves`, `all`). |
+| `/croppy compendium` | *Ninguno (Todos)* | Abre el Compendium Hub de 3 tarjetas (Recetas Culinarias, Crafteos 3x3 y Guías). |
+| `/croppy recipes [acción] [búsqueda]` | *Ninguno (Todos)* | Abre Recetas Culinarias directamente (`all`, `next`, `prev`, `catnext`, `catprev`, `ready`, `search <texto>`, `clear` o cualquier categoría del core/addon). |
+| `/croppy crafting [acción] [búsqueda]` | *Ninguno (Todos)* | Abre el explorador de Crafteos 3x3 (`all`, `next`, `prev`, `catnext`, `catprev`, `search <texto>`, `view <receta>`, `back`, `clear` o categoría). |
+| `/croppy guide [acción] [objetivo]` | *Ninguno (Todos)* | Abre el índice de Guías o abre directamente un capítulo en libro escrito (ej. `/croppy guide getting_started` o `/croppy guide read <clave>`). |
 
 ---
 

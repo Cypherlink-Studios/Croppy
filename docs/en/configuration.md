@@ -188,9 +188,12 @@ addons:
     assets: false
     crafting: false
     crops: false
+    glyphs: false
+    guides: false
     interactions: false
     items: false
     menus: false
+    paintings: false
     processes: false
     recipes: false
     stations: false
@@ -199,5 +202,25 @@ addons:
 ```
 
 * **`config`**: Defaults to `true` so addon `config.yml` files extract automatically.
-* **Content & Asset Categories (`locales`, `assets`, `crafting`, `crops`, `interactions`, `items`, `menus`, `processes`, `recipes`, `stations`)**: Default to `false` to keep `plugins/Croppy/addons/` clean until an administrator opts in globally or per addon under `overrides`.
+* **Content & Asset Categories (`locales`, `assets`, `crafting`, `crops`, `glyphs`, `guides`, `interactions`, `items`, `menus`, `paintings`, `processes`, `recipes`, `stations`)**: Default to `false` to keep `plugins/Croppy/addons/` clean until an administrator opts in globally or per addon under `overrides`.
 * **Key-Level Locale Merging**: For `locales/*.yml`, Croppy loads the bundled JAR catalog first and overlays keys defined on disk, so new keys introduced in addon updates remain available even when a partial override file exists on disk.
+
+---
+
+## 9. Companion Resource Pack Glyph Mode (`resource-pack.glyph-mode`)
+
+Controls when declarative `<glyph:...>` bitmap icons and `<shift:N>` pixel shifts render using the compiled `assets/croppy/font/glyphs.json` font versus text fallbacks:
+
+```yaml
+resource-pack:
+  # Bitmap glyph & pixel-shift (<glyph:...>, <shift:N>) rendering mode:
+  # - "AUTO" (default): Renders custom glyphs for players who have loaded the companion resource pack,
+  #   falling back to text for console audiences and players without the pack.
+  # - "ALWAYS_GLYPH": Always renders custom glyphs (recommended when hosting the pack via a proxy or external plugin).
+  # - "ALWAYS_FALLBACK": Always renders fallback text and omits pixel shifts.
+  glyph-mode: "AUTO"
+```
+
+* **`AUTO` (default)**: Uses per-player `PlayerResourcePackStatusEvent` tracking (`ResourcePackService#hasLoadedPack`) so players with the pack see crisp bitmap glyphs while console audiences and players who declined see clean MiniMessage fallback text.
+* **`ALWAYS_GLYPH`**: Recommended for networks distributing Croppy's compiled pack externally (Velocity/BungeeCord, ItemsAdder, Oraxen, or `server.properties`).
+* **`ALWAYS_FALLBACK`**: Disables bitmap glyphs and pixel shifts globally, always rendering fallback text.

@@ -188,9 +188,12 @@ addons:
     assets: false
     crafting: false
     crops: false
+    glyphs: false
+    guides: false
     interactions: false
     items: false
     menus: false
+    paintings: false
     processes: false
     recipes: false
     stations: false
@@ -199,5 +202,25 @@ addons:
 ```
 
 * **`config`**: Por defecto `true` para extraer automáticamente el `config.yml` de cada addon.
-* **Categorías de Contenido y Assets (`locales`, `assets`, `crafting`, `crops`, `interactions`, `items`, `menus`, `processes`, `recipes`, `stations`)**: Por defecto `false` para mantener limpio el directorio hasta que un administrador habilite globalmente o por addon bajo `overrides`.
+* **Categorías de Contenido y Assets (`locales`, `assets`, `crafting`, `crops`, `glyphs`, `guides`, `interactions`, `items`, `menus`, `paintings`, `processes`, `recipes`, `stations`)**: Por defecto `false` para mantener limpio el directorio hasta que un administrador habilite globalmente o por addon bajo `overrides`.
 * **Fusión por Clave en Locales**: Para `locales/*.yml`, Croppy carga primero los archivos del JAR y superpone las claves presentes en disco; así las claves nuevas de futuras actualizaciones siguen disponibles aunque exista un archivo parcial en disco.
+
+---
+
+## 9. Modo de Glifos del Resource Pack (`resource-pack.glyph-mode`)
+
+Controla cuándo las etiquetas declarativas `<glyph:...>` y los desplazamientos horizontales `<shift:N>` se renderizan con la fuente compilada `assets/croppy/font/glyphs.json` frente a su texto de respaldo (`fallback`):
+
+```yaml
+resource-pack:
+  # Modo de renderizado de glifos bitmap y desplazamientos (<glyph:...>, <shift:N>):
+  # - "AUTO" (por defecto): Muestra glifos a jugadores que cargaron el pack acompañante,
+  #   y texto fallback para la consola o jugadores sin pack.
+  # - "ALWAYS_GLYPH": Muestra siempre glifos (recomendado si hospedas el pack en proxy o plugin externo).
+  # - "ALWAYS_FALLBACK": Muestra siempre el texto fallback y omite desplazamientos.
+  glyph-mode: "AUTO"
+```
+
+* **`AUTO` (por defecto)**: Utiliza el seguimiento por jugador mediante `PlayerResourcePackStatusEvent` (`ResourcePackService#hasLoadedPack`) para mostrar gráficos bitmap solo a clientes que cargaron el pack y degradar limpiamente a texto en consola o jugadores que lo rechazaron.
+* **`ALWAYS_GLYPH`**: Recomendado en redes que distribuyen el pack compilado de forma externa (Velocity/BungeeCord, ItemsAdder, Oraxen o `server.properties`).
+* **`ALWAYS_FALLBACK`**: Desactiva glifos y desplazamientos globalmente, renderizando siempre el texto de respaldo.

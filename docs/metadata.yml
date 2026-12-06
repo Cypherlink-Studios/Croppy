@@ -30,6 +30,33 @@ versions:
   # -------------------------------------------------------------
   # CURRENT VERSION (LATEST) -> Always index 0
   # -------------------------------------------------------------
+  - version: "0.22.0"
+    releaseDate: "2026-12-06"
+    reference: "v0.22.0"
+    downloadUrl: https://github.com/Cypherlink-Studios/Croppy/releases
+    changelog: "Added the declarative bitmap glyph and pixel-shift engine (glyphs/*.yml, GlyphFontCompiler generating assets/croppy/font/glyphs.json, <glyph:...>/<shift:N> MiniMessage resolution with per-player fallback and resource-pack.glyph-mode), a 3-card Compendium Hub (/croppy compendium), an always-visible 3x3 Crafting Recipe browser and Shaped/Shapeless detail preview (/croppy crafting) with cross-linking from recipe details, addon-extensible Hybrid Written Book guides (/croppy guide, guides/*.yml, 4 EN/ES starter chapters), and recipe detail thermal range, item_model, dynamic addon category pagination, and localization fixes."
+    minecraft:
+      - "1.21.4–1.21.11"
+
+  # -------------------------------------------------------------
+  # ARCHIVED VERSIONS (HISTORICAL)
+  # -------------------------------------------------------------
+  - version: "0.21.1"
+    releaseDate: "2026-12-05"
+    hasDocs: false
+    downloadUrl: https://github.com/Cypherlink-Studios/Croppy/releases
+    changelog: "Configured multi-module JitPack Maven publishing across croppy-api, croppy-core, croppy-paper, and croppy-integrations."
+    minecraft:
+      - "1.21.4–1.21.11"
+
+  - version: "0.21.0"
+    releaseDate: "2026-12-02"
+    hasDocs: false
+    downloadUrl: https://github.com/Cypherlink-Studios/Croppy/releases
+    changelog: "Added custom painting variant bootstrap discovery and resource pack painting texture validation for core and addons."
+    minecraft:
+      - "1.21.4–1.21.11"
+
   - version: "0.20.1"
     releaseDate: "2026-12-02"
     reference: "v0.20.1"
