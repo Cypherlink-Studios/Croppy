@@ -1,0 +1,41 @@
+glyphs:
+  guide/recipe_book:
+    texture: "croppy:item/recipe_book"
+    height: 16
+    ascent: 12
+    fallback: "<gold>[Compendium]</gold>"
+  guide/inspection_tool:
+    texture: "croppy:item/inspection_tool"
+    height: 16
+    ascent: 12
+    fallback: "<yellow>[Inspector]</yellow>"
+  guide/thermometer:
+    texture: "croppy:item/thermometer"
+    height: 16
+    ascent: 12
+    fallback: "<red>[Thermometer]</red>"
+  guide/wooden_can:
+    texture: "croppy:item/wooden_can"
+    height: 16
+    ascent: 12
+    fallback: "<aqua>[Watering Can]</aqua>"
+  guide/growth_fertilizer:
+    texture: "croppy:item/growth_fertilizer"
+    height: 16
+    ascent: 12
+    fallback: "<green>[Fertilizer]</green>"
+  guide/tomato_soup:
+    texture: "croppy:item/tomato_soup"
+    height: 16
+    ascent: 12
+    fallback: "<gold>[Soup]</gold>"
+  guide/burnt_food:
+    texture: "croppy:item/burnt_food"
+    height: 16
+    ascent: 12
+    fallback: "<dark_red>[Burnt]</dark_red>"
+  guide/plate_clean:
+    texture: "croppy:item/plate_clean"
+    height: 16
+    ascent: 12
+    fallback: "<gray>[Plate]</gray>"

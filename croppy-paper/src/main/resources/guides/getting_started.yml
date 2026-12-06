@@ -1,0 +1,11 @@
+id: "croppy:getting_started"
+category: "croppy:getting_started"
+order: 10
+icon: "croppy:recipe_book"
+title: "<i18n:guide.getting_started.title>"
+subtitle: "<i18n:guide.getting_started.subtitle>"
+author: "Croppy"
+pages:
+  - "<i18n:guide.getting_started.page_1>"
+  - "<i18n:guide.getting_started.page_2>"
+  - "<i18n:guide.getting_started.page_3>"

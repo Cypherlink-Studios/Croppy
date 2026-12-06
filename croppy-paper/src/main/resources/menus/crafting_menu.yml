@@ -1,0 +1,96 @@
+id: "croppy:crafting_menu"
+title: "<i18n:compendium.crafting.title>"
+rows: 6
+pattern:
+  - "[ C C C C C C C ]"
+  - "X R R R R R R R X"
+  - "X R R R R R R R X"
+  - "X R R R R R R R X"
+  - "X R R R R R R R X"
+  - "H < X X ? Q X > X"
+
+elements:
+  'X':
+    type: DECORATION
+    item:
+      material: "minecraft:gray_stained_glass_pane"
+      name: " "
+
+  'H':
+    type: ACTION
+    item:
+      material: "minecraft:book"
+      name: "<i18n:compendium.nav.hub>"
+      lore:
+        - "<i18n:compendium.nav.hub-lore>"
+    actions:
+      - type: PLAYER_COMMAND
+        target: "croppy compendium"
+
+  '[':
+    type: ACTION
+    item:
+      material: "minecraft:arrow"
+      name: "<i18n:compendium.gui.cat-prev>"
+    actions:
+      - type: PLAYER_COMMAND
+        target: "croppy crafting catprev"
+
+  ']':
+    type: ACTION
+    item:
+      material: "minecraft:arrow"
+      name: "<i18n:compendium.gui.cat-next>"
+    actions:
+      - type: PLAYER_COMMAND
+        target: "croppy crafting catnext"
+
+  'C':
+    type: DECORATION
+    item:
+      material: "minecraft:gray_stained_glass_pane"
+      name: " "
+
+  'R':
+    type: DECORATION
+    item:
+      material: "minecraft:air"
+      name: " "
+
+  '<':
+    type: ACTION
+    item:
+      material: "minecraft:arrow"
+      name: "<i18n:compendium.nav.prev-page>"
+    actions:
+      - type: PLAYER_COMMAND
+        target: "croppy crafting prev"
+
+  '>':
+    type: ACTION
+    item:
+      material: "minecraft:arrow"
+      name: "<i18n:compendium.nav.next-page>"
+    actions:
+      - type: PLAYER_COMMAND
+        target: "croppy crafting next"
+
+  '?':
+    type: STATUS
+    item:
+      material: "minecraft:crafting_table"
+      name: "<i18n:compendium.crafting.overview.name>"
+      lore:
+        - "<i18n:compendium.crafting.overview.category>"
+        - "<i18n:compendium.crafting.overview.page>"
+
+  'Q':
+    type: ACTION
+    item:
+      material: "minecraft:compass"
+      name: "<i18n:compendium.crafting.search.name>"
+      lore:
+        - "<i18n:compendium.crafting.search.lore>"
+    actions:
+      - type: PLAYER_COMMAND
+        target: "croppy crafting search"

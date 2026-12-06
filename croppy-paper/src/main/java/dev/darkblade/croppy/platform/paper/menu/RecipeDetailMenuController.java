@@ -1,5 +1,6 @@
 package dev.darkblade.croppy.platform.paper.menu;
 
+import dev.darkblade.croppy.api.crafting.CraftingRecipe;
 import dev.darkblade.croppy.api.expression.EvaluationContext;
 import dev.darkblade.croppy.api.identifier.Key;
 import dev.darkblade.croppy.api.menu.MenuDefinition;
@@ -62,6 +63,8 @@ public class RecipeDetailMenuController {
     private final CompendiumMenuController compendiumController;
     private final int stationProximityDistance;
     private final RecipeCategoryRegistry categoryRegistry;
+    private CraftingDetailMenuController craftingDetailController;
+    private final Map<UUID, RecipeDefinition> activeRecipes = new java.util.concurrent.ConcurrentHashMap<>();
 
     public RecipeDetailMenuController(
             MenuRegistry menuRegistry,
@@ -98,6 +101,20 @@ public class RecipeDetailMenuController {
         this.categoryRegistry = categoryRegistry;
     }
 
+    public void setCraftingDetailController(CraftingDetailMenuController craftingDetailController) {
+        this.craftingDetailController = craftingDetailController;
+    }
+
+    public Optional<RecipeDefinition> getActiveRecipe(UUID playerId) {
+        return playerId != null ? Optional.ofNullable(activeRecipes.get(playerId)) : Optional.empty();
+    }
+
+    public void clearActiveRecipe(UUID playerId) {
+        if (playerId != null) {
+            activeRecipes.remove(playerId);
+        }
+    }
+
     /**
      * Opens the detailed preparation inspection sub-menu for a discovered recipe.
      *
@@ -118,6 +135,7 @@ public class RecipeDetailMenuController {
             return;
         }
 
+        activeRecipes.put(player.getUniqueId(), recipe);
         MenuDefinition menu = menuOpt.get();
 
         Optional<ProcessDefinition> procOpt = (processRegistry != null)
@@ -309,7 +327,9 @@ public class RecipeDetailMenuController {
 
         Component stationTitle = buildStationTitle(player, stationNameComp);
         meta.displayName(stationTitle);
-        meta.lore(buildStationLore(player, stationKey, stationNameComp, recipe, process));
+        List<Component> lore = new ArrayList<>(buildStationLore(player, stationKey, stationNameComp, recipe, process));
+        attachCraftingCrossLink(player, meta, lore, stationKey);
+        meta.lore(lore);
         stack.setItemMeta(meta);
         return stack;
     }
@@ -379,9 +399,31 @@ public class RecipeDetailMenuController {
                 .append(Component.text(" x" + input.amount(), color))
                 .decoration(TextDecoration.ITALIC, false);
         meta.displayName(nameComp);
-        meta.lore(buildIngredientLore(player, available, input.amount()));
+        List<Component> lore = new ArrayList<>(buildIngredientLore(player, available, input.amount()));
+        attachCraftingCrossLink(player, meta, lore, input.itemKey());
+        meta.lore(lore);
         stack.setItemMeta(meta);
         return stack;
+    }
+
+    private void attachCraftingCrossLink(Player player, ItemMeta meta, List<Component> lore, Key itemKey) {
+        if (craftingDetailController == null || itemKey == null || meta == null) {
+            return;
+        }
+        Optional<CraftingRecipe> craftable = craftingDetailController.findByResultItem(itemKey);
+        if (craftable.isPresent()) {
+            lore.add(Component.empty());
+            Component hint = (messageService != null)
+                    ? messageService.renderIfPresent(player, "compendium.crafting.detail.click-subrecipe")
+                            .orElseGet(() -> miniMessage.deserialize("<yellow>▶ Click to view crafting recipe</yellow>"))
+                    : miniMessage.deserialize("<yellow>▶ Click to view crafting recipe</yellow>");
+            lore.add(hint.decoration(TextDecoration.ITALIC, false));
+            meta.getPersistentDataContainer().set(
+                    CraftingMenuController.CRAFTING_RECIPE_KEY,
+                    PersistentDataType.STRING,
+                    craftable.get().key().asString()
+            );
+        }
     }
 
     List<Component> buildIngredientLore(Player player, int available, int required) {

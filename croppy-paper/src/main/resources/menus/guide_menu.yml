@@ -1,0 +1,85 @@
+id: "croppy:guide_menu"
+title: "<i18n:compendium.guide.title>"
+rows: 6
+pattern:
+  - "[ C C C C C C C ]"
+  - "X G G G G G G G X"
+  - "X G G G G G G G X"
+  - "X G G G G G G G X"
+  - "X G G G G G G G X"
+  - "H < X X ? X X > X"
+
+elements:
+  'X':
+    type: DECORATION
+    item:
+      material: "minecraft:gray_stained_glass_pane"
+      name: " "
+
+  'H':
+    type: ACTION
+    item:
+      material: "minecraft:book"
+      name: "<i18n:compendium.nav.hub>"
+      lore:
+        - "<i18n:compendium.nav.hub-lore>"
+    actions:
+      - type: PLAYER_COMMAND
+        target: "croppy compendium"
+
+  '[':
+    type: ACTION
+    item:
+      material: "minecraft:arrow"
+      name: "<i18n:compendium.gui.cat-prev>"
+    actions:
+      - type: PLAYER_COMMAND
+        target: "croppy guide catprev"
+
+  ']':
+    type: ACTION
+    item:
+      material: "minecraft:arrow"
+      name: "<i18n:compendium.gui.cat-next>"
+    actions:
+      - type: PLAYER_COMMAND
+        target: "croppy guide catnext"
+
+  'C':
+    type: DECORATION
+    item:
+      material: "minecraft:gray_stained_glass_pane"
+      name: " "
+
+  'G':
+    type: DECORATION
+    item:
+      material: "minecraft:air"
+      name: " "
+
+  '<':
+    type: ACTION
+    item:
+      material: "minecraft:arrow"
+      name: "<i18n:compendium.nav.prev-page>"
+    actions:
+      - type: PLAYER_COMMAND
+        target: "croppy guide prev"
+
+  '>':
+    type: ACTION
+    item:
+      material: "minecraft:arrow"
+      name: "<i18n:compendium.nav.next-page>"
+    actions:
+      - type: PLAYER_COMMAND
+        target: "croppy guide next"
+
+  '?':
+    type: STATUS
+    item:
+      material: "minecraft:writable_book"
+      name: "<i18n:compendium.guide.overview.name>"
+      lore:
+        - "<i18n:compendium.guide.overview.category>"
+        - "<i18n:compendium.guide.overview.page>"

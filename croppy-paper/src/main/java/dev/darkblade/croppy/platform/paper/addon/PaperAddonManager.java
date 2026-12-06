@@ -3,6 +3,8 @@ package dev.darkblade.croppy.platform.paper.addon;
 import dev.darkblade.croppy.api.addon.AddonDescription;
 import dev.darkblade.croppy.api.addon.AddonState;
 import dev.darkblade.croppy.api.addon.CroppyAddon;
+import dev.darkblade.croppy.api.glyph.GlyphDefinition;
+import dev.darkblade.croppy.api.guide.GuideDefinition;
 import dev.darkblade.croppy.api.i18n.LocaleRef;
 import dev.darkblade.croppy.api.identifier.Key;
 import dev.darkblade.croppy.api.logging.CroppyLogger;
@@ -15,6 +17,8 @@ import dev.darkblade.croppy.core.addon.AddonGraphValidator;
 import dev.darkblade.croppy.core.addon.AddonResourceCategory;
 import dev.darkblade.croppy.core.addon.DefaultAddonManager;
 import dev.darkblade.croppy.core.crafting.YamlCraftingRecipeLoader;
+import dev.darkblade.croppy.core.glyph.YamlGlyphLoader;
+import dev.darkblade.croppy.core.guide.YamlGuideLoader;
 import dev.darkblade.croppy.core.i18n.DefaultMessageCatalog;
 import dev.darkblade.croppy.core.i18n.LocaleValidationReport;
 import dev.darkblade.croppy.core.i18n.LocaleValidator;
@@ -130,6 +134,8 @@ public class PaperAddonManager extends DefaultAddonManager {
         STATION,
         MENU,
         PAINTING,
+        GLYPH,
+        GUIDE,
         INTERACTION,
         CONSUME_EFFECT,
         STATUS_EFFECT
@@ -182,6 +188,8 @@ public class PaperAddonManager extends DefaultAddonManager {
             case STATION -> context.getRegisteredStations();
             case MENU -> context.getRegisteredMenus();
             case PAINTING -> context.getRegisteredPaintings();
+            case GLYPH -> context.getRegisteredGlyphs();
+            case GUIDE -> context.getRegisteredGuides();
             case INTERACTION -> context.getRegisteredInteractions();
             case CONSUME_EFFECT -> context.getRegisteredConsumeEffects();
             case STATUS_EFFECT -> context.getRegisteredStatusEffects();
@@ -564,6 +572,8 @@ public class PaperAddonManager extends DefaultAddonManager {
         appendSummaryCount(parts, context.getRegisteredProcesses().size(), "process", "processes");
         appendSummaryCount(parts, context.getRegisteredMenus().size(), "menu", "menus");
         appendSummaryCount(parts, context.getRegisteredPaintings().size(), "painting", "paintings");
+        appendSummaryCount(parts, context.getRegisteredGlyphs().size(), "glyph", "glyphs");
+        appendSummaryCount(parts, context.getRegisteredGuides().size(), "guide", "guides");
         appendSummaryCount(parts, context.getRegisteredInteractions().size(), "interaction", "interactions");
         return parts.isEmpty() ? "" : " (" + String.join(", ", parts) + ")";
     }
@@ -751,6 +761,52 @@ public class PaperAddonManager extends DefaultAddonManager {
                 }
             } catch (IOException e) {
                 logger.warn(LogChannel.ADDON, "Error scanning addon crafting directory: " + craftingDir, e);
+            }
+        }
+
+        // 9. Load declarative glyphs
+        Path glyphsDir = root.resolve("glyphs");
+        if (Files.exists(glyphsDir) && Files.isDirectory(glyphsDir) && core.getGlyphRegistry() != null) {
+            YamlGlyphLoader glyphLoader = new YamlGlyphLoader();
+            String defaultNs = context.getDescription().namespace();
+            try (Stream<Path> stream = Files.walk(glyphsDir)) {
+                for (Path file : (Iterable<Path>) stream.filter(p -> p.toString().endsWith(".yml") || p.toString().endsWith(".yaml"))::iterator) {
+                    try (InputStream in = Files.newInputStream(file)) {
+                        List<GlyphDefinition> glyphs = glyphLoader.load(in, file.getFileName().toString(), defaultNs);
+                        for (GlyphDefinition glyph : glyphs) {
+                            core.getGlyphRegistry().register(glyph);
+                            context.trackGlyph(glyph.getKey());
+                            addonLogger.debug(LogChannel.LOADER, () -> "Loaded addon glyph '" + glyph.getKey() + "' from " + file.getFileName());
+                        }
+                    } catch (Exception e) {
+                        logger.warn(LogChannel.ADDON, "Failed to load glyph from " + file, e);
+                    }
+                }
+            } catch (IOException e) {
+                logger.warn(LogChannel.ADDON, "Error scanning addon glyphs directory: " + glyphsDir, e);
+            }
+        }
+
+        // 10. Load declarative guides
+        Path guidesDir = root.resolve("guides");
+        if (Files.exists(guidesDir) && Files.isDirectory(guidesDir) && core.getGuideRegistry() != null) {
+            YamlGuideLoader guideLoader = new YamlGuideLoader();
+            String defaultNs = context.getDescription().namespace();
+            try (Stream<Path> stream = Files.walk(guidesDir)) {
+                for (Path file : (Iterable<Path>) stream.filter(p -> p.toString().endsWith(".yml") || p.toString().endsWith(".yaml"))::iterator) {
+                    try (InputStream in = Files.newInputStream(file)) {
+                        List<GuideDefinition> guides = guideLoader.load(in, file.getFileName().toString(), defaultNs);
+                        for (GuideDefinition guide : guides) {
+                            core.getGuideRegistry().register(guide);
+                            context.trackGuide(guide.getKey());
+                            addonLogger.debug(LogChannel.LOADER, () -> "Loaded addon guide '" + guide.getKey() + "' from " + file.getFileName());
+                        }
+                    } catch (Exception e) {
+                        logger.warn(LogChannel.ADDON, "Failed to load guide from " + file, e);
+                    }
+                }
+            } catch (IOException e) {
+                logger.warn(LogChannel.ADDON, "Error scanning addon guides directory: " + guidesDir, e);
             }
         }
     }
@@ -964,7 +1020,7 @@ public class PaperAddonManager extends DefaultAddonManager {
         if (dataFolder == null || !Files.exists(dataFolder) || !Files.isDirectory(dataFolder)) {
             return Set.of();
         }
-        String[] contentDirs = {"items", "crops", "recipes", "stations", "processes", "menus", "interactions", "crafting"};
+        String[] contentDirs = {"items", "crops", "recipes", "stations", "processes", "menus", "interactions", "crafting", "glyphs", "guides"};
         Set<String> paths = new HashSet<>();
         for (String dirName : contentDirs) {
             Path subDir = dataFolder.resolve(dirName);
@@ -995,6 +1051,9 @@ public class PaperAddonManager extends DefaultAddonManager {
         YamlMenuLoader menuLoader = new YamlMenuLoader();
         YamlInteractionLoader interactionLoader = new YamlInteractionLoader();
         YamlCraftingRecipeLoader craftingLoader = new YamlCraftingRecipeLoader();
+        YamlGlyphLoader glyphLoader = new YamlGlyphLoader();
+        YamlGuideLoader guideLoader = new YamlGuideLoader();
+        String defaultNs = context.getDescription().namespace();
 
         try (JarFile jar = new JarFile(jarPath.toFile())) {
             List<JarEntry> yamlEntries = new java.util.ArrayList<>();
@@ -1113,6 +1172,32 @@ public class PaperAddonManager extends DefaultAddonManager {
                         logger.warn(LogChannel.ADDON, "Failed to load crafting recipe from " + name + " in " + jarPath.getFileName(), e);
                     }
                 }
+                // 9. Declarative glyphs
+                else if (name.startsWith("glyphs/") && core.getGlyphRegistry() != null) {
+                    try (InputStream in = jar.getInputStream(entry)) {
+                        List<GlyphDefinition> glyphs = glyphLoader.load(in, name, defaultNs);
+                        for (GlyphDefinition glyph : glyphs) {
+                            core.getGlyphRegistry().register(glyph);
+                            context.trackGlyph(glyph.getKey());
+                            addonLogger.debug(LogChannel.LOADER, () -> "Loaded addon glyph '" + glyph.getKey() + "' from " + name);
+                        }
+                    } catch (Exception e) {
+                        logger.warn(LogChannel.ADDON, "Failed to load glyph from " + name + " in " + jarPath.getFileName(), e);
+                    }
+                }
+                // 10. Declarative guides
+                else if (name.startsWith("guides/") && core.getGuideRegistry() != null) {
+                    try (InputStream in = jar.getInputStream(entry)) {
+                        List<GuideDefinition> guides = guideLoader.load(in, name, defaultNs);
+                        for (GuideDefinition guide : guides) {
+                            core.getGuideRegistry().register(guide);
+                            context.trackGuide(guide.getKey());
+                            addonLogger.debug(LogChannel.LOADER, () -> "Loaded addon guide '" + guide.getKey() + "' from " + name);
+                        }
+                    } catch (Exception e) {
+                        logger.warn(LogChannel.ADDON, "Failed to load guide from " + name + " in " + jarPath.getFileName(), e);
+                    }
+                }
             }
         } catch (IOException e) {
             logger.warn(LogChannel.ADDON, "Error reading JAR file " + jarPath, e);
@@ -1128,7 +1213,9 @@ public class PaperAddonManager extends DefaultAddonManager {
         if (name.startsWith("menus/")) return 5;
         if (name.startsWith("interactions/")) return 6;
         if (name.startsWith("crafting/")) return 7;
-        return 8;
+        if (name.startsWith("glyphs/")) return 8;
+        if (name.startsWith("guides/")) return 9;
+        return 10;
     }
 
     @Override

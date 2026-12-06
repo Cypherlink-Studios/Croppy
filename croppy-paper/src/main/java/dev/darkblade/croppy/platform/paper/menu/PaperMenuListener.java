@@ -1,6 +1,8 @@
 package dev.darkblade.croppy.platform.paper.menu;
 
+import dev.darkblade.croppy.api.crafting.CraftingRecipeRegistry;
 import dev.darkblade.croppy.api.discovery.RecipeDiscoveryEngine;
+import dev.darkblade.croppy.api.guide.GuideRegistry;
 import dev.darkblade.croppy.api.recipe.KnowledgeState;
 import dev.darkblade.croppy.api.recipe.RecipeRegistry;
 
@@ -73,6 +75,11 @@ public final class PaperMenuListener implements Listener {
     private RecipeDetailMenuController recipeDetailController;
     private CompendiumMenuController compendiumController;
     private ItemCatalogController itemCatalogController;
+    private CraftingMenuController craftingMenuController;
+    private CraftingDetailMenuController craftingDetailController;
+    private CraftingRecipeRegistry craftingRecipeRegistry;
+    private GuideMenuController guideMenuController;
+    private GuideRegistry guideRegistry;
 
     public PaperMenuListener(
             Plugin plugin,
@@ -122,6 +129,33 @@ public final class PaperMenuListener implements Listener {
 
     public void setItemCatalogController(ItemCatalogController itemCatalogController) {
         this.itemCatalogController = itemCatalogController;
+    }
+
+    public void setCraftingControllers(
+            CraftingMenuController craftingMenuController,
+            CraftingDetailMenuController craftingDetailController,
+            CraftingRecipeRegistry craftingRecipeRegistry
+    ) {
+        this.craftingMenuController = craftingMenuController;
+        this.craftingDetailController = craftingDetailController;
+        this.craftingRecipeRegistry = craftingRecipeRegistry;
+    }
+
+    public void setGuideController(GuideMenuController guideMenuController, GuideRegistry guideRegistry) {
+        this.guideMenuController = guideMenuController;
+        this.guideRegistry = guideRegistry;
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onPlayerQuit(org.bukkit.event.player.PlayerQuitEvent event) {
+        if (event.getPlayer() == null) {
+            return;
+        }
+        java.util.UUID id = event.getPlayer().getUniqueId();
+        if (recipeDetailController != null) recipeDetailController.clearActiveRecipe(id);
+        if (craftingMenuController != null) craftingMenuController.clearSession(id);
+        if (craftingDetailController != null) craftingDetailController.clearState(id);
+        if (guideMenuController != null) guideMenuController.clearSession(id);
     }
 
     public void setExperimentationHandler(dev.darkblade.croppy.platform.paper.discovery.StationExperimentationHandler experimentationHandler) {
@@ -288,11 +322,62 @@ public final class PaperMenuListener implements Listener {
             return;
         }
 
-        // 2. Back button click in recipe detail menu
+        // 2. Back button + crafting cross-link clicks in recipe detail menu
         if (RecipeDetailMenuController.DETAIL_MENU_KEY.equals(holder.getMenu().getKey())) {
             String action = pdc.get(new NamespacedKey("croppy", "action"), PersistentDataType.STRING);
             if ("compendium_back".equalsIgnoreCase(action) && compendiumController != null) {
                 compendiumController.backToCompendium(player);
+                return;
+            }
+            String craftKeyStr = pdc.get(CraftingMenuController.CRAFTING_RECIPE_KEY, PersistentDataType.STRING);
+            if (craftKeyStr != null && craftingDetailController != null && craftingRecipeRegistry != null) {
+                Key craftKey = Key.parse(craftKeyStr);
+                craftingRecipeRegistry.get(craftKey).ifPresent(craftRecipe -> {
+                    dev.darkblade.croppy.api.recipe.RecipeDefinition active = (recipeDetailController != null)
+                            ? recipeDetailController.getActiveRecipe(player.getUniqueId()).orElse(null)
+                            : null;
+                    craftingDetailController.openFromRecipeDetail(player, craftRecipe, active);
+                });
+            }
+            return;
+        }
+
+        // 2b. Crafting browser menu interactions (category tabs + recipe cards)
+        if (CraftingMenuController.CRAFTING_MENU_KEY.equals(holder.getMenu().getKey())) {
+            String catStr = pdc.get(CraftingMenuController.CRAFTING_CATEGORY_KEY, PersistentDataType.STRING);
+            if (catStr != null && craftingMenuController != null) {
+                craftingMenuController.setCategory(player, catStr);
+                return;
+            }
+            String craftKeyStr = pdc.get(CraftingMenuController.CRAFTING_RECIPE_KEY, PersistentDataType.STRING);
+            if (craftKeyStr != null && craftingDetailController != null && craftingRecipeRegistry != null) {
+                craftingRecipeRegistry.get(Key.parse(craftKeyStr))
+                        .ifPresent(craftRecipe -> craftingDetailController.openFromBrowser(player, craftRecipe));
+            }
+            return;
+        }
+
+        // 2c. Crafting detail menu interactions (sub-ingredient drill-down)
+        if (CraftingDetailMenuController.DETAIL_MENU_KEY.equals(holder.getMenu().getKey())) {
+            String craftKeyStr = pdc.get(CraftingMenuController.CRAFTING_RECIPE_KEY, PersistentDataType.STRING);
+            if (craftKeyStr != null && craftingDetailController != null && craftingRecipeRegistry != null) {
+                craftingRecipeRegistry.get(Key.parse(craftKeyStr))
+                        .ifPresent(subRecipe -> craftingDetailController.openSubRecipe(player, subRecipe));
+            }
+            return;
+        }
+
+        // 2d. Guides index menu interactions (category tabs + chapter cards -> native Book)
+        if (GuideMenuController.GUIDE_MENU_KEY.equals(holder.getMenu().getKey())) {
+            String catKeyStr = pdc.get(GuideMenuController.GUIDE_CATEGORY_KEY, PersistentDataType.STRING);
+            if (catKeyStr != null && guideMenuController != null) {
+                guideMenuController.setCategory(player, Key.parse(catKeyStr));
+                return;
+            }
+            String guideKeyStr = pdc.get(GuideMenuController.GUIDE_KEY, PersistentDataType.STRING);
+            if (guideKeyStr != null && guideMenuController != null && guideRegistry != null) {
+                guideRegistry.get(Key.parse(guideKeyStr))
+                        .ifPresent(guide -> guideMenuController.openGuideBook(player, guide));
             }
             return;
         }

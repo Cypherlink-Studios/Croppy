@@ -1,0 +1,11 @@
+id: "croppy:stations_and_heat"
+category: "croppy:stations"
+order: 30
+icon: "croppy:stove"
+title: "<i18n:guide.stations_and_heat.title>"
+subtitle: "<i18n:guide.stations_and_heat.subtitle>"
+author: "Croppy"
+pages:
+  - "<i18n:guide.stations_and_heat.page_1>"
+  - "<i18n:guide.stations_and_heat.page_2>"
+  - "<i18n:guide.stations_and_heat.page_3>"

@@ -1,0 +1,56 @@
+id: "croppy:compendium_hub_menu"
+title: "<i18n:compendium.hub.title>"
+rows: 3
+pattern:
+  - "X X X X X X X X X"
+  - "X X R X C X G X X"
+  - "X X X X ? X X X X"
+
+elements:
+  'X':
+    type: DECORATION
+    item:
+      material: "minecraft:gray_stained_glass_pane"
+      name: " "
+
+  'R':
+    type: ACTION
+    item:
+      material: "minecraft:cauldron"
+      name: "<i18n:compendium.hub.recipes.name>"
+      lore:
+        - "<i18n:compendium.hub.recipes.desc>"
+    actions:
+      - type: PLAYER_COMMAND
+        target: "croppy recipes"
+
+  'C':
+    type: ACTION
+    item:
+      material: "minecraft:crafting_table"
+      name: "<i18n:compendium.hub.crafting.name>"
+      lore:
+        - "<i18n:compendium.hub.crafting.desc>"
+    actions:
+      - type: PLAYER_COMMAND
+        target: "croppy crafting"
+
+  'G':
+    type: ACTION
+    item:
+      material: "minecraft:writable_book"
+      name: "<i18n:compendium.hub.guides.name>"
+      lore:
+        - "<i18n:compendium.hub.guides.desc>"
+    actions:
+      - type: PLAYER_COMMAND
+        target: "croppy guide"
+
+  '?':
+    type: STATUS
+    item:
+      material: "minecraft:knowledge_book"
+      name: "<i18n:compendium.hub.overview.name>"
+      lore:
+        - "<i18n:compendium.hub.overview.line1>"
+        - "<i18n:compendium.hub.overview.line2>"

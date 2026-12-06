@@ -70,8 +70,9 @@ public class PaperAddonMessenger implements AddonMessenger {
         }
         LocaleRef locale = translations.resolveLocale(recipient);
         MessageKey key = translations.toScopedKey(localKey);
+        UUID playerId = (recipient instanceof MessageRecipient.PlayerRecipient pr) ? pr.playerId() : null;
         Component body = messageService.renderWithReplacements(
-                locale, key, buildRawReplacements(args), buildTagResolvers(args));
+                playerId, locale, key, buildRawReplacements(args), buildTagResolvers(args));
 
         PrefixMode mode = prefixMode != null ? prefixMode : PrefixMode.ADDON_OR_CORE;
         Optional<Component> prefix = resolvePrefix(locale, mode);
@@ -100,7 +101,7 @@ public class PaperAddonMessenger implements AddonMessenger {
         LocaleRef locale = translations.resolveLocale(recipient);
         MessageKey key = translations.toScopedKey(localKey);
         Component body = messageService.renderWithReplacements(
-                locale, key, buildRawReplacements(args), buildTagResolvers(args));
+                playerId, locale, key, buildRawReplacements(args), buildTagResolvers(args));
         audience.sendActionBar(body);
     }
 
@@ -120,10 +121,10 @@ public class PaperAddonMessenger implements AddonMessenger {
         var tagArgs = buildTagResolvers(args);
 
         Component title = (titleKey != null && !titleKey.isBlank())
-                ? messageService.renderWithReplacements(locale, translations.toScopedKey(titleKey), rawArgs, tagArgs)
+                ? messageService.renderWithReplacements(playerId, locale, translations.toScopedKey(titleKey), rawArgs, tagArgs)
                 : Component.empty();
         Component subtitle = (subtitleKey != null && !subtitleKey.isBlank())
-                ? messageService.renderWithReplacements(locale, translations.toScopedKey(subtitleKey), rawArgs, tagArgs)
+                ? messageService.renderWithReplacements(playerId, locale, translations.toScopedKey(subtitleKey), rawArgs, tagArgs)
                 : Component.empty();
 
         Title.Times times = Title.Times.times(

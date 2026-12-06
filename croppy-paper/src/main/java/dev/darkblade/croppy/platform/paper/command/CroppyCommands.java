@@ -34,7 +34,15 @@ import dev.darkblade.croppy.platform.paper.i18n.PaperMessageService;
 import dev.darkblade.croppy.platform.paper.item.ItemFactory;
 import dev.darkblade.croppy.platform.paper.logging.LogStyle;
 import dev.darkblade.croppy.platform.paper.logging.PaperCroppyLogger;
+import dev.darkblade.croppy.api.crafting.CraftingRecipe;
+import dev.darkblade.croppy.api.crafting.CraftingRecipeRegistry;
+import dev.darkblade.croppy.api.guide.GuideDefinition;
+import dev.darkblade.croppy.api.guide.GuideRegistry;
+import dev.darkblade.croppy.platform.paper.menu.CompendiumHubController;
 import dev.darkblade.croppy.platform.paper.menu.CompendiumMenuController;
+import dev.darkblade.croppy.platform.paper.menu.CraftingDetailMenuController;
+import dev.darkblade.croppy.platform.paper.menu.CraftingMenuController;
+import dev.darkblade.croppy.platform.paper.menu.GuideMenuController;
 import dev.darkblade.croppy.platform.paper.menu.ItemCatalogController;
 import dev.darkblade.croppy.platform.paper.service.CropInspectorService;
 import dev.darkblade.croppy.platform.paper.service.CropTargetResolver;
@@ -95,6 +103,12 @@ public class CroppyCommands {
     private RecipeDiscoveryEngine discoveryEngine;
     private RecipeKnowledgeStorage recipeStorage;
     private CompendiumMenuController compendiumController;
+    private CompendiumHubController compendiumHubController;
+    private CraftingMenuController craftingMenuController;
+    private CraftingDetailMenuController craftingDetailController;
+    private CraftingRecipeRegistry craftingRecipeRegistry;
+    private GuideMenuController guideMenuController;
+    private GuideRegistry guideRegistry;
     private RecipeCategoryRegistry recipeCategoryRegistry;
     private ItemCatalogController itemCatalogController;
     private ItemCategoryRegistry itemCategoryRegistry;
@@ -307,6 +321,22 @@ public class CroppyCommands {
         this.recipeCategoryRegistry = recipeCategoryRegistry;
     }
 
+    public void setCompendiumExtensions(
+            CompendiumHubController compendiumHubController,
+            CraftingMenuController craftingMenuController,
+            CraftingDetailMenuController craftingDetailController,
+            CraftingRecipeRegistry craftingRecipeRegistry,
+            GuideMenuController guideMenuController,
+            GuideRegistry guideRegistry
+    ) {
+        this.compendiumHubController = compendiumHubController;
+        this.craftingMenuController = craftingMenuController;
+        this.craftingDetailController = craftingDetailController;
+        this.craftingRecipeRegistry = craftingRecipeRegistry;
+        this.guideMenuController = guideMenuController;
+        this.guideRegistry = guideRegistry;
+    }
+
     private void sendPrefixed(CommandSender sender, MessageKey key, Object... args) {
         if (messageService != null) {
             messageService.sendPrefixedMessage(sender, key, PaperMessageService.rawArgs(args), PaperMessageService.args(args));
@@ -401,6 +431,35 @@ public class CroppyCommands {
             }
         } else {
             actions.addAll(List.of("bakery", "soups", "cooking", "beverages", "preserves"));
+        }
+        return actions;
+    }
+
+    @Suggestions("crafting_actions")
+    public List<String> suggestCraftingActions(CommandContext<Source> context, CommandInput input) {
+        List<String> actions = new ArrayList<>(List.of("all", "next", "prev", "catnext", "catprev", "back", "search", "clear", "view"));
+        if (craftingMenuController != null) {
+            for (String cat : craftingMenuController.resolveAvailableCategories()) {
+                if (!actions.contains(cat)) {
+                    actions.add(cat);
+                }
+            }
+        }
+        return actions;
+    }
+
+    @Suggestions("guide_actions")
+    public List<String> suggestGuideActions(CommandContext<Source> context, CommandInput input) {
+        List<String> actions = new ArrayList<>(List.of("all", "next", "prev", "catnext", "catprev", "read"));
+        if (guideRegistry != null) {
+            for (GuideDefinition guide : guideRegistry.getOrdered()) {
+                if (!actions.contains(guide.key().value())) {
+                    actions.add(guide.key().value());
+                }
+                if (!actions.contains(guide.key().asString())) {
+                    actions.add(guide.key().asString());
+                }
+            }
         }
         return actions;
     }
@@ -938,6 +997,197 @@ public class CroppyCommands {
         }
 
         compendiumController.setCategory(player, catKey);
+    }
+
+    @Command("croppy compendium")
+    public void openCompendiumHub(Source source) {
+        CommandSender sender = source.source();
+        if (!(sender instanceof Player player)) {
+            sendPrefixed(sender, MessageKey.of("command.player-only"));
+            return;
+        }
+        if (compendiumHubController != null) {
+            compendiumHubController.openHub(player);
+        } else if (compendiumController != null) {
+            compendiumController.openCompendium(player, RecipeCategory.ALL.getKey(), 1);
+        } else {
+            sendPrefixed(player, MessageKey.of("recipe.compendium_unavailable"));
+        }
+    }
+
+    @Command("croppy crafting [action] [query]")
+    public void openCraftingCompendium(
+            Source source,
+            @Argument(value = "action", suggestions = "crafting_actions") @Nullable String action,
+            @Argument(value = "query") @Nullable @Greedy String query
+    ) {
+        CommandSender sender = source.source();
+        if (!(sender instanceof Player player)) {
+            sendPrefixed(sender, MessageKey.of("command.player-only"));
+            return;
+        }
+        if (craftingMenuController == null) {
+            sendPrefixed(player, MessageKey.of("recipe.compendium_unavailable"));
+            return;
+        }
+
+        if (action == null || action.isBlank() || "all".equalsIgnoreCase(action)) {
+            craftingMenuController.openBrowser(player);
+            return;
+        }
+        if ("next".equalsIgnoreCase(action)) {
+            craftingMenuController.nextPage(player);
+            return;
+        }
+        if ("prev".equalsIgnoreCase(action) || "previous".equalsIgnoreCase(action)) {
+            craftingMenuController.prevPage(player);
+            return;
+        }
+        if ("catnext".equalsIgnoreCase(action)) {
+            craftingMenuController.nextCategoryPage(player);
+            return;
+        }
+        if ("catprev".equalsIgnoreCase(action)) {
+            craftingMenuController.prevCategoryPage(player);
+            return;
+        }
+        if ("back".equalsIgnoreCase(action)) {
+            if (craftingDetailController != null) {
+                craftingDetailController.goBack(player);
+            } else {
+                craftingMenuController.reopenCurrent(player);
+            }
+            return;
+        }
+        if ("clear".equalsIgnoreCase(action)) {
+            craftingMenuController.clearFilters(player);
+            return;
+        }
+        if ("view".equalsIgnoreCase(action) && query != null && !query.isBlank() && craftingDetailController != null && craftingRecipeRegistry != null) {
+            String target = query.trim();
+            Optional<CraftingRecipe> found = resolveCraftingRecipe(target);
+            if (found.isPresent()) {
+                craftingDetailController.openDirect(player, found.get());
+            } else {
+                sendPrefixed(player, MessageKey.of("recipe.unknown_recipe"), "recipe", target);
+            }
+            return;
+        }
+        if ("search".equalsIgnoreCase(action)) {
+            if (query == null || query.isBlank()) {
+                if (chatPromptService != null) {
+                    chatPromptService.startSearchPrompt(
+                            player,
+                            q -> {
+                                if (q == null || q.isBlank()) {
+                                    craftingMenuController.setSearchQuery(player, null);
+                                } else {
+                                    craftingMenuController.setSearchQuery(player, q);
+                                    sendPrefixed(player, MessageKey.of("compendium.filter.search"), "query", q);
+                                }
+                            },
+                            () -> craftingMenuController.reopenCurrent(player)
+                    );
+                } else {
+                    craftingMenuController.setSearchQuery(player, null);
+                }
+            } else {
+                craftingMenuController.setSearchQuery(player, query.trim());
+                sendPrefixed(player, MessageKey.of("compendium.filter.search"), "query", query.trim());
+            }
+            return;
+        }
+
+        craftingMenuController.setCategory(player, action);
+    }
+
+    @Command("croppy guide [action] [target]")
+    public void openGuides(
+            Source source,
+            @Argument(value = "action", suggestions = "guide_actions") @Nullable String action,
+            @Argument(value = "target") @Nullable @Greedy String target
+    ) {
+        CommandSender sender = source.source();
+        if (!(sender instanceof Player player)) {
+            sendPrefixed(sender, MessageKey.of("command.player-only"));
+            return;
+        }
+        if (guideMenuController == null) {
+            sendPrefixed(player, MessageKey.of("recipe.compendium_unavailable"));
+            return;
+        }
+
+        if (action == null || action.isBlank() || "all".equalsIgnoreCase(action)) {
+            guideMenuController.openIndex(player);
+            return;
+        }
+        if ("next".equalsIgnoreCase(action)) {
+            guideMenuController.nextPage(player);
+            return;
+        }
+        if ("prev".equalsIgnoreCase(action) || "previous".equalsIgnoreCase(action)) {
+            guideMenuController.prevPage(player);
+            return;
+        }
+        if ("catnext".equalsIgnoreCase(action)) {
+            guideMenuController.nextCategoryPage(player);
+            return;
+        }
+        if ("catprev".equalsIgnoreCase(action)) {
+            guideMenuController.prevCategoryPage(player);
+            return;
+        }
+        if ("read".equalsIgnoreCase(action) && target != null && !target.isBlank()) {
+            Optional<GuideDefinition> found = guideMenuController.findGuide(target);
+            if (found.isPresent()) {
+                guideMenuController.openGuideBook(player, found.get());
+            } else {
+                sendPrefixed(player, MessageKey.of("compendium.guide.unknown"), "guide", target.trim());
+            }
+            return;
+        }
+
+        // Direct guide id lookup (e.g., /croppy guide getting_started)
+        Optional<GuideDefinition> directGuide = guideMenuController.findGuide(action);
+        if (directGuide.isPresent()) {
+            guideMenuController.openGuideBook(player, directGuide.get());
+            return;
+        }
+
+        // Otherwise attempt category match
+        Key catKey = guideMenuController.resolveAvailableCategories().stream()
+                .filter(c -> c.value().equalsIgnoreCase(action) || c.asString().equalsIgnoreCase(action))
+                .findFirst()
+                .orElse(null);
+        if (catKey != null) {
+            guideMenuController.setCategory(player, catKey);
+            return;
+        }
+
+        sendPrefixed(player, MessageKey.of("compendium.guide.unknown"), "guide", action);
+    }
+
+    private Optional<CraftingRecipe> resolveCraftingRecipe(String raw) {
+        if (craftingRecipeRegistry == null || raw == null || raw.isBlank()) {
+            return Optional.empty();
+        }
+        try {
+            Key parsed = raw.contains(":") ? Key.parse(raw) : Key.of(Key.DEFAULT_NAMESPACE, raw);
+            Optional<CraftingRecipe> exact = craftingRecipeRegistry.get(parsed);
+            if (exact.isPresent()) {
+                return exact;
+            }
+            if (craftingDetailController != null) {
+                Optional<CraftingRecipe> byResult = craftingDetailController.findByResultItem(parsed);
+                if (byResult.isPresent()) {
+                    return byResult;
+                }
+            }
+        } catch (IllegalArgumentException ignored) {
+        }
+        return craftingRecipeRegistry.values().stream()
+                .filter(r -> r.key().value().equalsIgnoreCase(raw) || r.resultItemKey().value().equalsIgnoreCase(raw))
+                .findFirst();
     }
 
     @Command("croppy recipe give <target> <recipe>")

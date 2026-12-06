@@ -110,4 +110,21 @@ public record MenuDefinition(
         }
         return List.copyOf(slots);
     }
+
+    /**
+     * Returns an ordered list of 0-based slot indices whose pattern symbol matches the specified character.
+     *
+     * @param symbol pattern character symbol
+     * @return ordered slot indices
+     */
+    public List<Integer> getSlotIndicesForSymbol(char symbol) {
+        List<Integer> slots = new ArrayList<>();
+        int total = size();
+        for (int i = 0; i < total; i++) {
+            if (getSymbolAt(i) == symbol) {
+                slots.add(i);
+            }
+        }
+        return List.copyOf(slots);
+    }
 }

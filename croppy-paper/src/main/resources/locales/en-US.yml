@@ -193,7 +193,10 @@ compendium:
     yields: "<gray>Yields: <yellow><amount>x</yellow></gray>"
     click-to-inspect: "<yellow>▶ Click to inspect cooking steps</yellow>"
     active-filter: "<green>✔ Currently Active Filter</green>"
+    category-active: "<green>✔ Active filter</green>"
     category-click: "<gray>Click to filter recipes.</gray>"
+    cat-prev: "<yellow><bold>« Previous Categories</bold></yellow>"
+    cat-next: "<yellow><bold>Next Categories »</bold></yellow>"
     ready-filter-on: "<green><bold>Ready to Cook: ON</bold></green>"
     ready-filter-off: "<gray><bold>Ready to Cook: OFF</bold></gray>"
     required-ingredients: "<yellow>Required Ingredients:</yellow>"
@@ -268,6 +271,82 @@ compendium:
     ready-on: "<green>Filtering: showing dishes ready to cook.</green>"
     ready-off: "<gray>Filtering: showing all accessible dishes.</gray>"
     search: "<yellow>Filtering dishes matching: <white><query></white>.</yellow>"
+  nav:
+    hub: "<gold><bold>« Compendium Hub</bold></gold>"
+    hub-lore: "<gray>Return to the main Compendium Hub.</gray>"
+    prev-page: "<yellow><bold>Previous Page</bold></yellow>"
+    next-page: "<yellow><bold>Next Page</bold></yellow>"
+    back: "<yellow><bold>« Back</bold></yellow>"
+    back-lore: "<gray>Return to the previous screen.</gray>"
+  hub:
+    title: "<dark_green><bold>Croppy Compendium</bold></dark_green>"
+    click-open: "<yellow>▶ Click to open</yellow>"
+    recipes:
+      name: "<gold><bold>Culinary Recipes</bold></gold>"
+      desc: "<gray>Browse workstation recipes, steps, and temperatures.</gray>"
+      count: "<gray>Discovered: <green><discovered></green><dark_gray>/</dark_gray><yellow><total></yellow></gray>"
+    crafting:
+      name: "<aqua><bold>3x3 Crafting Recipes</bold></aqua>"
+      desc: "<gray>Learn how to craft tools, watering cans, fertilizers, and stations.</gray>"
+      count: "<gray>Available: <aqua><total></aqua></gray>"
+    guides:
+      name: "<green><bold>Guides & Tutorials</bold></green>"
+      desc: "<gray>Read illustrated chapters on farming, stations, and addon mechanics.</gray>"
+      count: "<gray>Chapters: <green><total></green></gray>"
+    overview:
+      name: "<gold><bold>Compendium Overview</bold></gold>"
+      line1: "<gray>Use <yellow>/croppy recipes</yellow>, <aqua>/croppy crafting</aqua>,</gray>"
+      line2: "<gray>or <green>/croppy guide</green> as direct shortcuts.</gray>"
+  crafting:
+    title: "<dark_aqua><bold>3x3 Crafting Recipes</bold></dark_aqua>"
+    type-shaped: "<gray>Type: <aqua>Shaped (3x3)</aqua></gray>"
+    type-shapeless: "<gray>Type: <light_purple>Shapeless</light_purple></gray>"
+    category-line: "<gray>Category: <yellow><category></yellow></gray>"
+    yield-line: "<gray>Yields: <green>x<amount></green></gray>"
+    click-view: "<yellow>▶ Click to view 3x3 pattern</yellow>"
+    overview:
+      name: "<aqua><bold>Crafting Reference</bold></aqua>"
+      category: "<gray>Category: <yellow>{category}</yellow></gray>"
+      page: "<gray>Page: <aqua>{page}</aqua> / <aqua>{max_page}</aqua></gray>"
+    search:
+      name: "<aqua><bold>Search Crafting</bold></aqua>"
+      lore: "<gray>Click to search crafting recipes by name or ingredient.</gray>"
+    category:
+      all: "All Crafting"
+      equipment: "Tools & Equipment"
+      building: "Stations & Blocks"
+      misc: "Miscellaneous"
+      redstone: "Mechanisms"
+    detail:
+      title: "<dark_aqua><bold>Crafting Pattern</bold></dark_aqua>"
+      type-shaped: "<aqua><bold>Shaped Crafting (3x3)</bold></aqua>"
+      type-shaped-desc: "<gray>Arrange ingredients in the exact pattern shown.</gray>"
+      type-shapeless: "<light_purple><bold>Shapeless Crafting</bold></light_purple>"
+      type-shapeless-desc: "<gray>Place these ingredients in any arrangement.</gray>"
+      any-tag: "<yellow>Any <tag></yellow>"
+      in-inventory: "<green>Available in inventory</green>"
+      missing-inventory: "<red>Missing from inventory</red>"
+      click-subrecipe: "<yellow>▶ Click to view crafting recipe</yellow>"
+      overview:
+        name: "<gold><bold>Crafting Table Guide</bold></gold>"
+        line1: "<gray>Craft this item at any standard Crafting Table.</gray>"
+        line2: "<dark_gray>Click craftable ingredients to inspect their recipes.</dark_gray>"
+  guide:
+    title: "<dark_green><bold>Croppy Guides</bold></dark_green>"
+    category-line: "<gray>Topic: <yellow><category></yellow></gray>"
+    pages-line: "<gray>Pages: <aqua><pages></aqua></gray>"
+    click-read: "<green>▶ Click to open book</green>"
+    unknown: "<red>Unknown guide chapter: <white><guide></white>.</red>"
+    overview:
+      name: "<green><bold>Field Manual Index</bold></green>"
+      category: "<gray>Topic: <yellow>{category}</yellow></gray>"
+      page: "<gray>Page: <aqua>{page}</aqua> / <aqua>{max_page}</aqua></gray>"
+    category:
+      all: "All Guides"
+      getting_started: "Getting Started"
+      farming: "Farming & Soil"
+      stations: "Stations & Heat"
+      cooking: "Cooking & Discovery"
 
 prompt:
   temperature-prompt: "<yellow>Enter target temperature (</yellow><white><min>°C - <max>°C</white><yellow>) in chat, or type </yellow><click:suggest_command:cancel><hover:show_text:'<gray>Click to cancel'><red>'cancel'</red></hover></click><yellow>:</yellow>"
@@ -550,3 +629,106 @@ content:
       title: "<gradient:#ffaa00:#ff3300>Skillet</gradient>"
     stove_menu:
       title: "<gradient:#ff8800:#ff3300>Stove Controls</gradient>"
+    compendium_hub_menu:
+      title: "<dark_green><bold>Croppy Compendium</bold></dark_green>"
+    crafting_menu:
+      title: "<dark_aqua><bold>3x3 Crafting Recipes</bold></dark_aqua>"
+    crafting_detail_menu:
+      title: "<dark_aqua><bold>Crafting Pattern</bold></dark_aqua>"
+    guide_menu:
+      title: "<dark_green><bold>Croppy Guides</bold></dark_green>"
+
+guide:
+  getting_started:
+    title: "<dark_green><bold>Getting Started</bold></dark_green>"
+    subtitle: "<gray>Essential tools, commands, and your first steps in Croppy.</gray>"
+    page_1: |
+      <shift:44><glyph:croppy:guide/recipe_book>
+
+      <dark_green><bold>Welcome to Croppy!</bold></dark_green>
+      <black>Croppy connects farming, soil care, thermal stations, and sequential cooking.</black>
+
+      <dark_gray>Open the hub anytime:</dark_gray>
+      <click:run_command:'/croppy compendium'><hover:show_text:'<gray>Click to open Hub'><dark_blue><underlined>/croppy compendium</underlined></dark_blue></hover></click>
+    page_2: |
+      <shift:44><glyph:croppy:guide/inspection_tool>
+
+      <dark_green><bold>Starter Tools</bold></dark_green>
+      <black>Craft these essentials first:</black>
+      <black>• </black><click:run_command:'/croppy crafting view croppy:inspector'><hover:show_text:'<gray>View 3x3 recipe'><dark_blue><underlined>Crop Inspector</underlined></dark_blue></hover></click>
+      <black>• </black><click:run_command:'/croppy crafting view croppy:thermometer'><hover:show_text:'<gray>View 3x3 recipe'><dark_blue><underlined>Thermometer</underlined></dark_blue></hover></click>
+      <black>• </black><click:run_command:'/croppy crafting view croppy:wooden_can'><hover:show_text:'<gray>View 3x3 recipe'><dark_blue><underlined>Wooden Can</underlined></dark_blue></hover></click>
+    page_3: |
+      <dark_green><bold>Quick Shortcuts</bold></dark_green>
+      <black>• </black><click:run_command:'/croppy recipes'><hover:show_text:'<gray>Open Culinary Recipes'><dark_blue><underlined>Culinary Recipes</underlined></dark_blue></hover></click>
+      <black>• </black><click:run_command:'/croppy crafting'><hover:show_text:'<gray>Open 3x3 Crafting'><dark_blue><underlined>3x3 Crafting List</underlined></dark_blue></hover></click>
+      <black>• </black><click:run_command:'/croppy guide'><hover:show_text:'<gray>Return to Guides'><dark_green><underlined>« Back to Guides</underlined></dark_green></hover></click>
+
+  farming_basics:
+    title: "<dark_green><bold>Farming & Soil</bold></dark_green>"
+    subtitle: "<gray>Hydration, light levels, watering cans, and fertilizers.</gray>"
+    page_1: |
+      <shift:44><glyph:croppy:guide/wooden_can>
+
+      <dark_green><bold>Watering & Light</bold></dark_green>
+      <black>Crops grow when soil hydration and light conditions are met. Right-click crops with a watering can to hydrate soil.</black>
+
+      <click:run_command:'/croppy crafting view croppy:wooden_can'><hover:show_text:'<gray>View Watering Can recipe'><dark_blue><underlined>View Watering Can</underlined></dark_blue></hover></click>
+    page_2: |
+      <shift:44><glyph:croppy:guide/growth_fertilizer>
+
+      <dark_green><bold>Fertilizers</bold></dark_green>
+      <black>• <dark_green>Growth</dark_green>: +25% speed</black>
+      <black>• <dark_aqua>Hydrating</dark_aqua>: Keeps soil wet</black>
+      <black>• <gold>Quality</gold>: Higher harvest tier</black>
+
+      <click:run_command:'/croppy crafting view croppy:growth_fertilizer'><hover:show_text:'<gray>View Fertilizer recipe'><dark_blue><underlined>View Fertilizer</underlined></dark_blue></hover></click>
+    page_3: |
+      <dark_green><bold>Inspecting Crops</bold></dark_green>
+      <black>Right-click any planted crop with the Crop Inspector to view growth %, hydration, light, and active nutrients.</black>
+
+      <click:run_command:'/croppy guide'><hover:show_text:'<gray>Return to Guides'><dark_green><underlined>« Back to Guides</underlined></dark_green></hover></click>
+
+  stations_and_heat:
+    title: "<dark_red><bold>Stations & Heat</bold></dark_red>"
+    subtitle: "<gray>Setting up your Stove, cookware, fuel, and target temperatures.</gray>"
+    page_1: |
+      <shift:44><glyph:croppy:guide/thermometer>
+
+      <dark_red><bold>Heat & Stoves</bold></dark_red>
+      <black>Place a Cooking Pot or Skillet on top of a Rustic Stove. Fuel the stove and adjust its target temperature.</black>
+
+      <click:run_command:'/croppy crafting view croppy:stove'><hover:show_text:'<gray>View Stove recipe'><dark_blue><underlined>View Rustic Stove</underlined></dark_blue></hover></click>
+    page_2: |
+      <dark_red><bold>Cookware</bold></dark_red>
+      <black>• </black><click:run_command:'/croppy crafting view croppy:cooking_pot'><hover:show_text:'<gray>View Cooking Pot'><dark_blue><underlined>Cooking Pot</underlined></dark_blue></hover></click><black>: Soups & stews</black>
+      <black>• </black><click:run_command:'/croppy crafting view croppy:skillet'><hover:show_text:'<gray>View Skillet'><dark_blue><underlined>Skillet</underlined></dark_blue></hover></click><black>: Frying & searing</black>
+      <black>Check required heat in Recipe Details.</black>
+    page_3: |
+      <shift:44><glyph:croppy:guide/burnt_food>
+
+      <dark_red><bold>Avoid Burning!</bold></dark_red>
+      <black>Watch phase temperatures and timers. Overheating or ignoring manual steps can spoil ingredients into Burnt Food.</black>
+
+      <click:run_command:'/croppy guide'><hover:show_text:'<gray>Return to Guides'><dark_green><underlined>« Back to Guides</underlined></dark_green></hover></click>
+
+  cooking_and_discovery:
+    title: "<gold><bold>Cooking & Discovery</bold></gold>"
+    subtitle: "<gray>Sequential phases, manual steps, and unlocking new recipes.</gray>"
+    page_1: |
+      <shift:44><glyph:croppy:guide/tomato_soup>
+
+      <gold><bold>Sequential Cooking</bold></gold>
+      <black>Recipes run step-by-step: timed simmering phases and manual interactions (stirring, flipping, or adding tools).</black>
+
+      <click:run_command:'/croppy recipes'><hover:show_text:'<gray>Open Culinary Recipes'><dark_blue><underlined>Open Culinary Recipes</underlined></dark_blue></hover></click>
+    page_2: |
+      <shift:44><glyph:croppy:guide/plate_clean>
+
+      <gold><bold>Discovering Dishes</bold></gold>
+      <black>Experiment with ingredients inside workstations to discover hidden recipes and unlock full step details in your cookbook.</black>
+    page_3: |
+      <gold><bold>Ready-to-Cook Filter</bold></gold>
+      <black>Inside Culinary Recipes, toggle the Cauldron filter to show only dishes you already have ingredients for.</black>
+
+      <click:run_command:'/croppy guide'><hover:show_text:'<gray>Return to Guides'><dark_green><underlined>« Back to Guides</underlined></dark_green></hover></click>

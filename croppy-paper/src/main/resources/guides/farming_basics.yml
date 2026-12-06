@@ -1,0 +1,11 @@
+id: "croppy:farming_basics"
+category: "croppy:farming"
+order: 20
+icon: "croppy:wooden_can"
+title: "<i18n:guide.farming_basics.title>"
+subtitle: "<i18n:guide.farming_basics.subtitle>"
+author: "Croppy"
+pages:
+  - "<i18n:guide.farming_basics.page_1>"
+  - "<i18n:guide.farming_basics.page_2>"
+  - "<i18n:guide.farming_basics.page_3>"

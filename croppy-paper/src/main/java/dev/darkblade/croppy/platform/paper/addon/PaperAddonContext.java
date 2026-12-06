@@ -10,6 +10,10 @@ import dev.darkblade.croppy.api.effect.CustomStatusEffect;
 import dev.darkblade.croppy.api.effect.PlayerEffectService;
 import dev.darkblade.croppy.api.effect.StatusEffectRegistry;
 import dev.darkblade.croppy.api.fertilizer.FertilizerRegistry;
+import dev.darkblade.croppy.api.glyph.GlyphDefinition;
+import dev.darkblade.croppy.api.glyph.GlyphRegistry;
+import dev.darkblade.croppy.api.guide.GuideDefinition;
+import dev.darkblade.croppy.api.guide.GuideRegistry;
 import dev.darkblade.croppy.api.growth.GrowthModifier;
 import dev.darkblade.croppy.api.i18n.AddonMessenger;
 import dev.darkblade.croppy.api.i18n.AddonTranslations;
@@ -94,6 +98,8 @@ public class PaperAddonContext implements AddonContext {
     private final Set<Key> registeredStations = ConcurrentHashMap.newKeySet();
     private final Set<Key> registeredMenus = ConcurrentHashMap.newKeySet();
     private final Set<Key> registeredPaintings = ConcurrentHashMap.newKeySet();
+    private final Set<Key> registeredGlyphs = ConcurrentHashMap.newKeySet();
+    private final Set<Key> registeredGuides = ConcurrentHashMap.newKeySet();
     private final Set<Key> registeredInteractions = ConcurrentHashMap.newKeySet();
     private final Set<Key> registeredConsumeEffects = ConcurrentHashMap.newKeySet();
     private final Set<Key> registeredStatusEffects = ConcurrentHashMap.newKeySet();
@@ -483,6 +489,126 @@ public class PaperAddonContext implements AddonContext {
     }
 
     @Override
+    public GlyphRegistry getGlyphRegistry() {
+        if (core == null || core.getGlyphRegistry() == null) {
+            return null;
+        }
+        GlyphRegistry delegate = core.getGlyphRegistry();
+        return new GlyphRegistry() {
+            @Override
+            public void register(GlyphDefinition entry) {
+                delegate.register(entry);
+                registeredGlyphs.add(entry.getKey());
+            }
+
+            @Override
+            public Optional<GlyphDefinition> get(Key key) {
+                return delegate.get(key);
+            }
+
+            @Override
+            public boolean contains(Key key) {
+                return delegate.contains(key);
+            }
+
+            @Override
+            public java.util.Collection<GlyphDefinition> values() {
+                return delegate.values();
+            }
+
+            @Override
+            public int size() {
+                return delegate.size();
+            }
+
+            @Override
+            public void clear() {
+                for (Key key : registeredGlyphs) {
+                    delegate.unregister(key);
+                }
+                registeredGlyphs.clear();
+            }
+
+            @Override
+            public boolean unregister(Key key) {
+                boolean removed = delegate.unregister(key);
+                registeredGlyphs.remove(key);
+                return removed;
+            }
+
+            @Override
+            public Optional<Character> getCodepoint(Key key) {
+                return delegate.getCodepoint(key);
+            }
+
+            @Override
+            public java.util.Map<Key, Character> getAssignedCodepoints() {
+                return delegate.getAssignedCodepoints();
+            }
+        };
+    }
+
+    @Override
+    public GuideRegistry getGuideRegistry() {
+        if (core == null || core.getGuideRegistry() == null) {
+            return null;
+        }
+        GuideRegistry delegate = core.getGuideRegistry();
+        return new GuideRegistry() {
+            @Override
+            public void register(GuideDefinition entry) {
+                delegate.register(entry);
+                registeredGuides.add(entry.getKey());
+            }
+
+            @Override
+            public Optional<GuideDefinition> get(Key key) {
+                return delegate.get(key);
+            }
+
+            @Override
+            public boolean contains(Key key) {
+                return delegate.contains(key);
+            }
+
+            @Override
+            public java.util.Collection<GuideDefinition> values() {
+                return delegate.values();
+            }
+
+            @Override
+            public int size() {
+                return delegate.size();
+            }
+
+            @Override
+            public void clear() {
+                for (Key key : registeredGuides) {
+                    delegate.unregister(key);
+                }
+                registeredGuides.clear();
+            }
+
+            @Override
+            public boolean unregister(Key key) {
+                boolean removed = delegate.unregister(key);
+                registeredGuides.remove(key);
+                return removed;
+            }
+
+            @Override
+            public java.util.List<GuideDefinition> getOrdered() {
+                return delegate.getOrdered();
+            }
+
+            @Override
+            public java.util.List<GuideDefinition> getByCategory(Key categoryKey) {
+                return delegate.getByCategory(categoryKey);
+            }
+        };
+    }
+
+    @Override
     public Optional<DatabaseService> getDatabaseService() {
         if (core == null) {
             return Optional.empty();
@@ -750,6 +876,26 @@ public class PaperAddonContext implements AddonContext {
 
     public Set<Key> getRegisteredPaintings() {
         return Collections.unmodifiableSet(registeredPaintings);
+    }
+
+    public void trackGlyph(Key key) {
+        if (key != null) {
+            registeredGlyphs.add(key);
+        }
+    }
+
+    public Set<Key> getRegisteredGlyphs() {
+        return Collections.unmodifiableSet(registeredGlyphs);
+    }
+
+    public void trackGuide(Key key) {
+        if (key != null) {
+            registeredGuides.add(key);
+        }
+    }
+
+    public Set<Key> getRegisteredGuides() {
+        return Collections.unmodifiableSet(registeredGuides);
     }
 
     public Set<Key> getRegisteredInteractions() {

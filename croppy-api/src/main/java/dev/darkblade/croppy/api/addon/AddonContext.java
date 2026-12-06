@@ -6,6 +6,8 @@ import dev.darkblade.croppy.api.discovery.RecipeDiscoveryEngine;
 import dev.darkblade.croppy.api.effect.PlayerEffectService;
 import dev.darkblade.croppy.api.effect.StatusEffectRegistry;
 import dev.darkblade.croppy.api.fertilizer.FertilizerRegistry;
+import dev.darkblade.croppy.api.glyph.GlyphRegistry;
+import dev.darkblade.croppy.api.guide.GuideRegistry;
 import dev.darkblade.croppy.api.i18n.AddonMessenger;
 import dev.darkblade.croppy.api.i18n.AddonTranslations;
 import dev.darkblade.croppy.api.interaction.InteractionRegistry;
@@ -146,6 +148,20 @@ public interface AddonContext {
      * @return the global custom painting registry populated from bootstrap definitions
      */
     default PaintingRegistry getPaintingRegistry() {
+        return null;
+    }
+
+    /**
+     * @return the global declarative bitmap glyph registry (tracked per addon when supported)
+     */
+    default GlyphRegistry getGlyphRegistry() {
+        return null;
+    }
+
+    /**
+     * @return the global declarative Compendium guide registry (tracked per addon when supported)
+     */
+    default GuideRegistry getGuideRegistry() {
         return null;
     }
 

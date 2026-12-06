@@ -37,4 +37,14 @@ public interface ResourcePackService {
      * @return total number of players to whom the pack prompt was dispatched
      */
     int sendPackToAll();
+
+    /**
+     * Checks whether the specified player has successfully loaded the companion resource pack.
+     *
+     * @param playerUniqueId the unique identifier of the player
+     * @return true if the player has confirmed loading the pack, false otherwise
+     */
+    default boolean hasLoadedPack(UUID playerUniqueId) {
+        return false;
+    }
 }

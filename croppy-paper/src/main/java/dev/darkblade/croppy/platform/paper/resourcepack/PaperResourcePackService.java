@@ -4,6 +4,8 @@ import com.github.retrooper.packetevents.PacketEvents;
 import com.github.retrooper.packetevents.PacketEventsAPI;
 import com.github.retrooper.packetevents.manager.player.PlayerManager;
 import com.github.retrooper.packetevents.protocol.player.ClientVersion;
+import dev.darkblade.croppy.api.glyph.GlyphDefinition;
+import dev.darkblade.croppy.api.glyph.GlyphRegistry;
 import dev.darkblade.croppy.api.i18n.ItemLocaleMode;
 import dev.darkblade.croppy.api.logging.CroppyLogger;
 import dev.darkblade.croppy.api.logging.JulCroppyLogger;
@@ -14,6 +16,7 @@ import dev.darkblade.croppy.api.painting.PaintingRegistry;
 import dev.darkblade.croppy.api.resourcepack.PackBuildResult;
 import dev.darkblade.croppy.api.resourcepack.ResourcePackCompiler;
 import dev.darkblade.croppy.api.resourcepack.ResourcePackService;
+import dev.darkblade.croppy.core.glyph.GlyphFontCompiler;
 import dev.darkblade.croppy.core.resourcepack.DefaultResourcePackCompiler;
 import dev.darkblade.croppy.platform.paper.CroppyPlugin;
 import dev.darkblade.croppy.platform.paper.config.PluginConfig;
@@ -25,6 +28,7 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerJoinEvent;
+import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.event.player.PlayerResourcePackStatusEvent;
 
 import java.io.File;
@@ -41,8 +45,10 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Function;
 
@@ -63,6 +69,7 @@ public class PaperResourcePackService implements ResourcePackService, Listener {
     private final Path addonsDir;
 
     private final AtomicReference<PackBuildResult> activePack = new AtomicReference<>();
+    private final Set<UUID> loadedPackPlayers = ConcurrentHashMap.newKeySet();
     private final Function<Player, ClientVersion> clientVersionResolver;
     private EmbeddedPackHttpServer httpServer;
 
@@ -102,6 +109,19 @@ public class PaperResourcePackService implements ResourcePackService, Listener {
             Path rootDevBase = Path.of("resourcepack");
             this.basePackDir = Files.exists(rootDevBase) ? rootDevBase : customBase;
         }
+    }
+
+    PaperResourcePackService(Path dataPath, PluginConfig config, CroppyLogger logger) {
+        this.plugin = null;
+        this.config = Objects.requireNonNull(config, "config cannot be null");
+        this.logger = Objects.requireNonNull(logger, "logger cannot be null");
+        this.clientVersionResolver = p -> ClientVersion.UNKNOWN;
+        this.compiler = new DefaultResourcePackCompiler(this.logger);
+        Objects.requireNonNull(dataPath, "dataPath cannot be null");
+        this.exportsDir = dataPath.resolve("exports");
+        this.outputZipFile = exportsDir.resolve("croppy-unified-pack.zip");
+        this.addonsDir = dataPath.resolve("addons");
+        this.basePackDir = dataPath.resolve("resourcepack");
     }
 
     /**
@@ -159,21 +179,34 @@ public class PaperResourcePackService implements ResourcePackService, Listener {
         CompletableFuture<PackBuildResult> future = new CompletableFuture<>();
 
         Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> {
-            Path tempLangRoot = null;
+            Path tempGeneratedRoot = null;
             try {
                 List<Path> addonSources = new ArrayList<>();
-                if (config.getItemLocaleMode() == ItemLocaleMode.HYBRID_RESOURCE_PACK
-                        && plugin.getMessageService() != null) {
-                    tempLangRoot = Files.createTempDirectory("croppy-rp-lang-");
-                    int langCount = ResourcePackLangCompiler.compile(plugin.getMessageService().getCatalog(), tempLangRoot);
-                    if (langCount > 0) {
-                        addonSources.add(tempLangRoot);
+                boolean compileLang = config.getItemLocaleMode() == ItemLocaleMode.HYBRID_RESOURCE_PACK
+                        && plugin.getMessageService() != null;
+                boolean compileGlyphs = plugin.getCore() != null && plugin.getCore().getGlyphRegistry() != null;
+                if (compileLang || compileGlyphs) {
+                    tempGeneratedRoot = Files.createTempDirectory("croppy-rp-gen-");
+                    boolean hasGenerated = false;
+                    if (compileLang) {
+                        int langCount = ResourcePackLangCompiler.compile(plugin.getMessageService().getCatalog(), tempGeneratedRoot);
+                        if (langCount > 0) {
+                            hasGenerated = true;
+                        }
+                    }
+                    if (compileGlyphs) {
+                        GlyphFontCompiler.compile(plugin.getCore().getGlyphRegistry(), tempGeneratedRoot);
+                        hasGenerated = true;
+                    }
+                    if (hasGenerated) {
+                        addonSources.add(tempGeneratedRoot);
                     }
                 }
                 addonSources.addAll(discoverAddonAssetSources());
                 PackBuildResult result = compiler.compile(basePackDir, addonSources, outputZipFile);
                 if (plugin.getCore() != null) {
                     validatePaintingTextures(plugin.getCore().getPaintingRegistry(), outputZipFile, logger);
+                    validateGlyphTextures(plugin.getCore().getGlyphRegistry(), outputZipFile, logger);
                 }
                 activePack.set(result);
                 future.complete(result);
@@ -181,7 +214,7 @@ public class PaperResourcePackService implements ResourcePackService, Listener {
                 logger.error(LogChannel.PACK, "Failed to build unified companion resource pack: " + t.getMessage(), t);
                 future.completeExceptionally(t);
             } finally {
-                deleteDirectoryQuietly(tempLangRoot);
+                deleteDirectoryQuietly(tempGeneratedRoot);
             }
         });
 
@@ -290,6 +323,11 @@ public class PaperResourcePackService implements ResourcePackService, Listener {
         return count;
     }
 
+    @Override
+    public boolean hasLoadedPack(UUID playerUniqueId) {
+        return playerUniqueId != null && loadedPackPlayers.contains(playerUniqueId);
+    }
+
     public String resolvePublicUrl() {
         String configuredUrl = config.getResourcePackPublicUrl();
         if (configuredUrl != null && !configuredUrl.isBlank()) {
@@ -370,6 +408,37 @@ public class PaperResourcePackService implements ResourcePackService, Listener {
         return missing;
     }
 
+    /**
+     * Validates that every registered declarative glyph has a matching PNG texture inside the
+     * compiled unified resource pack ZIP, logging diagnostic warnings if absent.
+     *
+     * @return number of missing glyph textures detected
+     */
+    static int validateGlyphTextures(GlyphRegistry glyphRegistry, Path compiledZip, CroppyLogger logger) {
+        if (glyphRegistry == null || glyphRegistry.isEmpty() || compiledZip == null || !Files.exists(compiledZip)) {
+            return 0;
+        }
+        int missing = 0;
+        try (java.util.zip.ZipFile zip = new java.util.zip.ZipFile(compiledZip.toFile())) {
+            for (GlyphDefinition def : glyphRegistry.values()) {
+                String expectedPath = def.textureResourcePath();
+                if (zip.getEntry(expectedPath) == null) {
+                    missing++;
+                    if (logger != null) {
+                        logger.warn(LogChannel.PACK,
+                                "Custom glyph '" + def.key() + "' references missing texture '"
+                                        + expectedPath + "' in unified resource pack.");
+                    }
+                }
+            }
+        } catch (IOException e) {
+            if (logger != null) {
+                logger.warn(LogChannel.PACK, "Failed to validate glyph textures in compiled pack: " + e.getMessage());
+            }
+        }
+        return missing;
+    }
+
     private static void deleteDirectoryQuietly(Path root) {
         if (root == null || !Files.exists(root)) {
             return;
@@ -425,13 +494,38 @@ public class PaperResourcePackService implements ResourcePackService, Listener {
     public void onResourcePackStatus(PlayerResourcePackStatusEvent event) {
         Player player = event.getPlayer();
         PlayerResourcePackStatusEvent.Status status = event.getStatus();
+        recordPackStatus(player.getUniqueId(), player.getName(), status);
+    }
 
-        if (status == PlayerResourcePackStatusEvent.Status.DECLINED) {
-            logger.debug(LogChannel.PACK, () -> String.format("Player %s declined companion resource pack download.", player.getName()));
+    void recordPackStatus(UUID playerId, String playerName, PlayerResourcePackStatusEvent.Status status) {
+        if (playerId == null || status == null) {
+            return;
+        }
+        if (status == PlayerResourcePackStatusEvent.Status.SUCCESSFULLY_LOADED) {
+            loadedPackPlayers.add(playerId);
+            logger.debug(LogChannel.PACK, () -> String.format("Player %s successfully applied companion resource pack.", playerName));
+        } else if (status == PlayerResourcePackStatusEvent.Status.DECLINED) {
+            loadedPackPlayers.remove(playerId);
+            logger.debug(LogChannel.PACK, () -> String.format("Player %s declined companion resource pack download.", playerName));
         } else if (status == PlayerResourcePackStatusEvent.Status.FAILED_DOWNLOAD) {
-            logger.warn(LogChannel.PACK, String.format("Player %s failed to download companion resource pack.", player.getName()));
-        } else if (status == PlayerResourcePackStatusEvent.Status.SUCCESSFULLY_LOADED) {
-            logger.debug(LogChannel.PACK, () -> String.format("Player %s successfully applied companion resource pack.", player.getName()));
+            loadedPackPlayers.remove(playerId);
+            logger.warn(LogChannel.PACK, String.format("Player %s failed to download companion resource pack.", playerName));
+        } else if (status != PlayerResourcePackStatusEvent.Status.ACCEPTED
+                && status != PlayerResourcePackStatusEvent.Status.DOWNLOADED) {
+            loadedPackPlayers.remove(playerId);
+        }
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onPlayerQuit(PlayerQuitEvent event) {
+        if (event.getPlayer() != null) {
+            clearPlayerPackStatus(event.getPlayer().getUniqueId());
+        }
+    }
+
+    void clearPlayerPackStatus(UUID playerId) {
+        if (playerId != null) {
+            loadedPackPlayers.remove(playerId);
         }
     }
 }

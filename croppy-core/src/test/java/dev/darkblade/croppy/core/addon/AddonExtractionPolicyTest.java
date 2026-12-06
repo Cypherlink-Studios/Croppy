@@ -16,9 +16,13 @@ class AddonExtractionPolicyTest {
     @Test
     void testDefaultExtractionPolicyHasConfigTrueAndAllOthersFalse() {
         AddonExtractionPolicy policy = AddonExtractionPolicy.defaults();
-        assertEquals(12, AddonResourceCategory.values().length);
+        assertEquals(14, AddonResourceCategory.values().length);
         assertEquals(AddonResourceCategory.PAINTINGS,
                 AddonResourceCategory.fromConfigKey("paintings").orElseThrow());
+        assertEquals(AddonResourceCategory.GLYPHS,
+                AddonResourceCategory.fromConfigKey("glyphs").orElseThrow());
+        assertEquals(AddonResourceCategory.GUIDES,
+                AddonResourceCategory.fromConfigKey("guides").orElseThrow());
         assertTrue(policy.shouldExtract("croppy-cuisine", AddonResourceCategory.CONFIG));
         for (AddonResourceCategory category : AddonResourceCategory.values()) {
             if (category != AddonResourceCategory.CONFIG) {

@@ -12,6 +12,8 @@ public enum AddonResourceCategory {
     ASSETS("assets", "assets/", true),
     CRAFTING("crafting", "crafting/", true),
     CROPS("crops", "crops/", true),
+    GLYPHS("glyphs", "glyphs/", true),
+    GUIDES("guides", "guides/", true),
     INTERACTIONS("interactions", "interactions/", true),
     ITEMS("items", "items/", true),
     MENUS("menus", "menus/", true),

@@ -75,7 +75,8 @@ public class PaperMenuRenderer {
                 ? activeMsg.resolveContentText(locale, "menu", menu.getKey(), "title", menu.title())
                 : menu.title();
         String rawTitle = replacePlaceholders(localizedTitle, holder.getContext());
-        Component titleComponent = miniMessage.deserialize(rawTitle).decoration(TextDecoration.ITALIC, false);
+        Component titleComponent = deserializeMenuText(activeMsg, holder.getContext(), namespace, rawTitle)
+                .decoration(TextDecoration.ITALIC, false);
         Inventory inv = Bukkit.createInventory(holder, menu.size(), titleComponent);
         holder.setInventory(inv);
 
@@ -262,7 +263,7 @@ public class PaperMenuRenderer {
                     ? activeMsg.resolveInline(locale, ns, template.displayName())
                     : template.displayName();
             String resolved = replacePlaceholders(localized, context);
-            meta.displayName(miniMessage.deserialize(resolved).decoration(TextDecoration.ITALIC, false));
+            meta.displayName(deserializeMenuText(activeMsg, context, ns, resolved).decoration(TextDecoration.ITALIC, false));
         }
 
         if (!template.lore().isEmpty()) {
@@ -272,7 +273,7 @@ public class PaperMenuRenderer {
             List<Component> lore = new ArrayList<>(rawLines.size());
             for (String line : rawLines) {
                 String resolved = replacePlaceholders(line, context);
-                lore.add(miniMessage.deserialize(resolved).decoration(TextDecoration.ITALIC, false));
+                lore.add(deserializeMenuText(activeMsg, context, ns, resolved).decoration(TextDecoration.ITALIC, false));
             }
             meta.lore(lore);
         }
@@ -294,12 +295,28 @@ public class PaperMenuRenderer {
         return messageService != null ? messageService : itemFactory.getMessageService();
     }
 
-    private LocaleRef resolveLocale(EvaluationContext context, PaperMessageService activeMsg) {
+    private Component deserializeMenuText(PaperMessageService activeMsg, EvaluationContext context, String defaultNamespace, String text) {
+        if (activeMsg == null) {
+            return miniMessage.deserialize(text);
+        }
+        Player viewer = resolveViewerPlayer(context);
+        return activeMsg.deserialize(viewer, defaultNamespace, text);
+    }
+
+    private Player resolveViewerPlayer(EvaluationContext context) {
         if (context != null) {
             Optional<Object> playerObj = context.getVariable("player");
             if (playerObj.isPresent() && playerObj.get() instanceof Player player) {
-                return LocaleRef.from(player.locale());
+                return player;
             }
+        }
+        return null;
+    }
+
+    private LocaleRef resolveLocale(EvaluationContext context, PaperMessageService activeMsg) {
+        Player player = resolveViewerPlayer(context);
+        if (player != null) {
+            return LocaleRef.from(player.locale());
         }
         return activeMsg != null ? activeMsg.getCatalog().getDefaultLocale() : LocaleRef.EN_US;
     }

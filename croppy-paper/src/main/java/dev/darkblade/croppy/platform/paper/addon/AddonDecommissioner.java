@@ -106,6 +106,16 @@ public final class AddonDecommissioner {
                     core.getMenuRegistry().unregister(key);
                 }
             }
+            if (core.getGlyphRegistry() != null) {
+                for (Key key : context.getRegisteredGlyphs()) {
+                    core.getGlyphRegistry().unregister(key);
+                }
+            }
+            if (core.getGuideRegistry() != null) {
+                for (Key key : context.getRegisteredGuides()) {
+                    core.getGuideRegistry().unregister(key);
+                }
+            }
             if (core.getInteractionRegistry() != null) {
                 for (Key key : context.getRegisteredInteractions()) {
                     core.getInteractionRegistry().unregister(key);

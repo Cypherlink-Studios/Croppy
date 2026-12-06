@@ -1,5 +1,7 @@
 package dev.darkblade.croppy.platform.paper.i18n;
 
+import dev.darkblade.croppy.api.glyph.GlyphDisplayMode;
+import dev.darkblade.croppy.api.glyph.GlyphRegistry;
 import dev.darkblade.croppy.api.i18n.LocaleRef;
 import dev.darkblade.croppy.api.i18n.MessageKey;
 import dev.darkblade.croppy.api.identifier.Key;
@@ -11,11 +13,13 @@ import dev.darkblade.croppy.api.process.PhaseDefinition;
 import dev.darkblade.croppy.api.recipe.RecipeCategory;
 import dev.darkblade.croppy.api.recipe.RecipeCategoryRegistry;
 import dev.darkblade.croppy.api.recipe.RecipeDefinition;
+import dev.darkblade.croppy.api.resourcepack.ResourcePackService;
 import dev.darkblade.croppy.api.species.Species;
 import dev.darkblade.croppy.api.station.StationDefinition;
 import dev.darkblade.croppy.api.station.StationRegistry;
 import dev.darkblade.croppy.core.i18n.DefaultMessageCatalog;
 import dev.darkblade.croppy.core.i18n.I18nReferenceResolver;
+import dev.darkblade.croppy.platform.paper.glyph.GlyphTagResolver;
 import net.kyori.adventure.audience.Audience;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.TextColor;
@@ -32,6 +36,8 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.UUID;
+import java.util.function.Supplier;
 import java.util.logging.Logger;
 
 /**
@@ -45,6 +51,9 @@ public class PaperMessageService {
     private final DefaultMessageCatalog catalog;
     private final MiniMessage miniMessage;
     private final CroppyLogger logger;
+    private volatile GlyphRegistry glyphRegistry;
+    private volatile Supplier<ResourcePackService> resourcePackServiceSupplier;
+    private volatile Supplier<GlyphDisplayMode> glyphDisplayModeSupplier = () -> GlyphDisplayMode.AUTO;
 
     public PaperMessageService(DefaultMessageCatalog catalog, Logger logger) {
         this(catalog, logger != null ? new JulCroppyLogger(logger) : null);
@@ -65,6 +74,95 @@ public class PaperMessageService {
     }
 
     /**
+     * Configures declarative bitmap glyph and pixel-shift resolution for MiniMessage templates.
+     */
+    public void configureGlyphs(
+            GlyphRegistry glyphRegistry,
+            Supplier<ResourcePackService> resourcePackServiceSupplier,
+            Supplier<GlyphDisplayMode> glyphDisplayModeSupplier
+    ) {
+        this.glyphRegistry = glyphRegistry;
+        this.resourcePackServiceSupplier = resourcePackServiceSupplier;
+        this.glyphDisplayModeSupplier = glyphDisplayModeSupplier != null
+                ? glyphDisplayModeSupplier
+                : () -> GlyphDisplayMode.AUTO;
+    }
+
+    /**
+     * Evaluates whether custom bitmap glyphs and shifts should be rendered for the given audience.
+     */
+    public boolean shouldUseGlyphs(Audience audience) {
+        UUID playerId = (audience instanceof Player player) ? player.getUniqueId() : null;
+        return shouldUseGlyphs(playerId);
+    }
+
+    /**
+     * Evaluates whether custom bitmap glyphs and shifts should be rendered for the given player UUID.
+     */
+    public boolean shouldUseGlyphs(UUID playerId) {
+        GlyphDisplayMode mode = glyphDisplayModeSupplier != null ? glyphDisplayModeSupplier.get() : GlyphDisplayMode.AUTO;
+        if (mode == null) {
+            mode = GlyphDisplayMode.AUTO;
+        }
+        return switch (mode) {
+            case ALWAYS_GLYPH -> true;
+            case ALWAYS_FALLBACK -> false;
+            case AUTO -> {
+                if (playerId == null) {
+                    yield false;
+                }
+                ResourcePackService rpService = resourcePackServiceSupplier != null ? resourcePackServiceSupplier.get() : null;
+                yield rpService != null && rpService.hasLoadedPack(playerId);
+            }
+        };
+    }
+
+    /**
+     * Builds a {@link TagResolver} for {@code <glyph:...>} and {@code <shift:N>} scoped to the given audience.
+     */
+    public TagResolver glyphTagResolver(Audience audience, String defaultNamespace) {
+        UUID playerId = (audience instanceof Player player) ? player.getUniqueId() : null;
+        return glyphTagResolver(playerId, defaultNamespace);
+    }
+
+    /**
+     * Builds a {@link TagResolver} for {@code <glyph:...>} and {@code <shift:N>} scoped to the given player UUID.
+     */
+    public TagResolver glyphTagResolver(UUID playerId, String defaultNamespace) {
+        return GlyphTagResolver.create(glyphRegistry, shouldUseGlyphs(playerId), defaultNamespace, miniMessage);
+    }
+
+    /**
+     * Deserializes a MiniMessage string for the specified audience with automatic {@code <glyph:...>}
+     * and {@code <shift:N>} tag resolution.
+     */
+    public Component deserialize(Audience audience, String defaultNamespace, String template, TagResolver... extraResolvers) {
+        UUID playerId = (audience instanceof Player player) ? player.getUniqueId() : null;
+        return deserializeForPlayer(playerId, defaultNamespace, template, extraResolvers);
+    }
+
+    /**
+     * Deserializes a MiniMessage string for the specified player UUID with automatic {@code <glyph:...>}
+     * and {@code <shift:N>} tag resolution.
+     */
+    public Component deserializeForPlayer(UUID playerId, String defaultNamespace, String template, TagResolver... extraResolvers) {
+        if (template == null || template.isEmpty()) {
+            return Component.empty();
+        }
+        TagResolver glyphResolver = glyphTagResolver(playerId, defaultNamespace);
+        if (extraResolvers == null || extraResolvers.length == 0) {
+            return miniMessage.deserialize(template, glyphResolver);
+        }
+        TagResolver.Builder builder = TagResolver.builder().resolver(glyphResolver);
+        for (TagResolver resolver : extraResolvers) {
+            if (resolver != null) {
+                builder.resolver(resolver);
+            }
+        }
+        return miniMessage.deserialize(template, builder.build());
+    }
+
+    /**
      * Resolves the LocaleRef appropriate for the given audience.
      */
     public LocaleRef resolveLocale(Audience audience) {
@@ -78,8 +176,7 @@ public class PaperMessageService {
      * Renders a message key to an Adventure Component for the specified audience.
      */
     public Component render(Audience audience, MessageKey key, TagResolver... resolvers) {
-        LocaleRef locale = resolveLocale(audience);
-        return render(locale, key, resolvers);
+        return renderWithReplacements(audience, key, java.util.Map.of(), resolvers);
     }
 
     /**
@@ -87,20 +184,28 @@ public class PaperMessageService {
      */
     public Component renderWithReplacements(Audience audience, MessageKey key, java.util.Map<String, String> rawReplacements, TagResolver... resolvers) {
         LocaleRef locale = resolveLocale(audience);
-        return renderWithReplacements(locale, key, rawReplacements, resolvers);
+        UUID playerId = (audience instanceof Player player) ? player.getUniqueId() : null;
+        return renderWithReplacements(playerId, locale, key, rawReplacements, resolvers);
     }
 
     /**
      * Renders a message key to an Adventure Component for an explicit target locale.
      */
     public Component render(LocaleRef targetLocale, MessageKey key, TagResolver... resolvers) {
-        return renderWithReplacements(targetLocale, key, java.util.Map.of(), resolvers);
+        return renderWithReplacements((UUID) null, targetLocale, key, java.util.Map.of(), resolvers);
     }
 
     /**
      * Renders a message key to an Adventure Component for an explicit target locale with raw string replacements.
      */
     public Component renderWithReplacements(LocaleRef targetLocale, MessageKey key, java.util.Map<String, String> rawReplacements, TagResolver... resolvers) {
+        return renderWithReplacements((UUID) null, targetLocale, key, rawReplacements, resolvers);
+    }
+
+    /**
+     * Renders a message key to an Adventure Component for an explicit player UUID and target locale.
+     */
+    public Component renderWithReplacements(UUID playerId, LocaleRef targetLocale, MessageKey key, java.util.Map<String, String> rawReplacements, TagResolver... resolvers) {
         Objects.requireNonNull(key, "key cannot be null");
         LocaleRef locale = (targetLocale != null) ? targetLocale : catalog.getDefaultLocale();
 
@@ -119,10 +224,7 @@ public class PaperMessageService {
             }
         }
 
-        if (resolvers == null || resolvers.length == 0) {
-            return miniMessage.deserialize(template);
-        }
-        return miniMessage.deserialize(template, TagResolver.resolver(resolvers));
+        return deserializeForPlayer(playerId, key.namespace(), template, resolvers);
     }
 
     /**
@@ -149,7 +251,7 @@ public class PaperMessageService {
         Component message = render(audience, key, resolvers);
         Optional<String> prefixTemplate = catalog.getTemplate(resolveLocale(audience), PREFIX_KEY);
         if (prefixTemplate.isPresent() && !prefixTemplate.get().isBlank()) {
-            Component prefix = miniMessage.deserialize(prefixTemplate.get());
+            Component prefix = deserialize(audience, MessageKey.DEFAULT_NAMESPACE, prefixTemplate.get());
             audience.sendMessage(prefix.append(message));
         } else {
             audience.sendMessage(message);
@@ -164,7 +266,7 @@ public class PaperMessageService {
         Component message = renderWithReplacements(audience, key, rawReplacements, resolvers);
         Optional<String> prefixTemplate = catalog.getTemplate(resolveLocale(audience), PREFIX_KEY);
         if (prefixTemplate.isPresent() && !prefixTemplate.get().isBlank()) {
-            Component prefix = miniMessage.deserialize(prefixTemplate.get());
+            Component prefix = deserialize(audience, MessageKey.DEFAULT_NAMESPACE, prefixTemplate.get());
             audience.sendMessage(prefix.append(message));
         } else {
             audience.sendMessage(message);

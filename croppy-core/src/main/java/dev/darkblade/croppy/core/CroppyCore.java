@@ -5,6 +5,8 @@ import dev.darkblade.croppy.api.crafting.CraftingRecipeRegistry;
 import dev.darkblade.croppy.api.discovery.RecipeDiscoveryEngine;
 import dev.darkblade.croppy.api.effect.PlayerEffectService;
 import dev.darkblade.croppy.api.effect.StatusEffectRegistry;
+import dev.darkblade.croppy.api.glyph.GlyphRegistry;
+import dev.darkblade.croppy.api.guide.GuideRegistry;
 import dev.darkblade.croppy.api.interaction.InteractionRegistry;
 import dev.darkblade.croppy.api.item.ItemCategoryRegistry;
 import dev.darkblade.croppy.api.item.ItemMetadataRegistry;
@@ -27,6 +29,8 @@ import dev.darkblade.croppy.core.crop.CropManager;
 import dev.darkblade.croppy.core.discovery.DefaultRecipeDiscoveryEngine;
 import dev.darkblade.croppy.core.effect.DefaultPlayerEffectService;
 import dev.darkblade.croppy.core.effect.DefaultStatusEffectRegistry;
+import dev.darkblade.croppy.core.glyph.DefaultGlyphRegistry;
+import dev.darkblade.croppy.core.guide.DefaultGuideRegistry;
 import dev.darkblade.croppy.core.growth.GrowthEngine;
 import dev.darkblade.croppy.core.interaction.DefaultInteractionRegistry;
 import dev.darkblade.croppy.core.interaction.InteractionRouter;
@@ -80,6 +84,8 @@ public class CroppyCore {
     private final DefaultRuleRegistry ruleRegistry = new DefaultRuleRegistry();
     private final DefaultMenuRegistry menuRegistry = new DefaultMenuRegistry();
     private final DefaultPaintingRegistry paintingRegistry = new DefaultPaintingRegistry();
+    private final DefaultGlyphRegistry glyphRegistry = new DefaultGlyphRegistry();
+    private final DefaultGuideRegistry guideRegistry = new DefaultGuideRegistry();
     private final DefaultRecipeRegistry recipeRegistry = new DefaultRecipeRegistry();
     private final DefaultRecipeCategoryRegistry recipeCategoryRegistry = new DefaultRecipeCategoryRegistry();
     private final DefaultCraftingRecipeRegistry craftingRecipeRegistry = new DefaultCraftingRecipeRegistry();
@@ -133,6 +139,8 @@ public class CroppyCore {
         ruleRegistry.clear();
         menuRegistry.clear();
         paintingRegistry.clear();
+        glyphRegistry.clear();
+        guideRegistry.clear();
         recipeRegistry.clear();
         recipeCategoryRegistry.clear();
         recipeCategoryRegistry.registerDefaults();
@@ -163,6 +171,8 @@ public class CroppyCore {
         registerService(RuleRegistry.class, ruleRegistry);
         registerService(MenuRegistry.class, menuRegistry);
         registerService(PaintingRegistry.class, paintingRegistry);
+        registerService(GlyphRegistry.class, glyphRegistry);
+        registerService(GuideRegistry.class, guideRegistry);
         registerService(CropManager.class, cropManager);
         registerService(GrowthEngine.class, growthEngine);
         active.set(true);
@@ -187,6 +197,8 @@ public class CroppyCore {
         ruleRegistry.clear();
         menuRegistry.clear();
         paintingRegistry.clear();
+        glyphRegistry.clear();
+        guideRegistry.clear();
         recipeRegistry.clear();
         recipeCategoryRegistry.clear();
         craftingRecipeRegistry.clear();
@@ -350,6 +362,20 @@ public class CroppyCore {
      */
     public PaintingRegistry getPaintingRegistry() {
         return paintingRegistry;
+    }
+
+    /**
+     * @return the central declarative bitmap glyph registry
+     */
+    public GlyphRegistry getGlyphRegistry() {
+        return glyphRegistry;
+    }
+
+    /**
+     * @return the central declarative Compendium guide registry
+     */
+    public GuideRegistry getGuideRegistry() {
+        return guideRegistry;
     }
 
     /**

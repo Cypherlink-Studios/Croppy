@@ -1,0 +1,94 @@
+id: "croppy:crafting_detail_menu"
+title: "<i18n:compendium.crafting.detail.title>"
+rows: 5
+pattern:
+  - "< X X X X X X X X"
+  - "X 1 2 3 X X X X X"
+  - "X 4 5 6 X T X R X"
+  - "X 7 8 9 X X X X X"
+  - "X X X X ? X X X X"
+
+elements:
+  'X':
+    type: DECORATION
+    item:
+      material: "minecraft:gray_stained_glass_pane"
+      name: " "
+
+  '<':
+    type: ACTION
+    item:
+      material: "minecraft:arrow"
+      name: "<i18n:compendium.nav.back>"
+      lore:
+        - "<i18n:compendium.nav.back-lore>"
+    actions:
+      - type: PLAYER_COMMAND
+        target: "croppy crafting back"
+
+  '1':
+    type: DECORATION
+    item:
+      material: "minecraft:air"
+      name: " "
+  '2':
+    type: DECORATION
+    item:
+      material: "minecraft:air"
+      name: " "
+  '3':
+    type: DECORATION
+    item:
+      material: "minecraft:air"
+      name: " "
+  '4':
+    type: DECORATION
+    item:
+      material: "minecraft:air"
+      name: " "
+  '5':
+    type: DECORATION
+    item:
+      material: "minecraft:air"
+      name: " "
+  '6':
+    type: DECORATION
+    item:
+      material: "minecraft:air"
+      name: " "
+  '7':
+    type: DECORATION
+    item:
+      material: "minecraft:air"
+      name: " "
+  '8':
+    type: DECORATION
+    item:
+      material: "minecraft:air"
+      name: " "
+  '9':
+    type: DECORATION
+    item:
+      material: "minecraft:air"
+      name: " "
+
+  'T':
+    type: DECORATION
+    item:
+      material: "minecraft:crafting_table"
+      name: "<i18n:compendium.crafting.detail.type-shaped>"
+
+  'R':
+    type: DECORATION
+    item:
+      material: "minecraft:barrier"
+      name: " "
+
+  '?':
+    type: DECORATION
+    item:
+      material: "minecraft:knowledge_book"
+      name: "<i18n:compendium.crafting.detail.overview.name>"
+      lore:
+        - "<i18n:compendium.crafting.detail.overview.line1>"
+        - "<i18n:compendium.crafting.detail.overview.line2>"

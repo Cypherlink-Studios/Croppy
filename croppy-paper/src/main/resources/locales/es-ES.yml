@@ -193,7 +193,10 @@ compendium:
     yields: "<gray>Produce: <yellow><amount>x</yellow></gray>"
     click-to-inspect: "<yellow>▶ Clic para inspeccionar pasos de cocción</yellow>"
     active-filter: "<green>✔ Filtro actualmente activo</green>"
+    category-active: "<green>✔ Filtro activo</green>"
     category-click: "<gray>Clic para filtrar recetas.</gray>"
+    cat-prev: "<yellow><bold>« Categorías Anteriores</bold></yellow>"
+    cat-next: "<yellow><bold>Siguientes Categorías »</bold></yellow>"
     ready-filter-on: "<green><bold>Listas para Cocinar: SÍ</bold></green>"
     ready-filter-off: "<gray><bold>Listas para Cocinar: NO</bold></gray>"
     required-ingredients: "<yellow>Ingredientes Requeridos:</yellow>"
@@ -268,6 +271,82 @@ compendium:
     ready-on: "<green>Filtro: mostrando platos listos para cocinar.</green>"
     ready-off: "<gray>Filtro: mostrando todos los platos accesibles.</gray>"
     search: "<yellow>Filtrando platos que coinciden con: <white><query></white>.</yellow>"
+  nav:
+    hub: "<gold><bold>« Centro del Compendio</bold></gold>"
+    hub-lore: "<gray>Volver al menú principal del Compendio.</gray>"
+    prev-page: "<yellow><bold>Página Anterior</bold></yellow>"
+    next-page: "<yellow><bold>Página Siguiente</bold></yellow>"
+    back: "<yellow><bold>« Volver</bold></yellow>"
+    back-lore: "<gray>Regresar a la pantalla anterior.</gray>"
+  hub:
+    title: "<dark_green><bold>Compendio de Croppy</bold></dark_green>"
+    click-open: "<yellow>▶ Clic para abrir</yellow>"
+    recipes:
+      name: "<gold><bold>Recetas Culinarias</bold></gold>"
+      desc: "<gray>Explora recetas de cocina, pasos y temperaturas.</gray>"
+      count: "<gray>Descubiertas: <green><discovered></green><dark_gray>/</dark_gray><yellow><total></yellow></gray>"
+    crafting:
+      name: "<aqua><bold>Crafteos 3x3</bold></aqua>"
+      desc: "<gray>Consulta cómo fabricar herramientas, regaderas, fertilizantes y estaciones.</gray>"
+      count: "<gray>Disponibles: <aqua><total></aqua></gray>"
+    guides:
+      name: "<green><bold>Guías y Tutoriales</bold></green>"
+      desc: "<gray>Lee capítulos ilustrados sobre agricultura, estaciones y addons.</gray>"
+      count: "<gray>Capítulos: <green><total></green></gray>"
+    overview:
+      name: "<gold><bold>Resumen del Compendio</bold></gold>"
+      line1: "<gray>Usa <yellow>/croppy recipes</yellow>, <aqua>/croppy crafting</aqua>,</gray>"
+      line2: "<gray>o <green>/croppy guide</green> como accesos directos.</gray>"
+  crafting:
+    title: "<dark_aqua><bold>Crafteos 3x3</bold></dark_aqua>"
+    type-shaped: "<gray>Tipo: <aqua>Con forma (3x3)</aqua></gray>"
+    type-shapeless: "<gray>Tipo: <light_purple>Sin forma</light_purple></gray>"
+    category-line: "<gray>Categoría: <yellow><category></yellow></gray>"
+    yield-line: "<gray>Produce: <green>x<amount></green></gray>"
+    click-view: "<yellow>▶ Clic para ver patrón 3x3</yellow>"
+    overview:
+      name: "<aqua><bold>Referencia de Crafteos</bold></aqua>"
+      category: "<gray>Categoría: <yellow>{category}</yellow></gray>"
+      page: "<gray>Página: <aqua>{page}</aqua> / <aqua>{max_page}</aqua></gray>"
+    search:
+      name: "<aqua><bold>Buscar Crafteos</bold></aqua>"
+      lore: "<gray>Clic para buscar crafteos por nombre o ingrediente.</gray>"
+    category:
+      all: "Todos los Crafteos"
+      equipment: "Herramientas y Equipo"
+      building: "Estaciones y Bloques"
+      misc: "Varios"
+      redstone: "Mecanismos"
+    detail:
+      title: "<dark_aqua><bold>Patrón de Crafteo</bold></dark_aqua>"
+      type-shaped: "<aqua><bold>Crafteo con Forma (3x3)</bold></aqua>"
+      type-shaped-desc: "<gray>Coloca los ingredientes en el patrón exacto mostrado.</gray>"
+      type-shapeless: "<light_purple><bold>Crafteo sin Forma</bold></light_purple>"
+      type-shapeless-desc: "<gray>Coloca estos ingredientes en cualquier orden.</gray>"
+      any-tag: "<yellow>Cualquier <tag></yellow>"
+      in-inventory: "<green>Disponible en tu inventario</green>"
+      missing-inventory: "<red>Falta en tu inventario</red>"
+      click-subrecipe: "<yellow>▶ Clic para ver receta de crafteo</yellow>"
+      overview:
+        name: "<gold><bold>Guía de Mesa de Crafteo</bold></gold>"
+        line1: "<gray>Fabrica este ítem en una Mesa de Crafteo normal.</gray>"
+        line2: "<dark_gray>Haz clic en ingredientes crafteables para ver su receta.</dark_gray>"
+  guide:
+    title: "<dark_green><bold>Guías de Croppy</bold></dark_green>"
+    category-line: "<gray>Tema: <yellow><category></yellow></gray>"
+    pages-line: "<gray>Páginas: <aqua><pages></aqua></gray>"
+    click-read: "<green>▶ Clic para abrir libro</green>"
+    unknown: "<red>Capítulo de guía desconocido: <white><guide></white>.</red>"
+    overview:
+      name: "<green><bold>Índice del Manual</bold></green>"
+      category: "<gray>Tema: <yellow>{category}</yellow></gray>"
+      page: "<gray>Página: <aqua>{page}</aqua> / <aqua>{max_page}</aqua></gray>"
+    category:
+      all: "Todas las Guías"
+      getting_started: "Primeros Pasos"
+      farming: "Agricultura y Suelo"
+      stations: "Estaciones y Calor"
+      cooking: "Cocina y Descubrimiento"
 
 prompt:
   temperature-prompt: "<yellow>Introduce la temperatura objetivo (</yellow><white><min>°C - <max>°C</white><yellow>) en el chat, o escribe </yellow><click:suggest_command:cancel><hover:show_text:'<gray>Clic para cancelar'><red>'cancel'</red></hover></click><yellow>:</yellow>"
@@ -550,3 +629,106 @@ content:
       title: "<gradient:#ffaa00:#ff3300>Sartén</gradient>"
     stove_menu:
       title: "<gradient:#ff8800:#ff3300>Controles de Estufa</gradient>"
+    compendium_hub_menu:
+      title: "<dark_green><bold>Compendio de Croppy</bold></dark_green>"
+    crafting_menu:
+      title: "<dark_aqua><bold>Crafteos 3x3</bold></dark_aqua>"
+    crafting_detail_menu:
+      title: "<dark_aqua><bold>Patrón de Crafteo</bold></dark_aqua>"
+    guide_menu:
+      title: "<dark_green><bold>Guías de Croppy</bold></dark_green>"
+
+guide:
+  getting_started:
+    title: "<dark_green><bold>Primeros Pasos</bold></dark_green>"
+    subtitle: "<gray>Herramientas esenciales, comandos y cómo empezar en Croppy.</gray>"
+    page_1: |
+      <shift:44><glyph:croppy:guide/recipe_book>
+
+      <dark_green><bold>¡Bienvenido a Croppy!</bold></dark_green>
+      <black>Croppy conecta la agricultura, el cuidado del suelo, estaciones térmicas y cocina paso a paso.</black>
+
+      <dark_gray>Abre el centro cuando quieras:</dark_gray>
+      <click:run_command:'/croppy compendium'><hover:show_text:'<gray>Clic para abrir el Centro'><dark_blue><underlined>/croppy compendium</underlined></dark_blue></hover></click>
+    page_2: |
+      <shift:44><glyph:croppy:guide/inspection_tool>
+
+      <dark_green><bold>Herramientas Iniciales</bold></dark_green>
+      <black>Fabrica primero lo esencial:</black>
+      <black>• </black><click:run_command:'/croppy crafting view croppy:inspector'><hover:show_text:'<gray>Ver crafteo 3x3'><dark_blue><underlined>Inspector de Cultivos</underlined></dark_blue></hover></click>
+      <black>• </black><click:run_command:'/croppy crafting view croppy:thermometer'><hover:show_text:'<gray>Ver crafteo 3x3'><dark_blue><underlined>Termómetro</underlined></dark_blue></hover></click>
+      <black>• </black><click:run_command:'/croppy crafting view croppy:wooden_can'><hover:show_text:'<gray>Ver crafteo 3x3'><dark_blue><underlined>Regadera de Madera</underlined></dark_blue></hover></click>
+    page_3: |
+      <dark_green><bold>Accesos Rápidos</bold></dark_green>
+      <black>• </black><click:run_command:'/croppy recipes'><hover:show_text:'<gray>Abrir Recetas Culinarias'><dark_blue><underlined>Recetas Culinarias</underlined></dark_blue></hover></click>
+      <black>• </black><click:run_command:'/croppy crafting'><hover:show_text:'<gray>Abrir Crafteos 3x3'><dark_blue><underlined>Catálogo de Crafteos</underlined></dark_blue></hover></click>
+      <black>• </black><click:run_command:'/croppy guide'><hover:show_text:'<gray>Volver a las Guías'><dark_green><underlined>« Volver a Guías</underlined></dark_green></hover></click>
+
+  farming_basics:
+    title: "<dark_green><bold>Agricultura y Suelo</bold></dark_green>"
+    subtitle: "<gray>Hidratación, luz, regaderas y fertilizantes.</gray>"
+    page_1: |
+      <shift:44><glyph:croppy:guide/wooden_can>
+
+      <dark_green><bold>Riego y Luz</bold></dark_green>
+      <black>Los cultivos crecen al cumplir humedad y luz. Haz clic derecho con una regadera para hidratar el suelo.</black>
+
+      <click:run_command:'/croppy crafting view croppy:wooden_can'><hover:show_text:'<gray>Ver receta de Regadera'><dark_blue><underlined>Ver Regadera</underlined></dark_blue></hover></click>
+    page_2: |
+      <shift:44><glyph:croppy:guide/growth_fertilizer>
+
+      <dark_green><bold>Fertilizantes</bold></dark_green>
+      <black>• <dark_green>Crecimiento</dark_green>: +25% vel.</black>
+      <black>• <dark_aqua>Hidratante</dark_aqua>: Retiene humedad</black>
+      <black>• <gold>Calidad</gold>: Mejor cosecha</black>
+
+      <click:run_command:'/croppy crafting view croppy:growth_fertilizer'><hover:show_text:'<gray>Ver receta de Fertilizante'><dark_blue><underlined>Ver Fertilizante</underlined></dark_blue></hover></click>
+    page_3: |
+      <dark_green><bold>Inspeccionar Cultivos</bold></dark_green>
+      <black>Haz clic derecho en cualquier cultivo con el Inspector para ver su progreso, humedad, luz y nutrientes activos.</black>
+
+      <click:run_command:'/croppy guide'><hover:show_text:'<gray>Volver a las Guías'><dark_green><underlined>« Volver a Guías</underlined></dark_green></hover></click>
+
+  stations_and_heat:
+    title: "<dark_red><bold>Estaciones y Calor</bold></dark_red>"
+    subtitle: "<gray>Estufa, utensilios, combustible y temperaturas objetivo.</gray>"
+    page_1: |
+      <shift:44><glyph:croppy:guide/thermometer>
+
+      <dark_red><bold>Calor y Estufas</bold></dark_red>
+      <black>Coloca una Olla o Sartén sobre una Estufa Rústica. Añade combustible y regula su temperatura objetivo.</black>
+
+      <click:run_command:'/croppy crafting view croppy:stove'><hover:show_text:'<gray>Ver receta de Estufa'><dark_blue><underlined>Ver Estufa Rústica</underlined></dark_blue></hover></click>
+    page_2: |
+      <dark_red><bold>Utensilios</bold></dark_red>
+      <black>• </black><click:run_command:'/croppy crafting view croppy:cooking_pot'><hover:show_text:'<gray>Ver Olla de Cocina'><dark_blue><underlined>Olla de Cocina</underlined></dark_blue></hover></click><black>: Sopas y guisos</black>
+      <black>• </black><click:run_command:'/croppy crafting view croppy:skillet'><hover:show_text:'<gray>Ver Sartén'><dark_blue><underlined>Sartén</underlined></dark_blue></hover></click><black>: Frituras y sellado</black>
+      <black>Revisa el calor requerido en cada receta.</black>
+    page_3: |
+      <shift:44><glyph:croppy:guide/burnt_food>
+
+      <dark_red><bold>¡Evita Quemarlo!</bold></dark_red>
+      <black>Vigila la temperatura y los tiempos. El exceso de calor o ignorar pasos manuales puede arruinar el plato.</black>
+
+      <click:run_command:'/croppy guide'><hover:show_text:'<gray>Volver a las Guías'><dark_green><underlined>« Volver a Guías</underlined></dark_green></hover></click>
+
+  cooking_and_discovery:
+    title: "<gold><bold>Cocina y Descubrimiento</bold></gold>"
+    subtitle: "<gray>Fases secuenciales, pasos manuales y desbloqueo de recetas.</gray>"
+    page_1: |
+      <shift:44><glyph:croppy:guide/tomato_soup>
+
+      <gold><bold>Cocina Secuencial</bold></gold>
+      <black>Las recetas avanzan paso a paso: cocción temporizada e interacciones manuales (remover, voltear o usar utensilios).</black>
+
+      <click:run_command:'/croppy recipes'><hover:show_text:'<gray>Abrir Recetas Culinarias'><dark_blue><underlined>Abrir Recetas</underlined></dark_blue></hover></click>
+    page_2: |
+      <shift:44><glyph:croppy:guide/plate_clean>
+
+      <gold><bold>Descubrir Platos</bold></gold>
+      <black>Experimenta con ingredientes en tus estaciones para descubrir recetas ocultas y desbloquear sus detalles completos.</black>
+    page_3: |
+      <gold><bold>Filtro Listo para Cocinar</bold></gold>
+      <black>En Recetas Culinarias, activa el filtro del caldero para ver solo los platos que ya puedes preparar con tu inventario.</black>
+
+      <click:run_command:'/croppy guide'><hover:show_text:'<gray>Volver a las Guías'><dark_green><underlined>« Volver a Guías</underlined></dark_green></hover></click>

@@ -124,6 +124,11 @@ public class CroppyPlugin extends JavaPlugin {
     // Recipe & Discovery services
     private dev.darkblade.croppy.api.storage.RecipeKnowledgeStorage recipeStorage;
     private dev.darkblade.croppy.platform.paper.menu.CompendiumMenuController compendiumController;
+    private dev.darkblade.croppy.platform.paper.menu.CompendiumHubController compendiumHubController;
+    private dev.darkblade.croppy.platform.paper.menu.CraftingMenuController craftingMenuController;
+    private dev.darkblade.croppy.platform.paper.menu.CraftingDetailMenuController craftingDetailController;
+    private dev.darkblade.croppy.platform.paper.menu.GuideBookRenderer guideBookRenderer;
+    private dev.darkblade.croppy.platform.paper.menu.GuideMenuController guideMenuController;
     private dev.darkblade.croppy.platform.paper.menu.ItemCatalogController itemCatalogController;
     private dev.darkblade.croppy.platform.paper.menu.RecipeDetailMenuController recipeDetailController;
     private dev.darkblade.croppy.platform.paper.discovery.StationExperimentationHandler experimentationHandler;
@@ -331,6 +336,8 @@ public class CroppyPlugin extends JavaPlugin {
                 setupProcessDefinitions();
                 setupRecipeDefinitions();
                 setupMenuDefinitions();
+                setupGlyphDefinitions();
+                setupGuideDefinitions();
                 setupStationDefinitions();
                 setupInteractionDefinitions();
                 setupRuleDefinitions();
@@ -530,6 +537,44 @@ public class CroppyPlugin extends JavaPlugin {
         this.menuListener.setDiscoveryEngine(core.getRecipeDiscoveryEngine());
         this.menuListener.setRecipeDetailController(this.recipeDetailController);
         this.menuListener.setCompendiumController(this.compendiumController);
+        this.compendiumHubController = new dev.darkblade.croppy.platform.paper.menu.CompendiumHubController(
+                core.getMenuRegistry(),
+                core.getRecipeRegistry(),
+                core.getRecipeDiscoveryEngine(),
+                core.getCraftingRecipeRegistry(),
+                core.getGuideRegistry(),
+                this.itemFactory,
+                this.menuRenderer,
+                this.messageService);
+        this.craftingMenuController = new dev.darkblade.croppy.platform.paper.menu.CraftingMenuController(
+                core.getMenuRegistry(),
+                core.getCraftingRecipeRegistry(),
+                this.itemFactory,
+                this.menuRenderer,
+                this.messageService);
+        this.craftingDetailController = new dev.darkblade.croppy.platform.paper.menu.CraftingDetailMenuController(
+                core.getMenuRegistry(),
+                core.getCraftingRecipeRegistry(),
+                this.itemFactory,
+                this.menuRenderer,
+                this.messageService,
+                this.craftingMenuController);
+        this.craftingDetailController.setRecipeDetailController(this.recipeDetailController);
+        this.craftingDetailController.setCompendiumController(this.compendiumController);
+        this.recipeDetailController.setCraftingDetailController(this.craftingDetailController);
+        this.guideBookRenderer = new dev.darkblade.croppy.platform.paper.menu.GuideBookRenderer(this.messageService);
+        this.guideMenuController = new dev.darkblade.croppy.platform.paper.menu.GuideMenuController(
+                core.getMenuRegistry(),
+                core.getGuideRegistry(),
+                this.itemFactory,
+                this.menuRenderer,
+                this.messageService,
+                this.guideBookRenderer);
+        this.menuListener.setCraftingControllers(
+                this.craftingMenuController,
+                this.craftingDetailController,
+                core.getCraftingRecipeRegistry());
+        this.menuListener.setGuideController(this.guideMenuController, core.getGuideRegistry());
         this.itemCatalogController = new dev.darkblade.croppy.platform.paper.menu.ItemCatalogController(
                 core.getMenuRegistry(),
                 core.getItemRegistry(),
@@ -633,9 +678,13 @@ public class CroppyPlugin extends JavaPlugin {
             }
         }
         saveResourceIfNotExists("menus/default_station.yml");
+        saveResourceIfNotExists("menus/compendium_hub_menu.yml");
         saveResourceIfNotExists("menus/recipes_menu.yml");
         saveResourceIfNotExists("menus/items_menu.yml");
         saveResourceIfNotExists("menus/recipe_detail_menu.yml");
+        saveResourceIfNotExists("menus/crafting_menu.yml");
+        saveResourceIfNotExists("menus/crafting_detail_menu.yml");
+        saveResourceIfNotExists("menus/guide_menu.yml");
         saveResourceIfNotExists("menus/stations/cooking_pot.yml");
         saveResourceIfNotExists("menus/stations/skillet.yml");
         saveResourceIfNotExists("menus/stations/stove_menu.yml");
@@ -644,6 +693,99 @@ public class CroppyPlugin extends JavaPlugin {
         int loaded = menuLoader.loadAll(menusDir, core.getMenuRegistry(), this.croppyLogger);
         this.croppyLogger.debug(LogChannel.LOADER,
                 () -> "Registered " + loaded + " menu definitions into MenuRegistry.");
+    }
+
+    private void setupGlyphDefinitions() {
+        Path glyphsDir = getDataFolder().toPath().resolve("glyphs");
+        if (!Files.exists(glyphsDir)) {
+            try {
+                Files.createDirectories(glyphsDir);
+            } catch (Exception ignored) {
+            }
+        }
+        saveResourceIfNotExists("glyphs/guides.yml");
+        if (!Files.isDirectory(glyphsDir) || core.getGlyphRegistry() == null) {
+            return;
+        }
+        dev.darkblade.croppy.core.glyph.YamlGlyphLoader glyphLoader = new dev.darkblade.croppy.core.glyph.YamlGlyphLoader();
+        int loaded = 0;
+        try (java.util.stream.Stream<Path> stream = Files.walk(glyphsDir)) {
+            List<Path> files = stream
+                    .filter(Files::isRegularFile)
+                    .filter(p -> {
+                        String n = p.getFileName().toString().toLowerCase(java.util.Locale.ROOT);
+                        return n.endsWith(".yml") || n.endsWith(".yaml");
+                    })
+                    .sorted()
+                    .toList();
+            for (Path file : files) {
+                try {
+                    List<dev.darkblade.croppy.api.glyph.GlyphDefinition> defs =
+                            glyphLoader.loadFile(file, dev.darkblade.croppy.api.identifier.Key.DEFAULT_NAMESPACE);
+                    for (dev.darkblade.croppy.api.glyph.GlyphDefinition def : defs) {
+                        core.getGlyphRegistry().register(def);
+                        loaded++;
+                    }
+                } catch (Exception e) {
+                    this.croppyLogger.warn(LogChannel.LOADER, "Failed to load core glyph definition from " + file + ": " + e.getMessage());
+                }
+            }
+        } catch (Exception e) {
+            this.croppyLogger.warn(LogChannel.LOADER, "Error scanning core glyphs directory: " + glyphsDir, e);
+        }
+        int finalLoaded = loaded;
+        if (finalLoaded > 0) {
+            this.croppyLogger.debug(LogChannel.LOADER,
+                    () -> "Registered " + finalLoaded + " core glyph definition(s) into GlyphRegistry.");
+        }
+    }
+
+    private void setupGuideDefinitions() {
+        Path guidesDir = getDataFolder().toPath().resolve("guides");
+        if (!Files.exists(guidesDir)) {
+            try {
+                Files.createDirectories(guidesDir);
+            } catch (Exception ignored) {
+            }
+        }
+        saveResourceIfNotExists("guides/getting_started.yml");
+        saveResourceIfNotExists("guides/farming_basics.yml");
+        saveResourceIfNotExists("guides/stations_and_heat.yml");
+        saveResourceIfNotExists("guides/cooking_and_discovery.yml");
+        if (!Files.isDirectory(guidesDir) || core.getGuideRegistry() == null) {
+            return;
+        }
+        dev.darkblade.croppy.core.guide.YamlGuideLoader guideLoader = new dev.darkblade.croppy.core.guide.YamlGuideLoader();
+        int loaded = 0;
+        try (java.util.stream.Stream<Path> stream = Files.walk(guidesDir)) {
+            List<Path> files = stream
+                    .filter(Files::isRegularFile)
+                    .filter(p -> {
+                        String n = p.getFileName().toString().toLowerCase(java.util.Locale.ROOT);
+                        return n.endsWith(".yml") || n.endsWith(".yaml");
+                    })
+                    .sorted()
+                    .toList();
+            for (Path file : files) {
+                try {
+                    List<dev.darkblade.croppy.api.guide.GuideDefinition> defs =
+                            guideLoader.loadFile(file, dev.darkblade.croppy.api.identifier.Key.DEFAULT_NAMESPACE);
+                    for (dev.darkblade.croppy.api.guide.GuideDefinition def : defs) {
+                        core.getGuideRegistry().register(def);
+                        loaded++;
+                    }
+                } catch (Exception e) {
+                    this.croppyLogger.warn(LogChannel.LOADER, "Failed to load core guide definition from " + file + ": " + e.getMessage());
+                }
+            }
+        } catch (Exception e) {
+            this.croppyLogger.warn(LogChannel.LOADER, "Error scanning core guides directory: " + guidesDir, e);
+        }
+        int finalLoaded = loaded;
+        if (finalLoaded > 0) {
+            this.croppyLogger.debug(LogChannel.LOADER,
+                    () -> "Registered " + finalLoaded + " core guide definition(s) into GuideRegistry.");
+        }
     }
 
     private void setupProcessDefinitions() {
@@ -1127,6 +1269,13 @@ public class CroppyPlugin extends JavaPlugin {
                 this.recipeStorage,
                 this.compendiumController,
                 core.getRecipeCategoryRegistry());
+        commands.setCompendiumExtensions(
+                this.compendiumHubController,
+                this.craftingMenuController,
+                this.craftingDetailController,
+                core.getCraftingRecipeRegistry(),
+                this.guideMenuController,
+                core.getGuideRegistry());
         commands.setChatPromptService(this.chatPromptService);
         commands.setItemCatalogController(this.itemCatalogController);
         commands.setItemCategoryRegistry(this.core.getItemCategoryRegistry());
@@ -1178,6 +1327,8 @@ public class CroppyPlugin extends JavaPlugin {
         setupRecipeDefinitions();
         setupCraftingRecipeDefinitions();
         setupMenuDefinitions();
+        setupGlyphDefinitions();
+        setupGuideDefinitions();
         setupStationDefinitions();
         setupInteractionDefinitions();
         setupRuleDefinitions();
@@ -1250,6 +1401,10 @@ public class CroppyPlugin extends JavaPlugin {
         registerMissingDefaultItemCategories(core.getItemCategoryRegistry());
         purgeNonAddonEntries(core.getMenuRegistry(), addonManager,
                 dev.darkblade.croppy.platform.paper.addon.PaperAddonManager.AddonOwnedRegistry.MENU);
+        purgeNonAddonEntries(core.getGlyphRegistry(), addonManager,
+                dev.darkblade.croppy.platform.paper.addon.PaperAddonManager.AddonOwnedRegistry.GLYPH);
+        purgeNonAddonEntries(core.getGuideRegistry(), addonManager,
+                dev.darkblade.croppy.platform.paper.addon.PaperAddonManager.AddonOwnedRegistry.GUIDE);
         purgeNonAddonEntries(core.getStationRegistry(), addonManager,
                 dev.darkblade.croppy.platform.paper.addon.PaperAddonManager.AddonOwnedRegistry.STATION);
         purgeNonAddonEntries(core.getInteractionRegistry(), addonManager,
@@ -1669,6 +1824,12 @@ public class CroppyPlugin extends JavaPlugin {
             catalog.setCatalogs(loaded);
             this.messageService = new dev.darkblade.croppy.platform.paper.i18n.PaperMessageService(catalog,
                     this.croppyLogger);
+        }
+        if (this.core != null) {
+            this.messageService.configureGlyphs(
+                    this.core.getGlyphRegistry(),
+                    () -> this.resourcePackService,
+                    () -> this.pluginConfig.getResourcePackGlyphMode());
         }
         this.croppyLogger.debug(LogChannel.I18N, () -> "Initialized localization service with "
                 + loaded.size() + " locales (default: " + defaultLocale + ").");

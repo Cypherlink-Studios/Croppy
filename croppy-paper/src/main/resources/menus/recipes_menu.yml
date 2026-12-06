@@ -7,7 +7,7 @@ pattern:
   - "X R R R R R R R X"
   - "X R R R R R R R X"
   - "X R R R R R R R X"
-  - "X < X F ? Q X > X"
+  - "H < X F ? Q X > X"
 
 elements:
   'X':
@@ -15,6 +15,17 @@ elements:
     item:
       material: "minecraft:gray_stained_glass_pane"
       name: " "
+
+  'H':
+    type: ACTION
+    item:
+      material: "minecraft:book"
+      name: "<i18n:compendium.nav.hub>"
+      lore:
+        - "<i18n:compendium.nav.hub-lore>"
+    actions:
+      - type: PLAYER_COMMAND
+        target: "croppy compendium"
 
   '[':
     type: ACTION
