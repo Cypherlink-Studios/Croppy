@@ -2,7 +2,7 @@ id: "croppy:recipes_menu"
 title: "<dark_green><bold>Culinary Compendium</bold></dark_green>"
 rows: 6
 pattern:
-  - "X A B S K V P X X"
+  - "[ C C C C C C C ]"
   - "X R R R R R R R X"
   - "X R R R R R R R X"
   - "X R R R R R R R X"
@@ -16,71 +16,33 @@ elements:
       material: "minecraft:gray_stained_glass_pane"
       name: " "
 
-  'A':
+  '[':
     type: ACTION
     item:
-      material: "minecraft:book"
-      name: "<gold><bold>All Recipes</bold></gold>"
+      material: "minecraft:arrow"
+      name: "<yellow><bold>« Previous Categories</bold></yellow>"
       lore:
-        - "<gray>Click to view all categories.</gray>"
+        - "<gray>Scroll recipe categories left.</gray>"
     actions:
       - type: PLAYER_COMMAND
-        target: "croppy recipes all"
+        target: "croppy recipes catprev"
 
-  'B':
+  ']':
     type: ACTION
     item:
-      material: "minecraft:bread"
-      name: "<yellow><bold>Bakery</bold></yellow>"
+      material: "minecraft:arrow"
+      name: "<yellow><bold>Next Categories »</bold></yellow>"
       lore:
-        - "<gray>Breads, pastries, and doughs.</gray>"
+        - "<gray>Scroll recipe categories right.</gray>"
     actions:
       - type: PLAYER_COMMAND
-        target: "croppy recipes bakery"
+        target: "croppy recipes catnext"
 
-  'S':
-    type: ACTION
+  'C':
+    type: DECORATION
     item:
-      material: "minecraft:bowl"
-      name: "<aqua><bold>Soups & Stews</bold></aqua>"
-      lore:
-        - "<gray>Comforting simmered broths and stews.</gray>"
-    actions:
-      - type: PLAYER_COMMAND
-        target: "croppy recipes soups"
-
-  'K':
-    type: ACTION
-    item:
-      material: "minecraft:cooked_beef"
-      name: "<red><bold>Cooking & Roasts</bold></red>"
-      lore:
-        - "<gray>Hearty skillet and roasted meals.</gray>"
-    actions:
-      - type: PLAYER_COMMAND
-        target: "croppy recipes cooking"
-
-  'V':
-    type: ACTION
-    item:
-      material: "minecraft:potion"
-      name: "<green><bold>Beverages</bold></green>"
-      lore:
-        - "<gray>Refreshing teas, juices, and drinks.</gray>"
-    actions:
-      - type: PLAYER_COMMAND
-        target: "croppy recipes beverages"
-
-  'P':
-    type: ACTION
-    item:
-      material: "minecraft:glass_bottle"
-      name: "<light_purple><bold>Preserves & Jars</bold></light_purple>"
-      lore:
-        - "<gray>Jams, pickles, and fermented foods.</gray>"
-    actions:
-      - type: PLAYER_COMMAND
-        target: "croppy recipes preserves"
+      material: "minecraft:gray_stained_glass_pane"
+      name: " "
 
   'R':
     type: DECORATION

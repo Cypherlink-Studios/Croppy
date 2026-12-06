@@ -209,8 +209,11 @@ public final class YamlProcessLoader {
             byproduct = Key.parse(byproductStr);
         }
 
-        // Prompt message
+        // Prompt message (supports both 'prompt' and 'prompt_message' alias)
         String prompt = getString(map, "prompt");
+        if (prompt == null || prompt.isBlank()) {
+            prompt = getString(map, "prompt_message");
+        }
 
         // Display
         PhaseDisplay display = null;

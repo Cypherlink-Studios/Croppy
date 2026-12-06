@@ -378,8 +378,18 @@ public class CroppyCommands {
 
     @Suggestions("compendium_actions")
     public List<String> suggestCompendiumActions(CommandContext<Source> context, CommandInput input) {
-        List<String> actions = new ArrayList<>(List.of("all", "next", "prev", "back", "ready", "search", "clear"));
-        if (recipeCategoryRegistry != null) {
+        List<String> actions = new ArrayList<>(List.of("all", "next", "prev", "catnext", "catprev", "back", "ready", "search", "clear"));
+        if (compendiumController != null) {
+            for (RecipeCategory cat : compendiumController.resolveAvailableCategories()) {
+                Key catKey = cat.getKey();
+                if (!actions.contains(catKey.value())) {
+                    actions.add(catKey.value());
+                }
+                if (!actions.contains(catKey.asString())) {
+                    actions.add(catKey.asString());
+                }
+            }
+        } else if (recipeCategoryRegistry != null) {
             for (RecipeCategory cat : recipeCategoryRegistry.values()) {
                 Key catKey = cat.getKey();
                 if (!actions.contains(catKey.value())) {
@@ -841,6 +851,16 @@ public class CroppyCommands {
             return;
         }
 
+        if ("catnext".equalsIgnoreCase(action)) {
+            compendiumController.nextCategoryPage(player);
+            return;
+        }
+
+        if ("catprev".equalsIgnoreCase(action)) {
+            compendiumController.prevCategoryPage(player);
+            return;
+        }
+
         if ("back".equalsIgnoreCase(action)) {
             compendiumController.backToCompendium(player);
             return;
@@ -892,9 +912,14 @@ public class CroppyCommands {
             return;
         }
 
-        // Category resolution: match registered categories first
-        Key catKey = null;
-        if (recipeCategoryRegistry != null) {
+        // Category resolution: match explicit + auto-discovered available categories first
+        Key catKey = compendiumController.resolveAvailableCategories().stream()
+                .filter(c -> c.getKey().value().equalsIgnoreCase(action) || c.getKey().asString().equalsIgnoreCase(action))
+                .map(RecipeCategory::getKey)
+                .findFirst()
+                .orElse(null);
+
+        if (catKey == null && recipeCategoryRegistry != null) {
             Optional<RecipeCategory> category = recipeCategoryRegistry.values().stream()
                     .filter(c -> c.getKey().value().equalsIgnoreCase(action) || c.getKey().asString().equalsIgnoreCase(action))
                     .findFirst();

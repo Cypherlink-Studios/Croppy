@@ -189,9 +189,13 @@ compendium:
     station-nearby: "<gray>Station: <aqua><station></aqua> <green>(✔ Nearby)</green></gray>"
     station-away: "<gray>Station: <aqua><station></aqua> <gray>(✖ Not nearby)</gray></gray>"
     cooking-duration: "<gray>Duration: <yellow><duration></yellow></gray>"
+    temperature: "<gray>Temperature: <gold><range></gold></gray>"
     yields: "<gray>Yields: <yellow><amount>x</yellow></gray>"
     click-to-inspect: "<yellow>▶ Click to inspect cooking steps</yellow>"
     active-filter: "<green>✔ Currently Active Filter</green>"
+    category-click: "<gray>Click to filter recipes.</gray>"
+    ready-filter-on: "<green><bold>Ready to Cook: ON</bold></green>"
+    ready-filter-off: "<gray><bold>Ready to Cook: OFF</bold></gray>"
     required-ingredients: "<yellow>Required Ingredients:</yellow>"
     status-discovered: "<dark_green>Status: Discovered</dark_green>"
     clue-title: "<aqua><bold>Culinary Clue:</bold></aqua>"
@@ -202,6 +206,64 @@ compendium:
     unknown-experiment: "<gray>Experiment in crafting stations to discover this dish!</gray>"
     hinted-title: "<gold>★ <recipe> <italic><gray>(Hinted)</gray></italic></gold>"
     discovered-title: "<gold><bold><recipe></bold></gold>"
+  detail:
+    station-title: "<aqua><bold>Station: </bold></aqua><station>"
+    station-nearby: "<green>✔ Station detected nearby</green>"
+    station-away: "<gray>✖ No station detected nearby (< <distance>m)</gray>"
+    station-requirement: "<gray>Must be performed at a </gray><station><gray>.</gray>"
+    station-temperature: "<gray>Required Temp: <gold><range></gold></gray>"
+    ingredient-inventory: "<gray>In Inventory: <color><available></color> / <white><required></white></gray>"
+    ingredient-ready: "<green>Ready for cooking!</green>"
+    ingredient-missing: "<red>Missing <missing> more.</red>"
+    step-title: "<gold><bold>Step <step>: </bold><yellow><name></yellow></gold>"
+    step-type: "<gray>Type: <aqua><type></aqua></gray>"
+    step-duration: "<gray>Duration: <yellow><duration></yellow></gray>"
+    step-time-window: "<gray>Time Window: <yellow><duration></yellow></gray>"
+    step-action: "<yellow>Action: <white><prompt></white></yellow>"
+    step-requires-tool: "<gray>Requires Tool: </gray><tool>"
+    step-on-timeout: "<gray>On Timeout: <red><policy></red></gray>"
+    step-spoils-into: "<dark_gray>• Spoils into: </dark_gray><item>"
+    step-temperature: "<gray>Temperature: <gold><range></gold></gray>"
+    step-pauses-on-failure: "<dark_gray>• Pauses progress if conditions drop.</dark_gray>"
+    property-entry: "<dark_gray>• <label>: <gray><value></gray></dark_gray>"
+    phase-type:
+      timed: "Timed"
+      manual-interaction: "Manual Interaction"
+      environmental: "Environmental"
+    failure-policy:
+      cancel: "Cancels Process"
+      spoil: "Spoils Contents"
+      byproduct: "Produces Byproduct"
+  property:
+    difficulty: "Difficulty"
+    simmer_temperature: "Simmer Temp"
+    target_temperature: "Target Temp"
+    extraction_temperature: "Extraction Temp"
+    steaming_temperature: "Steaming Temp"
+    drying_temperature: "Drying Temp"
+    germination_temp: "Germination Temp"
+    extraction_time: "Extraction Time"
+    roast_profile: "Roast Profile"
+    grind_setting: "Grind Setting"
+    foam_density: "Foam Density"
+    cleanliness: "Cleanliness"
+  property-value:
+    difficulty:
+      easy: "Easy"
+      medium: "Medium"
+      hard: "Hard"
+    roast_profile:
+      light: "Light"
+      medium: "Medium"
+      dark: "Dark"
+    grind_setting:
+      fine: "Fine"
+      medium: "Medium"
+      coarse: "Coarse"
+    foam_density:
+      thick: "Thick"
+    cleanliness:
+      high: "High"
   filter:
     ready-on: "<green>Filtering: showing dishes ready to cook.</green>"
     ready-off: "<gray>Filtering: showing all accessible dishes.</gray>"
@@ -296,6 +358,16 @@ content:
       name: "Wheat"
 
   category:
+    all:
+      name: "<gold>All Recipes</gold>"
+    bakery:
+      name: "<yellow>Bakery</yellow>"
+    cooking:
+      name: "<red>Cooking & Roasts</red>"
+    beverages:
+      name: "<green>Beverages</green>"
+    preserves:
+      name: "<light_purple>Preserves & Jars</light_purple>"
     fried:
       name: "<gold>Fried Dishes</gold>"
     soups:

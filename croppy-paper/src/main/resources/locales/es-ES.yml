@@ -189,9 +189,13 @@ compendium:
     station-nearby: "<gray>Estación: <aqua><station></aqua> <green>(✔ Cerca)</green></gray>"
     station-away: "<gray>Estación: <aqua><station></aqua> <gray>(✖ No detectada cerca)</gray></gray>"
     cooking-duration: "<gray>Duración: <yellow><duration></yellow></gray>"
+    temperature: "<gray>Temperatura: <gold><range></gold></gray>"
     yields: "<gray>Produce: <yellow><amount>x</yellow></gray>"
     click-to-inspect: "<yellow>▶ Clic para inspeccionar pasos de cocción</yellow>"
     active-filter: "<green>✔ Filtro actualmente activo</green>"
+    category-click: "<gray>Clic para filtrar recetas.</gray>"
+    ready-filter-on: "<green><bold>Listas para Cocinar: SÍ</bold></green>"
+    ready-filter-off: "<gray><bold>Listas para Cocinar: NO</bold></gray>"
     required-ingredients: "<yellow>Ingredientes Requeridos:</yellow>"
     status-discovered: "<dark_green>Estado: Descubierta</dark_green>"
     clue-title: "<aqua><bold>Pista Culinaria:</bold></aqua>"
@@ -202,6 +206,64 @@ compendium:
     unknown-experiment: "<gray>¡Experimenta en las estaciones de cocina para descubrir este plato!</gray>"
     hinted-title: "<gold>★ <recipe> <italic><gray>(Con pista)</gray></italic></gold>"
     discovered-title: "<gold><bold><recipe></bold></gold>"
+  detail:
+    station-title: "<aqua><bold>Estación: </bold></aqua><station>"
+    station-nearby: "<green>✔ Estación detectada cerca</green>"
+    station-away: "<gray>✖ No se detectó ninguna estación cerca (< <distance>m)</gray>"
+    station-requirement: "<gray>Debe realizarse en </gray><station><gray>.</gray>"
+    station-temperature: "<gray>Temp. requerida: <gold><range></gold></gray>"
+    ingredient-inventory: "<gray>En inventario: <color><available></color> / <white><required></white></gray>"
+    ingredient-ready: "<green>¡Listo para cocinar!</green>"
+    ingredient-missing: "<red>Faltan <missing> más.</red>"
+    step-title: "<gold><bold>Paso <step>: </bold><yellow><name></yellow></gold>"
+    step-type: "<gray>Tipo: <aqua><type></aqua></gray>"
+    step-duration: "<gray>Duración: <yellow><duration></yellow></gray>"
+    step-time-window: "<gray>Tiempo límite: <yellow><duration></yellow></gray>"
+    step-action: "<yellow>Acción: <white><prompt></white></yellow>"
+    step-requires-tool: "<gray>Herramienta: </gray><tool>"
+    step-on-timeout: "<gray>Si expira: <red><policy></red></gray>"
+    step-spoils-into: "<dark_gray>• Se arruina en: </dark_gray><item>"
+    step-temperature: "<gray>Temperatura: <gold><range></gold></gray>"
+    step-pauses-on-failure: "<dark_gray>• Pausa el progreso si fallan las condiciones.</dark_gray>"
+    property-entry: "<dark_gray>• <label>: <gray><value></gray></dark_gray>"
+    phase-type:
+      timed: "Temporizado"
+      manual-interaction: "Interacción manual"
+      environmental: "Ambiental"
+    failure-policy:
+      cancel: "Cancela el proceso"
+      spoil: "Arruina el contenido"
+      byproduct: "Produce un subproducto"
+  property:
+    difficulty: "Dificultad"
+    simmer_temperature: "Temp. de cocción"
+    target_temperature: "Temp. objetivo"
+    extraction_temperature: "Temp. de extracción"
+    steaming_temperature: "Temp. de vaporizado"
+    drying_temperature: "Temp. de secado"
+    germination_temp: "Temp. de germinación"
+    extraction_time: "Tiempo de extracción"
+    roast_profile: "Perfil de tueste"
+    grind_setting: "Molienda"
+    foam_density: "Espuma"
+    cleanliness: "Limpieza"
+  property-value:
+    difficulty:
+      easy: "Fácil"
+      medium: "Media"
+      hard: "Difícil"
+    roast_profile:
+      light: "Suave"
+      medium: "Medio"
+      dark: "Oscuro"
+    grind_setting:
+      fine: "Fina"
+      medium: "Media"
+      coarse: "Gruesa"
+    foam_density:
+      thick: "Espesa"
+    cleanliness:
+      high: "Alta"
   filter:
     ready-on: "<green>Filtro: mostrando platos listos para cocinar.</green>"
     ready-off: "<gray>Filtro: mostrando todos los platos accesibles.</gray>"
@@ -296,6 +358,16 @@ content:
       name: "Trigo"
 
   category:
+    all:
+      name: "<gold>Todas las Recetas</gold>"
+    bakery:
+      name: "<yellow>Panadería</yellow>"
+    cooking:
+      name: "<red>Cocina y Asados</red>"
+    beverages:
+      name: "<green>Bebidas</green>"
+    preserves:
+      name: "<light_purple>Conservas</light_purple>"
     fried:
       name: "<gold>Frituras</gold>"
     soups:

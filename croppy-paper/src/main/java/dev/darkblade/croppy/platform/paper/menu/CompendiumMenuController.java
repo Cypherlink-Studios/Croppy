@@ -8,6 +8,7 @@ import dev.darkblade.croppy.api.menu.MenuRegistry;
 import dev.darkblade.croppy.api.process.PhaseDefinition;
 import dev.darkblade.croppy.api.process.ProcessDefinition;
 import dev.darkblade.croppy.api.process.ProcessRegistry;
+import dev.darkblade.croppy.api.process.ThermalRange;
 import dev.darkblade.croppy.api.recipe.HintDefinition;
 import dev.darkblade.croppy.api.recipe.KnowledgeState;
 import dev.darkblade.croppy.api.recipe.RecipeCategory;
@@ -52,6 +53,15 @@ public class CompendiumMenuController {
 
     public static final Key MENU_KEY = Key.of("croppy", "recipes_menu");
     public static final NamespacedKey RECIPE_KEY = new NamespacedKey("croppy", "recipe_key");
+    public static final NamespacedKey CATEGORY_TAB_KEY = new NamespacedKey("croppy", "recipe_category_tab");
+    private static final List<Key> DEFAULT_CATEGORY_ORDER = List.of(
+            RecipeCategory.ALL.getKey(),
+            RecipeCategory.BAKERY.getKey(),
+            RecipeCategory.SOUPS.getKey(),
+            RecipeCategory.COOKING.getKey(),
+            RecipeCategory.BEVERAGES.getKey(),
+            RecipeCategory.PRESERVES.getKey()
+    );
     private final MiniMessage miniMessage = MiniMessage.miniMessage();
     private final NamespacedKey itemIdKey = new NamespacedKey("croppy", "item_id");
 
@@ -87,7 +97,7 @@ public class CompendiumMenuController {
         }
 
         public CompendiumSession withCategory(Key newCat) {
-            return new CompendiumSession(1, newCat, searchQuery, onlyReadyToCook, 1);
+            return new CompendiumSession(1, newCat, searchQuery, onlyReadyToCook, categoryPage);
         }
 
         public CompendiumSession withSearch(String query) {
@@ -212,12 +222,16 @@ public class CompendiumMenuController {
         MenuDefinition menu = menuOpt.get();
         List<RecipeDefinition> recipes = getFilteredRecipes(player, session);
 
-        // Collect all slot indexes corresponding to recipe slots ('R')
+        // Collect all slot indexes corresponding to recipe slots ('R') and dynamic category slots ('C')
         List<Integer> recipeSlotIndexes = new ArrayList<>();
+        List<Integer> categorySlotIndexes = new ArrayList<>();
         int totalSlots = menu.size();
         for (int i = 0; i < totalSlots; i++) {
-            if (Character.toUpperCase(menu.getSymbolAt(i)) == 'R') {
+            char symbol = Character.toUpperCase(menu.getSymbolAt(i));
+            if (symbol == 'R') {
                 recipeSlotIndexes.add(i);
+            } else if (symbol == 'C') {
+                categorySlotIndexes.add(i);
             }
         }
 
@@ -234,7 +248,14 @@ public class CompendiumMenuController {
         int maxPages = Math.max(1, (int) Math.ceil((double) recipes.size() / pageSize));
         int currentPage = Math.max(1, Math.min(session.page(), maxPages));
 
-        CompendiumSession resolvedSession = new CompendiumSession(currentPage, session.categoryKey(), session.searchQuery(), session.onlyReadyToCook(), session.categoryPage());
+        List<RecipeCategory> availableCategories = resolveAvailableCategories();
+        int currentCatPage = Math.max(1, session.categoryPage());
+        if (!categorySlotIndexes.isEmpty()) {
+            int maxCatPages = Math.max(1, (int) Math.ceil((double) availableCategories.size() / categorySlotIndexes.size()));
+            currentCatPage = Math.max(1, Math.min(currentCatPage, maxCatPages));
+        }
+
+        CompendiumSession resolvedSession = new CompendiumSession(currentPage, session.categoryKey(), session.searchQuery(), session.onlyReadyToCook(), currentCatPage);
         sessions.put(player.getUniqueId(), resolvedSession);
 
         EvaluationContext context = EvaluationContext.empty()
@@ -247,11 +268,15 @@ public class CompendiumMenuController {
         PaperMenuHolder holder = new PaperMenuHolder(menu, null, context);
         Inventory inv = renderer.createInventory(holder);
 
-        // Highlight active category tab in row 0
-        highlightActiveCategory(inv, menu, session.categoryKey());
+        // Populate dynamic category tabs in row 0, or fall back to legacy hardcoded tab highlighting
+        if (!categorySlotIndexes.isEmpty()) {
+            populateCategoryTabs(player, inv, categorySlotIndexes, availableCategories, resolvedSession);
+        } else {
+            highlightActiveCategory(player, inv, menu, session.categoryKey());
+        }
 
         // Update Ready to Cook filter button ('F')
-        updateFilterButton(inv, menu, session.onlyReadyToCook());
+        updateFilterButton(player, inv, menu, session.onlyReadyToCook());
 
         // Fill dynamic recipe slots
         int startIndex = (currentPage - 1) * pageSize;
@@ -364,6 +389,126 @@ public class CompendiumMenuController {
         openCompendiumWithSession(player, session.withPage(Math.max(1, session.page() - 1)));
     }
 
+    public void nextCategoryPage(Player player) {
+        CompendiumSession session = sessions.getOrDefault(player.getUniqueId(),
+                new CompendiumSession(1, RecipeCategory.ALL.getKey()));
+        openCompendiumWithSession(player, session.withCategoryPage(session.categoryPage() + 1));
+    }
+
+    public void prevCategoryPage(Player player) {
+        CompendiumSession session = sessions.getOrDefault(player.getUniqueId(),
+                new CompendiumSession(1, RecipeCategory.ALL.getKey()));
+        openCompendiumWithSession(player, session.withCategoryPage(Math.max(1, session.categoryPage() - 1)));
+    }
+
+    /**
+     * Resolves all available recipe categories using a hybrid model:
+     * explicitly registered categories from {@link RecipeCategoryRegistry} take precedence,
+     * and any unregistered category referenced by loaded recipes in {@link RecipeRegistry}
+     * is safely auto-discovered with the first matching recipe's result item as its icon.
+     */
+    public List<RecipeCategory> resolveAvailableCategories() {
+        Map<Key, RecipeCategory> byKey = new LinkedHashMap<>();
+        byKey.put(RecipeCategory.ALL.getKey(), RecipeCategory.ALL);
+
+        if (categoryRegistry != null) {
+            for (RecipeCategory cat : categoryRegistry.values()) {
+                byKey.put(cat.key(), cat);
+            }
+        }
+
+        // Auto-discover any unregistered category keys referenced by loaded recipes
+        List<RecipeDefinition> sortedRecipes = recipeRegistry.values().stream()
+                .sorted(Comparator.comparing(RecipeDefinition::key))
+                .toList();
+        for (RecipeDefinition recipe : sortedRecipes) {
+            Key catKey = recipe.categoryKey();
+            if (catKey != null && !byKey.containsKey(catKey)) {
+                byKey.put(catKey, new RecipeCategory(
+                        catKey,
+                        PaperMessageService.humanizeKey(catKey.value()),
+                        recipe.resultItemKey()
+                ));
+            }
+        }
+
+        return byKey.values().stream()
+                .sorted(CompendiumMenuController::compareCategories)
+                .toList();
+    }
+
+    private static int compareCategories(RecipeCategory a, RecipeCategory b) {
+        int rankA = categoryOrderRank(a.key());
+        int rankB = categoryOrderRank(b.key());
+        if (rankA != rankB) {
+            return Integer.compare(rankA, rankB);
+        }
+        return a.key().compareTo(b.key());
+    }
+
+    private static int categoryOrderRank(Key key) {
+        int defaultIdx = DEFAULT_CATEGORY_ORDER.indexOf(key);
+        if (defaultIdx >= 0) {
+            return defaultIdx;
+        }
+        return "croppy".equals(key.namespace()) ? 100 : 200;
+    }
+
+    private void populateCategoryTabs(
+            Player player,
+            Inventory inv,
+            List<Integer> categorySlotIndexes,
+            List<RecipeCategory> categories,
+            CompendiumSession session
+    ) {
+        int catPageSize = categorySlotIndexes.size();
+        int maxCatPages = Math.max(1, (int) Math.ceil((double) categories.size() / catPageSize));
+        int currentCatPage = Math.max(1, Math.min(session.categoryPage(), maxCatPages));
+        int catStartIndex = (currentCatPage - 1) * catPageSize;
+
+        for (int i = 0; i < catPageSize; i++) {
+            int slot = categorySlotIndexes.get(i);
+            int catIndex = catStartIndex + i;
+            if (catIndex < categories.size()) {
+                RecipeCategory category = categories.get(catIndex);
+                inv.setItem(slot, renderCategoryTab(player, category, session.categoryKey()));
+            } else {
+                inv.setItem(slot, null);
+            }
+        }
+    }
+
+    protected ItemStack renderCategoryTab(Player player, RecipeCategory category, Key activeCategoryKey) {
+        ItemStack stack = createIconItemStack(category.iconItemKey(), Material.BOOK);
+        ItemMeta meta = stack.getItemMeta();
+        if (meta == null) {
+            return stack;
+        }
+
+        Component displayName = resolveCategoryComponent(player, category);
+        meta.displayName(displayName.decoration(TextDecoration.ITALIC, false));
+
+        List<Component> lore = new ArrayList<>();
+        boolean isActive = category.key().equals(activeCategoryKey);
+        if (isActive) {
+            try {
+                meta.addEnchant(Enchantment.UNBREAKING, 1, true);
+                meta.addItemFlags(ItemFlag.HIDE_ENCHANTS);
+            } catch (Exception ignored) {}
+            lore.add((messageService != null)
+                    ? messageService.render(player, "compendium.gui.active-filter")
+                    : miniMessage.deserialize("<green>✔ Currently Active Filter</green>"));
+        } else {
+            lore.add((messageService != null)
+                    ? messageService.render(player, "compendium.gui.category-click")
+                    : miniMessage.deserialize("<gray>Click to filter recipes.</gray>"));
+        }
+        meta.lore(lore);
+        meta.getPersistentDataContainer().set(CATEGORY_TAB_KEY, PersistentDataType.STRING, category.key().asString());
+        stack.setItemMeta(meta);
+        return stack;
+    }
+
     public void setCategory(Player player, Key categoryKey) {
         CompendiumSession session = sessions.getOrDefault(player.getUniqueId(),
                 new CompendiumSession(1, RecipeCategory.ALL.getKey()));
@@ -451,8 +596,7 @@ public class CompendiumMenuController {
         lore.add(buildCategoryLoreLine(player, recipe.categoryKey()));
 
         // Station line with proximity
-        String stationDisplayName = resolveStationDisplayName(recipe.stationKey());
-        Component stationComp = miniMessage.deserialize(stationDisplayName);
+        Component stationComp = resolveStationDisplayNameComponent(player, recipe.stationKey());
         boolean nearStation = isNearStation(player, recipe.stationKey(), stationProximityDistance);
         if (nearStation) {
             lore.add((messageService != null)
@@ -469,16 +613,24 @@ public class CompendiumMenuController {
         }
 
         // Cooking duration & Thermal bounds from Process
-        if (processRegistry != null) {
-            processRegistry.get(recipe.processKey()).ifPresent(proc -> {
-                long durationTicks = proc.phases().stream().mapToLong(PhaseDefinition::durationTicks).sum();
-                if (durationTicks > 0) {
-                    double seconds = durationTicks / 20.0;
-                    lore.add((messageService != null)
-                            ? messageService.render(player, "compendium.gui.cooking-duration", "duration", String.format(Locale.ROOT, "%.1fs", seconds))
-                            : miniMessage.deserialize("<gray>Duration: <yellow>" + String.format(Locale.ROOT, "%.1fs", seconds) + "</yellow></gray>"));
-                }
-            });
+        ProcessDefinition proc = (processRegistry != null)
+                ? processRegistry.get(recipe.processKey()).orElse(null)
+                : null;
+        if (proc != null) {
+            long durationTicks = proc.phases().stream().mapToLong(PhaseDefinition::durationTicks).sum();
+            if (durationTicks > 0) {
+                double seconds = durationTicks / 20.0;
+                lore.add((messageService != null)
+                        ? messageService.render(player, "compendium.gui.cooking-duration", "duration", String.format(Locale.ROOT, "%.1fs", seconds))
+                        : miniMessage.deserialize("<gray>Duration: <yellow>" + String.format(Locale.ROOT, "%.1fs", seconds) + "</yellow></gray>"));
+            }
+        }
+        Optional<ThermalRange> thermalRange = RecipeDetailMenuController.resolveRecipeThermalRange(recipe, proc);
+        if (thermalRange.isPresent()) {
+            String formattedRange = thermalRange.get().format();
+            lore.add((messageService != null)
+                    ? messageService.render(player, "compendium.gui.temperature", "range", formattedRange)
+                    : miniMessage.deserialize("<gray>Temperature: <gold>" + formattedRange + "</gold></gray>"));
         }
 
         if (recipe.resultAmount() > 1) {
@@ -522,9 +674,9 @@ public class CompendiumMenuController {
     }
 
     public ItemStack renderHintedCard(Player player, RecipeDefinition recipe) {
-        Material material = recipe.hint().hideResultItem() ? Material.KNOWLEDGE_BOOK
-                : resolveMaterial(recipe.resultItemKey());
-        ItemStack stack = new ItemStack(material);
+        ItemStack stack = recipe.hint().hideResultItem()
+                ? new ItemStack(Material.KNOWLEDGE_BOOK)
+                : createIconItemStack(recipe.resultItemKey(), Material.COOKED_BEEF);
         ItemMeta meta = stack.getItemMeta();
         if (meta == null) {
             return stack;
@@ -625,6 +777,19 @@ public class CompendiumMenuController {
                         .append(Component.empty().color(NamedTextColor.YELLOW).append(categoryComp));
     }
 
+    Component resolveCategoryComponent(Player player, RecipeCategory category) {
+        if (category == null) {
+            return Component.empty();
+        }
+        if (messageService != null) {
+            return messageService.resolveCategoryDisplayName(player, category);
+        }
+        String displayName = category.displayName();
+        return (displayName != null && !displayName.isBlank())
+                ? miniMessage.deserialize(displayName)
+                : Component.text(PaperMessageService.humanizeKey(category.key().value()));
+    }
+
     Component resolveCategoryComponent(Player player, Key categoryKey) {
         return resolveCategoryComponent(player, categoryKey, messageService, categoryRegistry, miniMessage);
     }
@@ -647,9 +812,9 @@ public class CompendiumMenuController {
                     .map(RecipeCategory::displayName)
                     .filter(displayName -> !displayName.isBlank())
                     .map(miniMessage::deserialize)
-                    .orElseGet(() -> Component.text(categoryKey.value()));
+                    .orElseGet(() -> Component.text(PaperMessageService.humanizeKey(categoryKey.value())));
         }
-        return Component.text(categoryKey.value());
+        return Component.text(PaperMessageService.humanizeKey(categoryKey.value()));
     }
 
     public boolean isNearStation(Player player, Key stationKey, int radius) {
@@ -713,7 +878,7 @@ public class CompendiumMenuController {
         return count;
     }
 
-    private void highlightActiveCategory(Inventory inv, MenuDefinition menu, Key activeCategory) {
+    private void highlightActiveCategory(Player player, Inventory inv, MenuDefinition menu, Key activeCategory) {
         for (int i = 0; i < 9 && i < menu.size(); i++) {
             ItemStack stack = inv.getItem(i);
             if (stack == null || !stack.hasItemMeta()) continue;
@@ -739,14 +904,16 @@ public class CompendiumMenuController {
 
                 List<Component> lore = meta.hasLore() ? new ArrayList<>(meta.lore()) : new ArrayList<>();
                 lore.add(Component.empty());
-                lore.add(miniMessage.deserialize("<green>✔ Currently Active Filter</green>"));
+                lore.add((messageService != null)
+                        ? messageService.render(player, "compendium.gui.active-filter")
+                        : miniMessage.deserialize("<green>✔ Currently Active Filter</green>"));
                 meta.lore(lore);
                 stack.setItemMeta(meta);
             }
         }
     }
 
-    private void updateFilterButton(Inventory inv, MenuDefinition menu, boolean onlyReady) {
+    private void updateFilterButton(Player player, Inventory inv, MenuDefinition menu, boolean onlyReady) {
         for (int i = 0; i < menu.size(); i++) {
             if (Character.toUpperCase(menu.getSymbolAt(i)) == 'F') {
                 ItemStack stack = inv.getItem(i);
@@ -757,9 +924,15 @@ public class CompendiumMenuController {
                             meta.addEnchant(Enchantment.UNBREAKING, 1, true);
                             meta.addItemFlags(ItemFlag.HIDE_ENCHANTS);
                         } catch (Exception ignored) {}
-                        meta.displayName(miniMessage.deserialize("<green><bold>Ready to Cook: ON</bold></green>").decoration(TextDecoration.ITALIC, false));
+                        meta.displayName(((messageService != null)
+                                ? messageService.render(player, "compendium.gui.ready-filter-on")
+                                : miniMessage.deserialize("<green><bold>Ready to Cook: ON</bold></green>"))
+                                .decoration(TextDecoration.ITALIC, false));
                     } else {
-                        meta.displayName(miniMessage.deserialize("<gray><bold>Ready to Cook: OFF</bold></gray>").decoration(TextDecoration.ITALIC, false));
+                        meta.displayName(((messageService != null)
+                                ? messageService.render(player, "compendium.gui.ready-filter-off")
+                                : miniMessage.deserialize("<gray><bold>Ready to Cook: OFF</bold></gray>"))
+                                .decoration(TextDecoration.ITALIC, false));
                     }
                     stack.setItemMeta(meta);
                 }
@@ -775,21 +948,62 @@ public class CompendiumMenuController {
                     ? messageService.resolveItemDisplayName(player, itemDef)
                     : miniMessage.deserialize(itemDef.displayName());
         }
-        String rawName = itemKey.value().replace('_', ' ');
-        String titleCase = Arrays.stream(rawName.split(" "))
-                .map(w -> w.isEmpty() ? "" : Character.toUpperCase(w.charAt(0)) + w.substring(1).toLowerCase(Locale.ROOT))
-                .collect(Collectors.joining(" "));
-        return Component.text(titleCase);
+        return Component.text(PaperMessageService.humanizeKey(itemKey.value()));
+    }
+
+    private Component resolveStationDisplayNameComponent(Player player, Key stationKey) {
+        if (messageService != null) {
+            return messageService.resolveStationDisplayName(player, stationKey, stationRegistry);
+        }
+        return miniMessage.deserialize(resolveStationDisplayName(stationKey));
     }
 
     private String resolveStationDisplayName(Key stationKey) {
         if (stationRegistry != null) {
             Optional<StationDefinition> def = stationRegistry.get(stationKey);
-            if (def.isPresent() && def.get().displayName() != null) {
+            if (def.isPresent() && def.get().displayName() != null && !def.get().displayName().isBlank()) {
                 return def.get().displayName();
             }
         }
-        return stationKey.value();
+        return PaperMessageService.humanizeKey(stationKey.value());
+    }
+
+    ItemStack createIconItemStack(Key key, Material fallbackMaterial) {
+        if (itemFactory != null && key != null) {
+            var defOpt = itemFactory.getItemRegistry().get(key);
+            if (defOpt.isPresent()) {
+                return itemFactory.createItemStack(defOpt.get(), 1);
+            }
+        }
+        Material mat = resolveMaterialOrNull(key);
+        if (mat == null || mat.isAir()) {
+            mat = fallbackMaterial;
+        }
+        if (mat == null || mat.isAir()) {
+            mat = Material.BOOK;
+        }
+        return new ItemStack(mat);
+    }
+
+    private Material resolveMaterialOrNull(Key key) {
+        if (key == null) {
+            return null;
+        }
+        if (itemFactory != null) {
+            var defOpt = itemFactory.getItemRegistry().get(key);
+            if (defOpt.isPresent()) {
+                String matKey = defOpt.get().materialKey();
+                if (matKey.toUpperCase(Locale.ROOT).startsWith("MINECRAFT:")) {
+                    matKey = matKey.substring("MINECRAFT:".length());
+                }
+                Material mat = Material.matchMaterial(matKey);
+                if (mat != null && !mat.isAir()) {
+                    return mat;
+                }
+            }
+        }
+        Material mat = Material.matchMaterial(key.value());
+        return (mat != null && !mat.isAir()) ? mat : null;
     }
 
     private Material resolveMaterial(Key key) {

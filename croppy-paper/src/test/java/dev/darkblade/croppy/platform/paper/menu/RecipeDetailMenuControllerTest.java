@@ -3,6 +3,7 @@ package dev.darkblade.croppy.platform.paper.menu;
 import dev.darkblade.croppy.api.expression.Expression;
 import dev.darkblade.croppy.api.i18n.LocaleRef;
 import dev.darkblade.croppy.api.identifier.Key;
+import dev.darkblade.croppy.api.item.ItemDefinition;
 import dev.darkblade.croppy.api.logging.NoOpCroppyLogger;
 import dev.darkblade.croppy.api.menu.MenuDefinition;
 import dev.darkblade.croppy.api.process.*;
@@ -13,6 +14,7 @@ import dev.darkblade.croppy.api.recipe.RecipeDefinition;
 import dev.darkblade.croppy.api.station.StationDefinition;
 import dev.darkblade.croppy.api.station.StationInteractionType;
 import dev.darkblade.croppy.api.station.StoredItem;
+import dev.darkblade.croppy.core.expression.ExpressionCompiler;
 import dev.darkblade.croppy.core.i18n.DefaultMessageCatalog;
 import dev.darkblade.croppy.core.item.DefaultItemRegistry;
 import dev.darkblade.croppy.core.menu.DefaultMenuRegistry;
@@ -147,12 +149,22 @@ class RecipeDetailMenuControllerTest {
             }
 
             @Override
+            protected ItemStack renderStationCard(Player player, RecipeDefinition recipe, ProcessDefinition process) {
+                return allocateMockItem();
+            }
+
+            @Override
             protected ItemStack renderStationCard(Player player, Key stationKey, String stationName) {
                 return allocateMockItem();
             }
 
             @Override
             protected ItemStack renderIngredientCard(Player player, StoredItem input) {
+                return allocateMockItem();
+            }
+
+            @Override
+            protected ItemStack renderPhaseCard(Player player, Key processKey, int stepNumber, PhaseDefinition phase) {
                 return allocateMockItem();
             }
 
@@ -414,11 +426,237 @@ class RecipeDetailMenuControllerTest {
 
         List<Component> customLore = nullMsgController.buildResultLore(mockPlayer, customCategoryRecipe);
         assertEquals("Yields: 1x", plain.serialize(customLore.get(0)));
-        assertEquals("Category: street_food", plain.serialize(customLore.get(1)));
+        assertEquals("Category: Street Food", plain.serialize(customLore.get(1)));
 
         // Legacy 8-argument constructor (null categoryRegistry)
         List<Component> legacyLore = controller.buildResultLore(mockPlayer, soupRecipe);
         assertEquals("Yields: 3x", plain.serialize(legacyLore.get(0)));
-        assertEquals("Category: soups", plain.serialize(legacyLore.get(1)));
+        assertEquals("Category: Soups", plain.serialize(legacyLore.get(1)));
+    }
+
+    @Test
+    @DisplayName("Station card displays extracted process thermal range and localized station name")
+    void testStationLoreDisplaysThermalRangeAndLocalization() {
+        DefaultMessageCatalog catalog = new DefaultMessageCatalog(LocaleRef.EN_US, LocaleRef.EN_US);
+        catalog.setCatalogs(Map.of(
+                LocaleRef.EN_US, Map.of(
+                        "compendium.detail.station-title", "<aqua><bold>Station: </bold></aqua><station>",
+                        "compendium.detail.station-away", "<gray>✖ No station detected nearby (< <distance>m)</gray>",
+                        "compendium.detail.station-temperature", "<gray>Required Temp: <gold><range></gold></gray>",
+                        "compendium.detail.station-requirement", "<gray>Must be performed at a </gray><station><gray>.</gray>",
+                        "content.station.skillet.name", "<gold>Cast Iron Skillet</gold>"
+                ),
+                LocaleRef.ES_ES, Map.of(
+                        "compendium.detail.station-title", "<aqua><bold>Estación: </bold></aqua><station>",
+                        "compendium.detail.station-away", "<gray>✖ No se detectó ninguna estación cerca (< <distance>m)</gray>",
+                        "compendium.detail.station-temperature", "<gray>Temp. requerida: <gold><range></gold></gray>",
+                        "compendium.detail.station-requirement", "<gray>Debe realizarse en </gray><station><gray>.</gray>",
+                        "content.station.skillet.name", "<gold>Sartén de Hierro</gold>"
+                )
+        ));
+        PaperMessageService messageService = new PaperMessageService(catalog, NoOpCroppyLogger.INSTANCE);
+        RecipeDetailMenuController detail = new RecipeDetailMenuController(
+                menuRegistry, processRegistry, stationRegistry, itemFactory, mockRenderer, messageService, null, 7
+        );
+
+        ProcessDefinition proc = new ProcessDefinition(
+                Key.of("croppy", "mate_steep"),
+                "Mate Steep",
+                Key.of("croppy", "skillet"),
+                List.of(),
+                ExpressionCompiler.compile("station.temperature >= 70"),
+                List.of(PhaseDefinition.timed("steep", 200L, ExpressionCompiler.compile("station.temperature >= 70 && station.temperature <= 85"))),
+                null,
+                null,
+                1,
+                Map.of()
+        );
+        RecipeDefinition recipe = new RecipeDefinition(
+                Key.of("croppy", "mate"),
+                "Mate",
+                RecipeCategory.BEVERAGES.getKey(),
+                Key.of("croppy", "skillet"),
+                proc.key(),
+                List.of(),
+                Key.of("croppy", "mate"),
+                1,
+                HintDefinition.DEFAULT,
+                false,
+                List.of(),
+                Map.of()
+        );
+
+        PlainTextComponentSerializer plain = PlainTextComponentSerializer.plainText();
+        Component stationComp = detail.resolveStationDisplayNameComponent(mockPlayer, recipe.stationKey());
+        assertEquals("Cast Iron Skillet", plain.serialize(stationComp));
+
+        List<Component> enLore = detail.buildStationLore(mockPlayer, recipe.stationKey(), stationComp, recipe, proc);
+        assertEquals("✖ No station detected nearby (< 7m)", plain.serialize(enLore.get(0)));
+        assertEquals("Required Temp: 70°C - 85°C", plain.serialize(enLore.get(1)));
+        assertEquals("Must be performed at a Cast Iron Skillet.", plain.serialize(enLore.get(3)));
+
+        Player spanishPlayer = (Player) Proxy.newProxyInstance(
+                Player.class.getClassLoader(),
+                new Class<?>[]{Player.class},
+                (proxy, method, args) -> "locale".equals(method.getName()) ? Locale.forLanguageTag("es-ES") : null
+        );
+        Component esStationComp = detail.resolveStationDisplayNameComponent(spanishPlayer, recipe.stationKey());
+        assertEquals("Sartén de Hierro", plain.serialize(esStationComp));
+        List<Component> esLore = detail.buildStationLore(spanishPlayer, recipe.stationKey(), esStationComp, recipe, proc);
+        assertEquals("Temp. requerida: 70°C - 85°C", plain.serialize(esLore.get(1)));
+    }
+
+    @Test
+    @DisplayName("Phase card resolves friendly names, localized enums, byproduct display names, thermal range, and i18n prompts")
+    void testPhaseCardUserFriendlyFormattingAndI18n() {
+        DefaultItemRegistry itemReg = new DefaultItemRegistry();
+        itemReg.register(new ItemDefinition(
+                Key.of("croppy_cuisine", "kitchen_knife"),
+                "tools",
+                "minecraft:iron_sword",
+                0,
+                Key.of("croppy_cuisine", "item/kitchen_knife"),
+                "<aqua>Chef's Knife</aqua>",
+                List.of(),
+                Map.of()
+        ));
+        itemReg.register(new ItemDefinition(
+                Key.of("croppy", "burnt_food"),
+                "misc",
+                "minecraft:charcoal",
+                0,
+                "<dark_gray>Burnt Food</dark_gray>",
+                List.of(),
+                Map.of()
+        ));
+
+        List<ItemDefinition> createdDefs = new ArrayList<>();
+        ItemFactory spyFactory = new ItemFactory(null, itemReg) {
+            @Override
+            public ItemStack createItemStack(ItemDefinition definition, int amount) {
+                createdDefs.add(definition);
+                return allocateMockItem();
+            }
+        };
+
+        DefaultMessageCatalog catalog = new DefaultMessageCatalog(LocaleRef.EN_US, LocaleRef.EN_US);
+        catalog.setCatalogs(Map.of(
+                LocaleRef.EN_US, Map.of(
+                        "compendium.detail.step-title", "<gold><bold>Step <step>: </bold><yellow><name></yellow></gold>",
+                        "compendium.detail.step-type", "<gray>Type: <aqua><type></aqua></gray>",
+                        "compendium.detail.step-temperature", "<gray>Temperature: <gold><range></gold></gray>",
+                        "compendium.detail.step-time-window", "<gray>Time Window: <yellow><duration></yellow></gray>",
+                        "compendium.detail.step-action", "<yellow>Action: <white><prompt></white></yellow>",
+                        "compendium.detail.step-requires-tool", "<gray>Requires Tool: </gray><tool>",
+                        "compendium.detail.step-on-timeout", "<gray>On Timeout: <red><policy></red></gray>",
+                        "compendium.detail.step-spoils-into", "<dark_gray>• Spoils into: </dark_gray><item>",
+                        "compendium.detail.phase-type.manual-interaction", "Manual Interaction",
+                        "compendium.detail.failure-policy.spoil", "Spoils Contents"
+                )
+        ));
+        PaperMessageService messageService = new PaperMessageService(catalog, NoOpCroppyLogger.INSTANCE);
+
+        RecipeDetailMenuController detail = new RecipeDetailMenuController(
+                menuRegistry, processRegistry, stationRegistry, spyFactory, mockRenderer, messageService, null, 5
+        );
+
+        PhaseDefinition knifePhase = new PhaseDefinition(
+                "slice",
+                PhaseType.MANUAL_INTERACTION,
+                0L,
+                160L,
+                ExpressionCompiler.compile("station.temperature >= 120"),
+                Key.of("croppy_cuisine", "kitchen_knife"),
+                1,
+                FailurePolicy.SPOIL,
+                Key.of("croppy", "burnt_food"),
+                "<yellow>Right-click with knife!</yellow>",
+                null,
+                null,
+                false,
+                Map.of("name", "Knife Slice")
+        );
+
+        // Verify ItemFactory.createItemStack is invoked so item_model / custom_model_data are preserved
+        ItemStack iconStack = detail.createPhaseIconItemStack(knifePhase);
+        assertNotNull(iconStack);
+        assertEquals(1, createdDefs.size());
+        assertEquals(Key.of("croppy_cuisine", "kitchen_knife"), createdDefs.get(0).key());
+        assertEquals(Key.of("croppy_cuisine", "item/kitchen_knife"), createdDefs.get(0).itemModel());
+
+        // Verify station icon also routes through ItemFactory.createItemStack when registered
+        itemReg.register(new ItemDefinition(
+                Key.of("croppy", "skillet"),
+                "stations",
+                "minecraft:furnace",
+                0,
+                Key.of("croppy", "skillet"),
+                "<gold>Skillet</gold>",
+                List.of(),
+                Map.of()
+        ));
+        detail.createIconItemStack(Key.of("croppy", "skillet"), org.bukkit.Material.CRAFTING_TABLE);
+        assertEquals(2, createdDefs.size());
+        assertEquals(Key.of("croppy", "skillet"), createdDefs.get(1).itemModel());
+
+        PlainTextComponentSerializer plain = PlainTextComponentSerializer.plainText();
+        Component title = detail.buildPhaseTitle(mockPlayer, Key.of("croppy_cuisine", "knife_cut"), 1, knifePhase);
+        assertEquals("Step 1: Knife Slice", plain.serialize(title));
+
+        List<Component> lore = detail.buildPhaseLore(mockPlayer, Key.of("croppy_cuisine", "knife_cut"), knifePhase);
+        List<String> lines = lore.stream().map(plain::serialize).toList();
+        assertTrue(lines.contains("Type: Manual Interaction"), "Expected friendly phase type, got: " + lines);
+        assertTrue(lines.contains("Temperature: >= 120°C"), "Expected phase thermal readout, got: " + lines);
+        assertTrue(lines.contains("Time Window: 8.0s"), "Expected time window, got: " + lines);
+        assertTrue(lines.contains("Action: Right-click with knife!"), "Expected resolved prompt, got: " + lines);
+        assertTrue(lines.contains("Requires Tool: Chef's Knife"), "Expected tool display name, got: " + lines);
+        assertTrue(lines.contains("On Timeout: Spoils Contents"), "Expected friendly failure policy, got: " + lines);
+        assertTrue(lines.contains("• Spoils into: Burnt Food"), "Expected byproduct display name, got: " + lines);
+    }
+
+    @Test
+    @DisplayName("Result lore formats recipe properties using localized labels and values with humanized fallback")
+    void testResultLoreFormatsRecipeProperties() {
+        DefaultMessageCatalog catalog = new DefaultMessageCatalog(LocaleRef.EN_US, LocaleRef.EN_US);
+        catalog.setCatalogs(Map.of(
+                LocaleRef.EN_US, Map.of(
+                        "compendium.gui.yields", "<gray>Yields: <yellow><amount>x</yellow></gray>",
+                        "compendium.gui.category", "<gray>Category: <yellow><category></yellow></gray>",
+                        "compendium.detail.property-entry", "<dark_gray>• <label>: <gray><value></gray></dark_gray>",
+                        "compendium.property.difficulty", "Difficulty",
+                        "compendium.property-value.difficulty.easy", "Easy"
+                )
+        ));
+        PaperMessageService messageService = new PaperMessageService(catalog, NoOpCroppyLogger.INSTANCE);
+        RecipeDetailMenuController detail = new RecipeDetailMenuController(
+                menuRegistry, processRegistry, stationRegistry, itemFactory, mockRenderer,
+                messageService, null, 5, new DefaultRecipeCategoryRegistry()
+        );
+
+        Map<String, String> props = new LinkedHashMap<>();
+        props.put("difficulty", "easy");
+        props.put("simmer_temperature", "140.0");
+        props.put("custom_note", "slow_roasted");
+
+        RecipeDefinition recipe = new RecipeDefinition(
+                Key.of("croppy", "fried_egg"),
+                "Fried Egg",
+                RecipeCategory.COOKING.getKey(),
+                Key.of("croppy", "skillet"),
+                Key.of("croppy", "fried_egg_cook"),
+                List.of(),
+                Key.of("croppy", "fried_egg"),
+                1,
+                HintDefinition.DEFAULT,
+                false,
+                List.of(),
+                props
+        );
+
+        PlainTextComponentSerializer plain = PlainTextComponentSerializer.plainText();
+        List<String> lines = detail.buildResultLore(mockPlayer, recipe).stream().map(plain::serialize).toList();
+        assertTrue(lines.contains("• Difficulty: Easy"), "Expected localized property, got: " + lines);
+        assertTrue(lines.contains("• Simmer Temperature: 140°C"), "Expected formatted temp property, got: " + lines);
+        assertTrue(lines.contains("• Custom Note: Slow Roasted"), "Expected humanized property, got: " + lines);
     }
 }

@@ -120,6 +120,37 @@ class YamlProcessLoaderTest {
         assertEquals(2, p2.requiredAmount());
         assertEquals(FailurePolicy.SPOIL, p2.failurePolicy());
         assertEquals(Key.of("croppy", "burnt_food"), p2.byproductItem());
+        assertEquals("<yellow>Add 2 parsley!</yellow>", p2.promptMessage());
+    }
+
+    @Test
+    @DisplayName("Should parse prompt_message alias and prefer prompt when both exist")
+    void shouldParsePromptMessageAlias() {
+        String aliasYaml = """
+                id: "croppy_cuisine:knife_cut"
+                name: "Butchery & Knife Cut"
+                station: "croppy_cuisine:cutting_board"
+                phases:
+                  - id: "slice"
+                    name: "Knife Slice"
+                    type: MANUAL_INTERACTION
+                    required_item: "croppy_cuisine:kitchen_knife"
+                    prompt_message: "<yellow>Right-Click with Chef's Knife to cut!</yellow>"
+                """;
+        ProcessDefinition aliasDef = loader.load(new ByteArrayInputStream(aliasYaml.getBytes(StandardCharsets.UTF_8)), "alias.yml");
+        assertEquals("<yellow>Right-Click with Chef's Knife to cut!</yellow>", aliasDef.phases().get(0).promptMessage());
+
+        String precedenceYaml = """
+                id: "croppy:both_prompts"
+                name: "Both Prompts"
+                phases:
+                  - id: "step"
+                    type: MANUAL_INTERACTION
+                    prompt: "<green>Primary prompt</green>"
+                    prompt_message: "<red>Alias prompt</red>"
+                """;
+        ProcessDefinition precDef = loader.load(new ByteArrayInputStream(precedenceYaml.getBytes(StandardCharsets.UTF_8)), "both.yml");
+        assertEquals("<green>Primary prompt</green>", precDef.phases().get(0).promptMessage());
     }
 
     @Test

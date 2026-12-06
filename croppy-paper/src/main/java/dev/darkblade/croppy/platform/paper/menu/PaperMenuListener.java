@@ -267,8 +267,14 @@ public final class PaperMenuListener implements Listener {
         ItemMeta meta = clicked.getItemMeta();
         PersistentDataContainer pdc = meta.getPersistentDataContainer();
 
-        // 1. Recipe card click in compendium menu -> open detailed inspection
+        // 1. Compendium menu interactions: dynamic category tabs + recipe detail cards
         if (CompendiumMenuController.MENU_KEY.equals(holder.getMenu().getKey())) {
+            String catKeyStr = pdc.get(CompendiumMenuController.CATEGORY_TAB_KEY, PersistentDataType.STRING);
+            if (catKeyStr != null && compendiumController != null) {
+                compendiumController.setCategory(player, Key.parse(catKeyStr));
+                return;
+            }
+
             String recKeyStr = pdc.get(CompendiumMenuController.RECIPE_KEY, PersistentDataType.STRING);
             if (recKeyStr != null && recipeRegistry != null && discoveryEngine != null && recipeDetailController != null) {
                 Key recKey = Key.parse(recKeyStr);

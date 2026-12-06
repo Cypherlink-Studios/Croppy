@@ -7,10 +7,13 @@ import dev.darkblade.croppy.api.item.ItemDefinition;
 import dev.darkblade.croppy.api.logging.CroppyLogger;
 import dev.darkblade.croppy.api.logging.JulCroppyLogger;
 import dev.darkblade.croppy.api.logging.LogChannel;
+import dev.darkblade.croppy.api.process.PhaseDefinition;
 import dev.darkblade.croppy.api.recipe.RecipeCategory;
 import dev.darkblade.croppy.api.recipe.RecipeCategoryRegistry;
 import dev.darkblade.croppy.api.recipe.RecipeDefinition;
 import dev.darkblade.croppy.api.species.Species;
+import dev.darkblade.croppy.api.station.StationDefinition;
+import dev.darkblade.croppy.api.station.StationRegistry;
 import dev.darkblade.croppy.core.i18n.DefaultMessageCatalog;
 import dev.darkblade.croppy.core.i18n.I18nReferenceResolver;
 import net.kyori.adventure.audience.Audience;
@@ -25,6 +28,7 @@ import org.bukkit.entity.Player;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
@@ -191,6 +195,22 @@ public class PaperMessageService {
     }
 
     /**
+     * Renders a message key only if a translation template exists for the resolved locale or fallback chain,
+     * avoiding missing-key tokens and warnings for optional keys.
+     */
+    public Optional<Component> renderIfPresent(Audience audience, String key, Object... args) {
+        if (key == null || key.isBlank()) {
+            return Optional.empty();
+        }
+        LocaleRef locale = resolveLocale(audience);
+        MessageKey messageKey = MessageKey.of(key);
+        if (catalog.getTemplate(locale, messageKey).isEmpty()) {
+            return Optional.empty();
+        }
+        return Optional.of(renderWithReplacements(locale, messageKey, rawArgs(args), args(args)));
+    }
+
+    /**
      * Convenience method to send a prefixed message by string name with alternating key-value arguments.
      */
     public void sendPrefixedMessage(Audience audience, String key, Object... args) {
@@ -325,12 +345,12 @@ public class PaperMessageService {
         String displayName = category.displayName();
         return displayName != null && !displayName.isBlank()
                 ? miniMessage.deserialize(resolveInline(audience, category.key().namespace(), displayName))
-                : Component.text(category.key().value());
+                : Component.text(humanizeKey(category.key().value()));
     }
 
     /**
      * Resolves the localized display name for a recipe category key via registry lookup and locale overrides,
-     * falling back to the plain category key value when unregistered.
+     * falling back to a humanized display label derived from the category key value when unregistered.
      */
     public Component resolveCategoryDisplayName(Audience audience, Key categoryKey, RecipeCategoryRegistry categoryRegistry) {
         if (categoryKey == null) {
@@ -343,7 +363,7 @@ public class PaperMessageService {
             }
         }
         return resolveCategoryOverride(audience, categoryKey)
-                .orElseGet(() -> Component.text(categoryKey.value()));
+                .orElseGet(() -> Component.text(humanizeKey(categoryKey.value())));
     }
 
     private Optional<Component> resolveCategoryOverride(Audience audience, Key categoryKey) {
@@ -351,6 +371,109 @@ public class PaperMessageService {
         return I18nReferenceResolver.lookupImplicitOverride(catalog, locale, "category", categoryKey, "name")
                 .map(raw -> resolveInline(locale, categoryKey.namespace(), raw))
                 .map(miniMessage::deserialize);
+    }
+
+    /**
+     * Resolves the localized display name for a station definition, checking explicit {@code <i18n:...>}
+     * references and implicit {@code content.station.<val>.name} overrides before falling back to
+     * {@link StationDefinition#displayName()}.
+     */
+    public Component resolveStationDisplayName(Audience audience, StationDefinition station) {
+        if (station == null) {
+            return Component.empty();
+        }
+        String fallback = (station.displayName() != null && !station.displayName().isBlank())
+                ? station.displayName()
+                : humanizeKey(station.key().value());
+        String resolved = resolveContentText(resolveLocale(audience), "station", station.key(), "name", fallback);
+        return miniMessage.deserialize(resolved != null ? resolved : "");
+    }
+
+    /**
+     * Resolves the localized display name for a station key via registry lookup and locale overrides,
+     * falling back to a humanized Title Case label when unregistered.
+     */
+    public Component resolveStationDisplayName(Audience audience, Key stationKey, StationRegistry stationRegistry) {
+        if (stationKey == null) {
+            return Component.empty();
+        }
+        if (stationRegistry != null) {
+            Optional<StationDefinition> station = stationRegistry.get(stationKey);
+            if (station.isPresent()) {
+                return resolveStationDisplayName(audience, station.get());
+            }
+        }
+        LocaleRef locale = resolveLocale(audience);
+        return I18nReferenceResolver.lookupImplicitOverride(catalog, locale, "station", stationKey, "name")
+                .map(raw -> resolveInline(locale, stationKey.namespace(), raw))
+                .map(miniMessage::deserialize)
+                .orElseGet(() -> Component.text(humanizeKey(stationKey.value())));
+    }
+
+    /**
+     * Resolves the localized display name for a process phase:
+     * 1. Implicit override {@code content.process.<process_val>.phase.<phase_id>.name} in the process namespace
+     *    (or legacy {@code croppy:content.process.<ns>.<process_val>.phase.<phase_id>.name}).
+     * 2. Phase property {@code name} (resolving any inline {@code <i18n:...>} tags and MiniMessage styling).
+     * 3. Humanized Title Case label derived from {@link PhaseDefinition#id()}.
+     */
+    public Component resolvePhaseDisplayName(Audience audience, Key processKey, PhaseDefinition phase) {
+        if (phase == null) {
+            return Component.empty();
+        }
+        LocaleRef locale = resolveLocale(audience);
+        String defaultNs = (processKey != null) ? processKey.namespace() : MessageKey.DEFAULT_NAMESPACE;
+
+        if (processKey != null) {
+            MessageKey namespacedKey = MessageKey.of(
+                    processKey.namespace(),
+                    "content.process." + processKey.value() + ".phase." + phase.id() + ".name"
+            );
+            Optional<String> direct = catalog.getTemplate(locale, namespacedKey);
+            if (direct.isPresent()) {
+                return miniMessage.deserialize(resolveInline(locale, defaultNs, direct.get()));
+            }
+            MessageKey legacyKey = MessageKey.of(
+                    MessageKey.DEFAULT_NAMESPACE,
+                    "content.process." + processKey.namespace() + "." + processKey.value() + ".phase." + phase.id() + ".name"
+            );
+            Optional<String> legacy = catalog.getTemplate(locale, legacyKey);
+            if (legacy.isPresent()) {
+                return miniMessage.deserialize(resolveInline(locale, defaultNs, legacy.get()));
+            }
+        }
+
+        String propName = phase.properties().get("name");
+        if (propName != null && !propName.isBlank()) {
+            return miniMessage.deserialize(resolveInline(locale, defaultNs, propName));
+        }
+        return Component.text(humanizeKey(phase.id()));
+    }
+
+    /**
+     * Converts an internal snake_case or kebab-case identifier into a user-friendly Title Case label.
+     */
+    public static String humanizeKey(String raw) {
+        if (raw == null || raw.isBlank()) {
+            return "";
+        }
+        String normalized = raw.replace('_', ' ').replace('-', ' ').trim();
+        if (normalized.isEmpty()) {
+            return "";
+        }
+        StringBuilder sb = new StringBuilder();
+        for (String word : normalized.split("\\s+")) {
+            if (!word.isEmpty()) {
+                if (!sb.isEmpty()) {
+                    sb.append(' ');
+                }
+                sb.append(Character.toUpperCase(word.charAt(0)));
+                if (word.length() > 1) {
+                    sb.append(word.substring(1).toLowerCase(Locale.ROOT));
+                }
+            }
+        }
+        return sb.toString();
     }
 
     // ---------------------------------------------------------------------------------------------

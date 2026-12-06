@@ -82,12 +82,19 @@ class PaperMenuIntegrationTest {
         assertEquals(CompendiumMenuController.MENU_KEY, recMenu.getKey());
         assertEquals(6, recMenu.rows());
         int recipeSlots = 0;
+        int categorySlots = 0;
         for (int i = 0; i < recMenu.size(); i++) {
-            if (Character.toUpperCase(recMenu.getSymbolAt(i)) == 'R') {
+            char sym = Character.toUpperCase(recMenu.getSymbolAt(i));
+            if (sym == 'R') {
                 recipeSlots++;
+            } else if (sym == 'C') {
+                categorySlots++;
             }
         }
         assertEquals(28, recipeSlots);
+        assertEquals(7, categorySlots);
+        assertEquals('[', recMenu.getSymbolAt(0));
+        assertEquals(']', recMenu.getSymbolAt(8));
         menuRegistry.register(recMenu);
 
         // 6. Test PaperMenuService setup

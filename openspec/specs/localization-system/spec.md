@@ -55,7 +55,7 @@ The system SHALL render localized templates into Adventure Components using Mini
 - **THEN** the argument is escaped or inserted as plain text, preventing unauthorized tag parsing or formatting injection.
 
 ### Requirement: Content Definition Localization Overrides
-The system SHALL support localized display names, lore lines, titles, and display formats for custom items, crop species, recipes, recipe categories, stations, menus, and custom status effects by resolving explicit `<i18n:key>` references first, then checking implicit namespace-scoped content translation keys, and finally falling back to native definition fields parsed as MiniMessage components.
+The system SHALL support localized display names, lore lines, titles, and display formats for custom items, crop species, recipes, recipe categories, stations, process phases, menus, and custom status effects by resolving explicit `<i18n:key>` references first, then checking implicit namespace-scoped content translation keys, and finally falling back to native definition fields parsed as MiniMessage components.
 
 #### Scenario: Explicit i18n tag resolution in declarative content
 - **WHEN** a declarative YAML field contains `<i18n:menu.coffee_grinder.title>` (full value or inline within MiniMessage text) in an addon with namespace `croppy_coffee`
@@ -83,7 +83,19 @@ The system SHALL support localized display names, lore lines, titles, and displa
 
 #### Scenario: Fallback for unregistered recipe category key
 - **WHEN** resolving a category key that is missing from the category registry and has no translation override
-- **THEN** the system returns a plain component containing the category key's value segment.
+- **THEN** the system returns a plain component containing a humanized display label derived from the category key's value segment.
+
+#### Scenario: Localized station display name resolution
+- **WHEN** resolving a station display name for a player via `PaperMessageService` and a translation key `content.station.<value>.name` exists in the station's namespace
+- **THEN** the system returns the localized override deserialized as a MiniMessage component instead of the raw English `StationDefinition.displayName()`.
+
+#### Scenario: Localized process phase display name resolution
+- **WHEN** resolving a process phase display name for a player in the recipe detail menu
+- **THEN** the system checks `content.process.<process_value>.phase.<phase_id>.name` in the process namespace, then explicit `<i18n:...>` or literal `phase.properties().get("name")`, and finally falls back to a humanized Title Case version of `phase.id()`.
+
+#### Scenario: Localized compendium detail UI labels and enum names
+- **WHEN** a player with locale `es-ES` opens the culinary compendium or recipe detail inspection menu
+- **THEN** station proximity lines, temperature labels, ingredient inventory counts, phase step headers, `PhaseType` names, `FailurePolicy` names, filter button labels, and active category tags render in the player's locale from `locales/*.yml`.
 
 ### Requirement: Automated Locale Validation and Diagnostics
 The system SHALL validate localization resource bundles during build execution and startup, comparing secondary locales against the source locale for missing keys, empty values, and structural syntax errors.

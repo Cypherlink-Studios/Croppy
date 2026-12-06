@@ -4,12 +4,18 @@ import dev.darkblade.croppy.api.i18n.LocaleRef;
 import dev.darkblade.croppy.api.i18n.MessageKey;
 import dev.darkblade.croppy.api.identifier.Key;
 import dev.darkblade.croppy.api.item.ItemDefinition;
+import dev.darkblade.croppy.api.process.FailurePolicy;
+import dev.darkblade.croppy.api.process.PhaseDefinition;
+import dev.darkblade.croppy.api.process.PhaseType;
 import dev.darkblade.croppy.api.recipe.HintDefinition;
 import dev.darkblade.croppy.api.recipe.RecipeCategory;
 import dev.darkblade.croppy.api.recipe.RecipeCategoryRegistry;
 import dev.darkblade.croppy.api.recipe.RecipeDefinition;
+import dev.darkblade.croppy.api.station.StationDefinition;
+import dev.darkblade.croppy.api.station.StationInteractionType;
 import dev.darkblade.croppy.core.i18n.DefaultMessageCatalog;
 import dev.darkblade.croppy.core.recipe.DefaultRecipeCategoryRegistry;
+import dev.darkblade.croppy.core.station.DefaultStationRegistry;
 import net.kyori.adventure.audience.Audience;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.minimessage.MiniMessage;
@@ -98,8 +104,8 @@ class PaperMessageServiceTest {
         Component unregistered = messageService.resolveCategoryDisplayName(Audience.empty(), customKey, categoryRegistry);
         Component nullRegistry = messageService.resolveCategoryDisplayName(Audience.empty(), Key.croppy("soups"), null);
 
-        assertEquals("street_food", PlainTextComponentSerializer.plainText().serialize(unregistered));
-        assertEquals("soups", PlainTextComponentSerializer.plainText().serialize(nullRegistry));
+        assertEquals("Street Food", PlainTextComponentSerializer.plainText().serialize(unregistered));
+        assertEquals("Soups", PlainTextComponentSerializer.plainText().serialize(nullRegistry));
 
         catalog.setCatalogs(Map.of(
                 LocaleRef.EN_US, Map.of(
@@ -393,5 +399,53 @@ class PaperMessageServiceTest {
 
         String resolvedInline = messageService.resolveInline(LocaleRef.ES_ES, "croppy_cuisine", "<gold><i18n:menu.title></gold>");
         assertEquals("<gold>Menú Parrilla</gold>", resolvedInline);
+    }
+
+    @Test
+    void testResolveStationDisplayNameAndPhaseDisplayName() {
+        catalog.setNamespaceCatalogs("croppy_cuisine", Map.of(
+                LocaleRef.EN_US, Map.of(
+                        "content.station.wood_fired_oven.name", "<gold>Wood-Fired Oven</gold>",
+                        "content.process.knife_cut.phase.slice.name", "<yellow>Chef Slice</yellow>"
+                )
+        ));
+
+        DefaultStationRegistry stationRegistry = new DefaultStationRegistry();
+        stationRegistry.register(new StationDefinition(
+                Key.of("croppy_cuisine", "wood_fired_oven"),
+                "<red>Raw Oven</red>",
+                "minecraft:furnace",
+                StationInteractionType.HYBRID,
+                4, 2, true, List.of(), Map.of()
+        ));
+
+        Component stationOverride = messageService.resolveStationDisplayName(
+                Audience.empty(), Key.of("croppy_cuisine", "wood_fired_oven"), stationRegistry);
+        assertEquals("Wood-Fired Oven", PlainTextComponentSerializer.plainText().serialize(stationOverride));
+
+        Component stationHumanized = messageService.resolveStationDisplayName(
+                Audience.empty(), Key.of("croppy_cuisine", "ice_cream_maker"), stationRegistry);
+        assertEquals("Ice Cream Maker", PlainTextComponentSerializer.plainText().serialize(stationHumanized));
+
+        PhaseDefinition slicePhase = new PhaseDefinition(
+                "slice", PhaseType.MANUAL_INTERACTION, 0, 0, null,
+                Key.of("croppy_cuisine", "kitchen_knife"), 1, FailurePolicy.CANCEL,
+                null, null, null, null, false, Map.of("name", "Knife Slice")
+        );
+        Component overriddenPhase = messageService.resolvePhaseDisplayName(
+                Audience.empty(), Key.of("croppy_cuisine", "knife_cut"), slicePhase);
+        assertEquals("Chef Slice", PlainTextComponentSerializer.plainText().serialize(overriddenPhase));
+
+        Component propertyPhase = messageService.resolvePhaseDisplayName(
+                Audience.empty(), Key.of("croppy_cuisine", "other_proc"), slicePhase);
+        assertEquals("Knife Slice", PlainTextComponentSerializer.plainText().serialize(propertyPhase));
+
+        PhaseDefinition unnamedPhase = PhaseDefinition.timed("slow_stewing", 200, null);
+        Component humanizedPhase = messageService.resolvePhaseDisplayName(
+                Audience.empty(), Key.of("croppy", "stew"), unnamedPhase);
+        assertEquals("Slow Stewing", PlainTextComponentSerializer.plainText().serialize(humanizedPhase));
+
+        assertTrue(messageService.renderIfPresent(Audience.empty(), "test.missing_key").isPresent());
+        assertTrue(messageService.renderIfPresent(Audience.empty(), "does.not.exist").isEmpty());
     }
 }
