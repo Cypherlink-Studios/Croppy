@@ -12,7 +12,7 @@ allprojects {
         ?: "dev.darkblade.croppy"
     version = cliVersion
         ?: (if (isJitPack) System.getenv("VERSION")?.takeIf { it.isNotBlank() } else null)
-        ?: "0.22.0"
+        ?: "0.23.0"
 
     repositories {
         mavenLocal()
