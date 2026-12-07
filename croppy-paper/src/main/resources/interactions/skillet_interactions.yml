@@ -21,7 +21,7 @@
   actions:
     - type: "EXTRACT_INPUTS"
     - type: "PLAY_SOUND"
-      sound: "minecraft:entity.item.pickup"
+      sound: "croppy:station.extract"
 
 # Sneak right-click with empty hand opens GUI when skillet is empty or awaiting setup
 - id: "croppy:skillet_gui"

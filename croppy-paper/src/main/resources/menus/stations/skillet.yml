@@ -52,4 +52,4 @@ elements:
         action: "START_PROCESS"
       - click: LEFT
         type: SOUND
-        sound: "minecraft:item.flintandsteel.use"
+        sound: "croppy:station.stove.ignite"

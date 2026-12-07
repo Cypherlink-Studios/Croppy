@@ -57,6 +57,11 @@ public class VirtualInteractionPacketListener extends PacketListenerAbstract {
     private final dev.darkblade.croppy.api.protection.ProtectionPort protectionPort;
     private final ItemFactory itemFactory;
     private final CropInspectorService inspectorService;
+    private dev.darkblade.croppy.platform.paper.sound.PaperSoundService soundService;
+
+    public void setSoundService(dev.darkblade.croppy.platform.paper.sound.PaperSoundService soundService) {
+        this.soundService = soundService;
+    }
 
     public VirtualInteractionPacketListener(
             Plugin plugin,
@@ -328,11 +333,17 @@ public class VirtualInteractionPacketListener extends PacketListenerAbstract {
                     Object sObj = act.parameters().get("sound");
                     if (sObj != null) {
                         try {
-                            float vol = 1.0f;
-                            float pitch = 1.0f;
+                            float vol = -1.0f;
+                            float pitch = -1.0f;
                             if (act.parameters().get("volume") instanceof Number n) vol = n.floatValue();
                             if (act.parameters().get("pitch") instanceof Number n) pitch = n.floatValue();
-                            world.playSound(soundLoc, sObj.toString().toLowerCase(Locale.ROOT), vol, pitch);
+                            if (soundService != null) {
+                                soundService.playRawAt(soundLoc, sObj.toString(), vol, pitch);
+                            } else {
+                                float effVol = vol > 0.0f ? vol : 1.0f;
+                                float effPitch = pitch > 0.0f ? pitch : 1.0f;
+                                world.playSound(soundLoc, sObj.toString().toLowerCase(Locale.ROOT), effVol, effPitch);
+                            }
                         } catch (Exception ignored) {}
                     }
                 }

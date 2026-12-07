@@ -120,6 +120,7 @@ public class CroppyPlugin extends JavaPlugin {
     private dev.darkblade.croppy.platform.paper.station.listener.StationInteractListener stationInteractListener;
     private dev.darkblade.croppy.platform.paper.station.listener.StationBlockListener stationBlockListener;
     private dev.darkblade.croppy.platform.paper.i18n.PaperMessageService messageService;
+    private dev.darkblade.croppy.platform.paper.sound.PaperSoundService soundService;
 
     // Recipe & Discovery services
     private dev.darkblade.croppy.api.storage.RecipeKnowledgeStorage recipeStorage;
@@ -338,6 +339,7 @@ public class CroppyPlugin extends JavaPlugin {
                 setupMenuDefinitions();
                 setupGlyphDefinitions();
                 setupGuideDefinitions();
+                setupSoundDefinitions();
                 setupStationDefinitions();
                 setupInteractionDefinitions();
                 setupRuleDefinitions();
@@ -409,6 +411,16 @@ public class CroppyPlugin extends JavaPlugin {
         this.resourcePackService = new dev.darkblade.croppy.platform.paper.resourcepack.PaperResourcePackService(this,
                 this.pluginConfig, this.croppyLogger);
         this.resourcePackService.start();
+        this.soundService = new dev.darkblade.croppy.platform.paper.sound.PaperSoundService(
+                this.core.getSoundRegistry(),
+                this.resourcePackService,
+                this.pluginConfig::getResourcePackSoundMode,
+                this.croppyLogger);
+        this.core.registerService(dev.darkblade.croppy.api.sound.SoundService.class, this.soundService);
+    }
+
+    public dev.darkblade.croppy.platform.paper.sound.PaperSoundService getSoundService() {
+        return this.soundService;
     }
 
     private void setupUpdateSubsystem() {
@@ -492,11 +504,13 @@ public class CroppyPlugin extends JavaPlugin {
         this.recipeStorage = new dev.darkblade.croppy.platform.paper.storage.PdcRecipeKnowledgeStorage(this);
         this.feedbackHelper = new dev.darkblade.croppy.platform.paper.discovery.DiscoveryFeedbackHelper(
                 this.messageService);
+        this.feedbackHelper.setSoundService(this.soundService);
         this.experimentationHandler = new dev.darkblade.croppy.platform.paper.discovery.StationExperimentationHandler(
                 core.getRecipeRegistry(),
                 core.getRecipeDiscoveryEngine(),
                 this.recipeStorage,
                 this.feedbackHelper);
+        this.experimentationHandler.setSoundService(this.soundService);
         this.fuelService = new dev.darkblade.croppy.platform.paper.fuel.PaperFuelService(
                 new dev.darkblade.croppy.core.fuel.DefaultFuelRegistry());
         this.chatPromptService = new dev.darkblade.croppy.platform.paper.prompt.ChatPromptService(this,
@@ -508,6 +522,7 @@ public class CroppyPlugin extends JavaPlugin {
                 this.menuRenderer, core.getProcessRegistry(), this.menuTicker, this.croppyLogger);
         this.menuListener = new dev.darkblade.croppy.platform.paper.menu.PaperMenuListener(this,
                 core.getProcessEngine(), this.itemFactory, this.menuRenderer, this.chatPromptService, this.menuService);
+        this.menuListener.setSoundService(this.soundService);
         this.menuListener.setExperimentationHandler(this.experimentationHandler);
         this.menuListener.setStationActionRegistry(core.getStationActionRegistry());
         this.compendiumController = new dev.darkblade.croppy.platform.paper.menu.CompendiumMenuController(
@@ -598,31 +613,37 @@ public class CroppyPlugin extends JavaPlugin {
                 this);
         pm.registerEvents(new CropPhysicsListener(core, this.virtualBlockDisplayTracker), this);
         pm.registerEvents(new InspectionToolListener(this, this.inspectorService, this.cropTargetResolver), this);
-        pm.registerEvents(
-                new WateringListener(this.wateringCanService, core.getCropManager(), this.messageService,
-                        getProtectionPort()),
-                this);
-        pm.registerEvents(
+        WateringListener wateringListener = new WateringListener(this.wateringCanService, core.getCropManager(),
+                this.messageService, getProtectionPort());
+        wateringListener.setSoundService(this.soundService);
+        pm.registerEvents(wateringListener, this);
+
+        dev.darkblade.croppy.platform.paper.listener.PlateWashListener plateWashListener =
                 new dev.darkblade.croppy.platform.paper.listener.PlateWashListener(
-                        this.itemFactory, this.messageService, getProtectionPort()),
-                this);
+                        this.itemFactory, this.messageService, getProtectionPort());
+        plateWashListener.setSoundService(this.soundService);
+        pm.registerEvents(plateWashListener, this);
+
         pm.registerEvents(
                 new dev.darkblade.croppy.platform.paper.painting.PaperPaintingListener(
                         this.itemFactory, this.messageService, this.croppyLogger),
                 this);
         pm.registerEvents(new TimeSkipListener(this.dailyTransitionService), this);
-        pm.registerEvents(
-                new FertilizerListener(this.fertilizerService, core.getCropManager(), this.messageService,
-                        getProtectionPort()),
-                this);
+
+        FertilizerListener fertilizerListener = new FertilizerListener(this.fertilizerService, core.getCropManager(),
+                this.messageService, getProtectionPort());
+        fertilizerListener.setSoundService(this.soundService);
+        pm.registerEvents(fertilizerListener, this);
 
         // Station & Process listeners
         this.stationInteractListener = new dev.darkblade.croppy.platform.paper.station.listener.StationInteractListener(
                 core.getStationManager(), core.getProcessEngine(), this.itemFactory, this.menuService,
                 core.getInteractionRouter(), core.getRuleEngine(), this.messageService, this, this.stationViewerTracker, this.croppyLogger);
+        this.stationInteractListener.setSoundService(this.soundService);
         this.stationBlockListener = new dev.darkblade.croppy.platform.paper.station.listener.StationBlockListener(
                 core.getStationManager(), core.getStationRegistry(), this.stationStorage, this.itemFactory,
                 this.stationViewerTracker, getProtectionPort(), core.getDataTypeRegistry(), this.croppyLogger);
+        this.stationBlockListener.setSoundService(this.soundService);
 
         pm.registerEvents(this.chatPromptService, this);
         pm.registerEvents(this.menuListener, this);
@@ -634,6 +655,7 @@ public class CroppyPlugin extends JavaPlugin {
         this.virtualInteractionListener = new dev.darkblade.croppy.platform.paper.display.VirtualInteractionPacketListener(
                 this, core, this.virtualBlockDisplayTracker, this.croppyLogger, this.displaySynchronizer,
                 getProtectionPort(), this.itemFactory, this.inspectorService);
+        this.virtualInteractionListener.setSoundService(this.soundService);
         com.github.retrooper.packetevents.PacketEvents.getAPI().getEventManager()
                 .registerListener(this.virtualInteractionListener);
 
@@ -648,9 +670,12 @@ public class CroppyPlugin extends JavaPlugin {
                 this.recipeStorage,
                 this.feedbackHelper,
                 this.croppyLogger), this);
-        pm.registerEvents(new dev.darkblade.croppy.platform.paper.listener.RecipeBookItemListener(
-                this.itemFactory,
-                this.compendiumController), this);
+        dev.darkblade.croppy.platform.paper.listener.RecipeBookItemListener recipeBookListener =
+                new dev.darkblade.croppy.platform.paper.listener.RecipeBookItemListener(
+                        this.itemFactory,
+                        this.compendiumController);
+        recipeBookListener.setSoundService(this.soundService);
+        pm.registerEvents(recipeBookListener, this);
         if (this.updateService != null) {
             pm.registerEvents(new dev.darkblade.croppy.platform.paper.update.listener.UpdateNotificationListener(
                     this.updateService, this.messageService), this);
@@ -785,6 +810,52 @@ public class CroppyPlugin extends JavaPlugin {
         if (finalLoaded > 0) {
             this.croppyLogger.debug(LogChannel.LOADER,
                     () -> "Registered " + finalLoaded + " core guide definition(s) into GuideRegistry.");
+        }
+    }
+
+    private void setupSoundDefinitions() {
+        Path soundsDir = getDataFolder().toPath().resolve("sounds");
+        if (!Files.exists(soundsDir)) {
+            try {
+                Files.createDirectories(soundsDir);
+            } catch (Exception ignored) {
+            }
+        }
+        saveResourceIfNotExists("sounds/stations.yml");
+        saveResourceIfNotExists("sounds/gameplay.yml");
+        if (!Files.isDirectory(soundsDir) || core.getSoundRegistry() == null) {
+            return;
+        }
+        dev.darkblade.croppy.core.sound.YamlSoundLoader soundLoader = new dev.darkblade.croppy.core.sound.YamlSoundLoader();
+        int loaded = 0;
+        try (java.util.stream.Stream<Path> stream = Files.walk(soundsDir)) {
+            List<Path> files = stream
+                    .filter(Files::isRegularFile)
+                    .filter(p -> {
+                        String n = p.getFileName().toString().toLowerCase(java.util.Locale.ROOT);
+                        return n.endsWith(".yml") || n.endsWith(".yaml");
+                    })
+                    .sorted()
+                    .toList();
+            for (Path file : files) {
+                try {
+                    List<dev.darkblade.croppy.api.sound.SoundDefinition> defs =
+                            soundLoader.loadFile(file, dev.darkblade.croppy.api.identifier.Key.DEFAULT_NAMESPACE);
+                    for (dev.darkblade.croppy.api.sound.SoundDefinition def : defs) {
+                        core.getSoundRegistry().register(def);
+                        loaded++;
+                    }
+                } catch (Exception e) {
+                    this.croppyLogger.warn(LogChannel.LOADER, "Failed to load core sound definition from " + file + ": " + e.getMessage());
+                }
+            }
+        } catch (Exception e) {
+            this.croppyLogger.warn(LogChannel.LOADER, "Error scanning core sounds directory: " + soundsDir, e);
+        }
+        int finalLoaded = loaded;
+        if (finalLoaded > 0) {
+            this.croppyLogger.debug(LogChannel.LOADER,
+                    () -> "Registered " + finalLoaded + " core sound definition(s) into SoundRegistry.");
         }
     }
 
@@ -1168,6 +1239,7 @@ public class CroppyPlugin extends JavaPlugin {
                 core.getStationTickRegistry(),
                 20L,
                 this.croppyLogger);
+        this.stationTicker.setSoundService(this.soundService);
         this.stationTicker.start();
 
         this.menuTickerTask = getServer().getScheduler().runTaskTimer(this,
@@ -1329,6 +1401,7 @@ public class CroppyPlugin extends JavaPlugin {
         setupMenuDefinitions();
         setupGlyphDefinitions();
         setupGuideDefinitions();
+        setupSoundDefinitions();
         setupStationDefinitions();
         setupInteractionDefinitions();
         setupRuleDefinitions();
@@ -1405,6 +1478,8 @@ public class CroppyPlugin extends JavaPlugin {
                 dev.darkblade.croppy.platform.paper.addon.PaperAddonManager.AddonOwnedRegistry.GLYPH);
         purgeNonAddonEntries(core.getGuideRegistry(), addonManager,
                 dev.darkblade.croppy.platform.paper.addon.PaperAddonManager.AddonOwnedRegistry.GUIDE);
+        purgeNonAddonEntries(core.getSoundRegistry(), addonManager,
+                dev.darkblade.croppy.platform.paper.addon.PaperAddonManager.AddonOwnedRegistry.SOUND);
         purgeNonAddonEntries(core.getStationRegistry(), addonManager,
                 dev.darkblade.croppy.platform.paper.addon.PaperAddonManager.AddonOwnedRegistry.STATION);
         purgeNonAddonEntries(core.getInteractionRegistry(), addonManager,

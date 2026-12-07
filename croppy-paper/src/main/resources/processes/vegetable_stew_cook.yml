@@ -25,7 +25,7 @@ phases:
         offset: [0.15, 0.05, 0.15]
         speed: 0.02
       sound:
-        sound: "BLOCK_BUBBLE_COLUMN_UPWARDS_INSIDE"
+        sound: "croppy:station.cooking_pot.boil"
         interval: 2s
         volume: 0.5
         pitch: 1.0

@@ -80,6 +80,11 @@ public final class PaperMenuListener implements Listener {
     private CraftingRecipeRegistry craftingRecipeRegistry;
     private GuideMenuController guideMenuController;
     private GuideRegistry guideRegistry;
+    private dev.darkblade.croppy.platform.paper.sound.PaperSoundService soundService;
+
+    public void setSoundService(dev.darkblade.croppy.platform.paper.sound.PaperSoundService soundService) {
+        this.soundService = soundService;
+    }
 
     public PaperMenuListener(
             Plugin plugin,
@@ -595,7 +600,11 @@ public final class PaperMenuListener implements Listener {
             }
             case SOUND -> {
                 try {
-                    player.playSound(player.getLocation(), target, 1.0f, 1.0f);
+                    if (soundService != null) {
+                        soundService.playRaw(player, target, -1.0f, -1.0f);
+                    } else {
+                        player.playSound(player.getLocation(), target, 1.0f, 1.0f);
+                    }
                 } catch (Exception ignored) {}
             }
             case MESSAGE -> {

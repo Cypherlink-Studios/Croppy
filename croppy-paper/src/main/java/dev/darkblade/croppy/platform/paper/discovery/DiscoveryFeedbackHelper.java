@@ -20,6 +20,11 @@ public final class DiscoveryFeedbackHelper implements DiscoveryFeedbackProvider 
 
     private final MiniMessage miniMessage = MiniMessage.miniMessage();
     private final PaperMessageService messageService;
+    private dev.darkblade.croppy.platform.paper.sound.PaperSoundService soundService;
+
+    public void setSoundService(dev.darkblade.croppy.platform.paper.sound.PaperSoundService soundService) {
+        this.soundService = soundService;
+    }
 
     public DiscoveryFeedbackHelper(PaperMessageService messageService) {
         this.messageService = messageService;
@@ -36,10 +41,14 @@ public final class DiscoveryFeedbackHelper implements DiscoveryFeedbackProvider 
 
         Location loc = player.getLocation();
 
-        // 1. Audio feedback (string sound identifiers safe from registry bootstrap)
+        // 1. Audio feedback (routed through PaperSoundService when configured)
         try {
-            player.playSound(loc, "ui.toast.challenge_complete", 1.0f, 1.2f);
-            player.playSound(loc, "entity.player.levelup", 0.6f, 1.4f);
+            if (soundService != null) {
+                soundService.play(player, dev.darkblade.croppy.api.identifier.Key.of("croppy", "ui.recipe.discover"));
+            } else {
+                player.playSound(loc, "ui.toast.challenge_complete", 1.0f, 1.2f);
+                player.playSound(loc, "entity.player.levelup", 0.6f, 1.4f);
+            }
         } catch (Throwable ignored) {}
 
         // 2. Particle feedback
@@ -76,7 +85,11 @@ public final class DiscoveryFeedbackHelper implements DiscoveryFeedbackProvider 
         Location loc = player.getLocation();
 
         try {
-            player.playSound(loc, "block.enchantment_table.use", 0.8f, 1.2f);
+            if (soundService != null) {
+                soundService.play(player, dev.darkblade.croppy.api.identifier.Key.of("croppy", "ui.recipe.hint"));
+            } else {
+                player.playSound(loc, "block.enchantment_table.use", 0.8f, 1.2f);
+            }
             player.spawnParticle(Particle.ENCHANT, loc.clone().add(0, 1.2, 0), 10, 0.3, 0.3, 0.3, 0.05);
         } catch (Throwable ignored) {}
 

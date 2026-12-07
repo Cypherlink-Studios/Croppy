@@ -34,6 +34,8 @@ import dev.darkblade.croppy.api.process.ProcessRegistry;
 import dev.darkblade.croppy.api.recipe.RecipeCategoryRegistry;
 import dev.darkblade.croppy.api.recipe.RecipeRegistry;
 import dev.darkblade.croppy.api.rule.RuleRegistry;
+import dev.darkblade.croppy.api.sound.SoundDefinition;
+import dev.darkblade.croppy.api.sound.SoundRegistry;
 import dev.darkblade.croppy.api.species.SpeciesRegistry;
 import dev.darkblade.croppy.api.station.StationActionRegistry;
 import dev.darkblade.croppy.api.station.StationRegistry;
@@ -100,6 +102,7 @@ public class PaperAddonContext implements AddonContext {
     private final Set<Key> registeredPaintings = ConcurrentHashMap.newKeySet();
     private final Set<Key> registeredGlyphs = ConcurrentHashMap.newKeySet();
     private final Set<Key> registeredGuides = ConcurrentHashMap.newKeySet();
+    private final Set<Key> registeredSounds = ConcurrentHashMap.newKeySet();
     private final Set<Key> registeredInteractions = ConcurrentHashMap.newKeySet();
     private final Set<Key> registeredConsumeEffects = ConcurrentHashMap.newKeySet();
     private final Set<Key> registeredStatusEffects = ConcurrentHashMap.newKeySet();
@@ -609,6 +612,56 @@ public class PaperAddonContext implements AddonContext {
     }
 
     @Override
+    public SoundRegistry getSoundRegistry() {
+        if (core == null || core.getSoundRegistry() == null) {
+            return null;
+        }
+        SoundRegistry delegate = core.getSoundRegistry();
+        return new SoundRegistry() {
+            @Override
+            public void register(SoundDefinition entry) {
+                delegate.register(entry);
+                registeredSounds.add(entry.getKey());
+            }
+
+            @Override
+            public Optional<SoundDefinition> get(Key key) {
+                return delegate.get(key);
+            }
+
+            @Override
+            public boolean contains(Key key) {
+                return delegate.contains(key);
+            }
+
+            @Override
+            public java.util.Collection<SoundDefinition> values() {
+                return delegate.values();
+            }
+
+            @Override
+            public int size() {
+                return delegate.size();
+            }
+
+            @Override
+            public void clear() {
+                for (Key key : registeredSounds) {
+                    delegate.unregister(key);
+                }
+                registeredSounds.clear();
+            }
+
+            @Override
+            public boolean unregister(Key key) {
+                boolean removed = delegate.unregister(key);
+                registeredSounds.remove(key);
+                return removed;
+            }
+        };
+    }
+
+    @Override
     public Optional<DatabaseService> getDatabaseService() {
         if (core == null) {
             return Optional.empty();
@@ -896,6 +949,16 @@ public class PaperAddonContext implements AddonContext {
 
     public Set<Key> getRegisteredGuides() {
         return Collections.unmodifiableSet(registeredGuides);
+    }
+
+    public void trackSound(Key key) {
+        if (key != null) {
+            registeredSounds.add(key);
+        }
+    }
+
+    public Set<Key> getRegisteredSounds() {
+        return Collections.unmodifiableSet(registeredSounds);
     }
 
     public Set<Key> getRegisteredInteractions() {

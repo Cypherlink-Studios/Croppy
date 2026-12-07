@@ -5,6 +5,7 @@ import dev.darkblade.croppy.api.addon.AddonState;
 import dev.darkblade.croppy.api.addon.CroppyAddon;
 import dev.darkblade.croppy.api.glyph.GlyphDefinition;
 import dev.darkblade.croppy.api.guide.GuideDefinition;
+import dev.darkblade.croppy.api.sound.SoundDefinition;
 import dev.darkblade.croppy.api.i18n.LocaleRef;
 import dev.darkblade.croppy.api.identifier.Key;
 import dev.darkblade.croppy.api.logging.CroppyLogger;
@@ -28,6 +29,7 @@ import dev.darkblade.croppy.core.item.YamlItemLoader;
 import dev.darkblade.croppy.core.menu.YamlMenuLoader;
 import dev.darkblade.croppy.core.process.YamlProcessLoader;
 import dev.darkblade.croppy.core.recipe.YamlRecipeLoader;
+import dev.darkblade.croppy.core.sound.YamlSoundLoader;
 import dev.darkblade.croppy.core.species.YamlSpeciesLoader;
 import dev.darkblade.croppy.core.station.YamlStationLoader;
 import dev.darkblade.croppy.platform.paper.CroppyPlugin;
@@ -136,6 +138,7 @@ public class PaperAddonManager extends DefaultAddonManager {
         PAINTING,
         GLYPH,
         GUIDE,
+        SOUND,
         INTERACTION,
         CONSUME_EFFECT,
         STATUS_EFFECT
@@ -190,6 +193,7 @@ public class PaperAddonManager extends DefaultAddonManager {
             case PAINTING -> context.getRegisteredPaintings();
             case GLYPH -> context.getRegisteredGlyphs();
             case GUIDE -> context.getRegisteredGuides();
+            case SOUND -> context.getRegisteredSounds();
             case INTERACTION -> context.getRegisteredInteractions();
             case CONSUME_EFFECT -> context.getRegisteredConsumeEffects();
             case STATUS_EFFECT -> context.getRegisteredStatusEffects();
@@ -574,6 +578,7 @@ public class PaperAddonManager extends DefaultAddonManager {
         appendSummaryCount(parts, context.getRegisteredPaintings().size(), "painting", "paintings");
         appendSummaryCount(parts, context.getRegisteredGlyphs().size(), "glyph", "glyphs");
         appendSummaryCount(parts, context.getRegisteredGuides().size(), "guide", "guides");
+        appendSummaryCount(parts, context.getRegisteredSounds().size(), "sound", "sounds");
         appendSummaryCount(parts, context.getRegisteredInteractions().size(), "interaction", "interactions");
         return parts.isEmpty() ? "" : " (" + String.join(", ", parts) + ")";
     }
@@ -809,6 +814,29 @@ public class PaperAddonManager extends DefaultAddonManager {
                 logger.warn(LogChannel.ADDON, "Error scanning addon guides directory: " + guidesDir, e);
             }
         }
+
+        // 11. Load declarative sounds
+        Path soundsDir = root.resolve("sounds");
+        if (Files.exists(soundsDir) && Files.isDirectory(soundsDir) && core.getSoundRegistry() != null) {
+            YamlSoundLoader soundLoader = new YamlSoundLoader();
+            String defaultNs = context.getDescription().namespace();
+            try (Stream<Path> stream = Files.walk(soundsDir)) {
+                for (Path file : (Iterable<Path>) stream.filter(p -> p.toString().endsWith(".yml") || p.toString().endsWith(".yaml"))::iterator) {
+                    try (InputStream in = Files.newInputStream(file)) {
+                        List<SoundDefinition> sounds = soundLoader.load(in, file.getFileName().toString(), defaultNs);
+                        for (SoundDefinition sound : sounds) {
+                            core.getSoundRegistry().register(sound);
+                            context.trackSound(sound.getKey());
+                            addonLogger.debug(LogChannel.LOADER, () -> "Loaded addon sound '" + sound.getKey() + "' from " + file.getFileName());
+                        }
+                    } catch (Exception e) {
+                        logger.warn(LogChannel.ADDON, "Failed to load sound from " + file, e);
+                    }
+                }
+            } catch (IOException e) {
+                logger.warn(LogChannel.ADDON, "Error scanning addon sounds directory: " + soundsDir, e);
+            }
+        }
     }
 
     private void bindLocalization(PaperAddonContext context) {
@@ -1020,7 +1048,7 @@ public class PaperAddonManager extends DefaultAddonManager {
         if (dataFolder == null || !Files.exists(dataFolder) || !Files.isDirectory(dataFolder)) {
             return Set.of();
         }
-        String[] contentDirs = {"items", "crops", "recipes", "stations", "processes", "menus", "interactions", "crafting", "glyphs", "guides"};
+        String[] contentDirs = {"items", "crops", "recipes", "stations", "processes", "menus", "interactions", "crafting", "glyphs", "guides", "sounds"};
         Set<String> paths = new HashSet<>();
         for (String dirName : contentDirs) {
             Path subDir = dataFolder.resolve(dirName);
@@ -1053,6 +1081,7 @@ public class PaperAddonManager extends DefaultAddonManager {
         YamlCraftingRecipeLoader craftingLoader = new YamlCraftingRecipeLoader();
         YamlGlyphLoader glyphLoader = new YamlGlyphLoader();
         YamlGuideLoader guideLoader = new YamlGuideLoader();
+        YamlSoundLoader soundLoader = new YamlSoundLoader();
         String defaultNs = context.getDescription().namespace();
 
         try (JarFile jar = new JarFile(jarPath.toFile())) {
@@ -1198,6 +1227,19 @@ public class PaperAddonManager extends DefaultAddonManager {
                         logger.warn(LogChannel.ADDON, "Failed to load guide from " + name + " in " + jarPath.getFileName(), e);
                     }
                 }
+                // 11. Declarative sounds
+                else if (name.startsWith("sounds/") && core.getSoundRegistry() != null) {
+                    try (InputStream in = jar.getInputStream(entry)) {
+                        List<SoundDefinition> sounds = soundLoader.load(in, name, defaultNs);
+                        for (SoundDefinition sound : sounds) {
+                            core.getSoundRegistry().register(sound);
+                            context.trackSound(sound.getKey());
+                            addonLogger.debug(LogChannel.LOADER, () -> "Loaded addon sound '" + sound.getKey() + "' from " + name);
+                        }
+                    } catch (Exception e) {
+                        logger.warn(LogChannel.ADDON, "Failed to load sound from " + name + " in " + jarPath.getFileName(), e);
+                    }
+                }
             }
         } catch (IOException e) {
             logger.warn(LogChannel.ADDON, "Error reading JAR file " + jarPath, e);
@@ -1215,7 +1257,8 @@ public class PaperAddonManager extends DefaultAddonManager {
         if (name.startsWith("crafting/")) return 7;
         if (name.startsWith("glyphs/")) return 8;
         if (name.startsWith("guides/")) return 9;
-        return 10;
+        if (name.startsWith("sounds/")) return 10;
+        return 11;
     }
 
     @Override

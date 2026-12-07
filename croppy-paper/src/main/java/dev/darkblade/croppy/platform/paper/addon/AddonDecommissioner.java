@@ -116,6 +116,11 @@ public final class AddonDecommissioner {
                     core.getGuideRegistry().unregister(key);
                 }
             }
+            if (core.getSoundRegistry() != null) {
+                for (Key key : context.getRegisteredSounds()) {
+                    core.getSoundRegistry().unregister(key);
+                }
+            }
             if (core.getInteractionRegistry() != null) {
                 for (Key key : context.getRegisteredInteractions()) {
                     core.getInteractionRegistry().unregister(key);

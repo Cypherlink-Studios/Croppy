@@ -6,6 +6,7 @@ import com.github.retrooper.packetevents.manager.player.PlayerManager;
 import com.github.retrooper.packetevents.protocol.player.ClientVersion;
 import dev.darkblade.croppy.api.glyph.GlyphDefinition;
 import dev.darkblade.croppy.api.glyph.GlyphRegistry;
+import dev.darkblade.croppy.api.identifier.Key;
 import dev.darkblade.croppy.api.i18n.ItemLocaleMode;
 import dev.darkblade.croppy.api.logging.CroppyLogger;
 import dev.darkblade.croppy.api.logging.JulCroppyLogger;
@@ -69,6 +70,7 @@ public class PaperResourcePackService implements ResourcePackService, Listener {
     private final Path addonsDir;
 
     private final AtomicReference<PackBuildResult> activePack = new AtomicReference<>();
+    private final AtomicReference<Set<Key>> availableSounds = new AtomicReference<>(Set.of());
     private final Set<UUID> loadedPackPlayers = ConcurrentHashMap.newKeySet();
     private final Function<Player, ClientVersion> clientVersionResolver;
     private EmbeddedPackHttpServer httpServer;
@@ -141,6 +143,7 @@ public class PaperResourcePackService implements ResourcePackService, Listener {
             try {
                 PackBuildResult loaded = computeExistingPackResult(outputZipFile);
                 activePack.set(loaded);
+                availableSounds.set(indexAndValidateSounds(outputZipFile, logger).availableSounds());
                 logger.debug(LogChannel.PACK, () -> String.format("Loaded existing companion resource pack (Size: %.2f MB, SHA-1: %s)",
                         loaded.sizeBytes() / (1024.0 * 1024.0), loaded.sha1Hex()));
             } catch (Exception e) {
@@ -204,6 +207,7 @@ public class PaperResourcePackService implements ResourcePackService, Listener {
                 }
                 addonSources.addAll(discoverAddonAssetSources());
                 PackBuildResult result = compiler.compile(basePackDir, addonSources, outputZipFile);
+                availableSounds.set(indexAndValidateSounds(outputZipFile, logger).availableSounds());
                 if (plugin.getCore() != null) {
                     validatePaintingTextures(plugin.getCore().getPaintingRegistry(), outputZipFile, logger);
                     validateGlyphTextures(plugin.getCore().getGlyphRegistry(), outputZipFile, logger);
@@ -326,6 +330,142 @@ public class PaperResourcePackService implements ResourcePackService, Listener {
     @Override
     public boolean hasLoadedPack(UUID playerUniqueId) {
         return playerUniqueId != null && loadedPackPlayers.contains(playerUniqueId);
+    }
+
+    @Override
+    public boolean hasAvailableSound(Key soundKey) {
+        return soundKey != null && availableSounds.get().contains(soundKey);
+    }
+
+    void setAvailableSounds(Set<Key> sounds) {
+        availableSounds.set(sounds == null ? Set.of() : Set.copyOf(sounds));
+    }
+
+    record SoundValidationResult(Set<Key> availableSounds, int missingOggCount) {}
+
+    /**
+     * Scans all {@code assets/<namespace>/sounds.json} manifests inside the compiled unified pack ZIP,
+     * verifies that every referenced {@code .ogg} file exists under {@code assets/<ns>/sounds/},
+     * logs diagnostic warnings for missing files without aborting compilation, and returns the set
+     * of verified available custom sound keys.
+     */
+    static SoundValidationResult indexAndValidateSounds(Path compiledZip, CroppyLogger logger) {
+        if (compiledZip == null || !Files.exists(compiledZip)) {
+            return new SoundValidationResult(Set.of(), 0);
+        }
+        Set<Key> validSounds = new java.util.HashSet<>();
+        int missingCount = 0;
+
+        try (java.util.zip.ZipFile zip = new java.util.zip.ZipFile(compiledZip.toFile())) {
+            java.util.Enumeration<? extends java.util.zip.ZipEntry> entries = zip.entries();
+            while (entries.hasMoreElements()) {
+                java.util.zip.ZipEntry entry = entries.nextElement();
+                if (entry.isDirectory()) {
+                    continue;
+                }
+                String entryName = entry.getName().replace('\\', '/');
+                if (!entryName.startsWith("assets/") || !entryName.endsWith("/sounds.json")) {
+                    continue;
+                }
+                String[] parts = entryName.split("/");
+                if (parts.length != 3) {
+                    continue;
+                }
+                String namespace = parts[1];
+                try (java.io.InputStreamReader reader = new java.io.InputStreamReader(
+                        zip.getInputStream(entry), java.nio.charset.StandardCharsets.UTF_8)) {
+                    com.google.gson.JsonElement parsed = com.google.gson.JsonParser.parseReader(reader);
+                    if (parsed == null || !parsed.isJsonObject()) {
+                        continue;
+                    }
+                    com.google.gson.JsonObject rootObj = parsed.getAsJsonObject();
+                    for (var soundEntry : rootObj.entrySet()) {
+                        String eventName = soundEntry.getKey();
+                        if (!soundEntry.getValue().isJsonObject()) {
+                            continue;
+                        }
+                        com.google.gson.JsonObject eventObj = soundEntry.getValue().getAsJsonObject();
+                        com.google.gson.JsonElement soundsElem = eventObj.get("sounds");
+                        if (soundsElem == null || !soundsElem.isJsonArray()) {
+                            continue;
+                        }
+                        com.google.gson.JsonArray soundsArr = soundsElem.getAsJsonArray();
+                        if (soundsArr.isEmpty()) {
+                            continue;
+                        }
+                        boolean allPresent = true;
+                        int soundRefsChecked = 0;
+                        Key eventKey;
+                        try {
+                            eventKey = Key.of(namespace, eventName);
+                        } catch (IllegalArgumentException ex) {
+                            if (logger != null) {
+                                logger.warn(LogChannel.PACK,
+                                        "Invalid sound event key '" + namespace + ":" + eventName + "' in " + entryName);
+                            }
+                            continue;
+                        }
+                        for (com.google.gson.JsonElement item : soundsArr) {
+                            String rawRef = null;
+                            boolean isEventRef = false;
+                            if (item.isJsonPrimitive() && item.getAsJsonPrimitive().isString()) {
+                                rawRef = item.getAsString();
+                            } else if (item.isJsonObject()) {
+                                com.google.gson.JsonObject itemObj = item.getAsJsonObject();
+                                if (itemObj.has("type") && "event".equalsIgnoreCase(itemObj.get("type").getAsString())) {
+                                    isEventRef = true;
+                                }
+                                if (itemObj.has("name") && itemObj.get("name").isJsonPrimitive()) {
+                                    rawRef = itemObj.get("name").getAsString();
+                                }
+                            }
+                            if (rawRef == null || rawRef.isBlank()) {
+                                allPresent = false;
+                                continue;
+                            }
+                            soundRefsChecked++;
+                            if (isEventRef) {
+                                continue;
+                            }
+                            String targetNs = namespace;
+                            String targetPath = rawRef.trim();
+                            if (targetPath.contains(":")) {
+                                int colon = targetPath.indexOf(':');
+                                targetNs = targetPath.substring(0, colon);
+                                targetPath = targetPath.substring(colon + 1);
+                            }
+                            if ("minecraft".equals(targetNs)) {
+                                continue;
+                            }
+                            String expectedOgg = "assets/" + targetNs + "/sounds/" + targetPath + ".ogg";
+                            if (zip.getEntry(expectedOgg) == null) {
+                                allPresent = false;
+                                missingCount++;
+                                if (logger != null) {
+                                    logger.warn(LogChannel.PACK,
+                                            "Custom sound '" + eventKey + "' in '" + entryName
+                                                    + "' references missing audio file '" + expectedOgg
+                                                    + "' in unified resource pack.");
+                                }
+                            }
+                        }
+                        if (allPresent && soundRefsChecked > 0) {
+                            validSounds.add(eventKey);
+                        }
+                    }
+                } catch (Exception ex) {
+                    if (logger != null) {
+                        logger.warn(LogChannel.PACK,
+                                "Failed to parse sound manifest '" + entryName + "' in compiled pack: " + ex.getMessage());
+                    }
+                }
+            }
+        } catch (IOException e) {
+            if (logger != null) {
+                logger.warn(LogChannel.PACK, "Failed to scan sounds.json in compiled pack: " + e.getMessage());
+            }
+        }
+        return new SoundValidationResult(Set.copyOf(validSounds), missingCount);
     }
 
     public String resolvePublicUrl() {

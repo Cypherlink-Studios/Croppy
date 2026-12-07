@@ -76,6 +76,11 @@ public final class StationInteractListener implements Listener {
     private final Plugin plugin;
     private final dev.darkblade.croppy.platform.paper.station.display.StationViewerTracker viewerTracker;
     private final CroppyLogger logger;
+    private dev.darkblade.croppy.platform.paper.sound.PaperSoundService soundService;
+
+    public void setSoundService(dev.darkblade.croppy.platform.paper.sound.PaperSoundService soundService) {
+        this.soundService = soundService;
+    }
 
     public StationInteractListener(
             DefaultStationManager stationManager,
@@ -316,7 +321,11 @@ public final class StationInteractListener implements Listener {
             String msg = String.format("<gradient:#ffaa00:%s>Temperature:</gradient> <white>%.1f°C</white> <gray>[%s]</gray>", color, temp, zone.name());
             player.sendActionBar(miniMessage.deserialize(msg));
         }
-        player.playSound(player.getLocation(), Sound.ITEM_LODESTONE_COMPASS_LOCK, 1.0f, 1.2f);
+        if (soundService != null) {
+            soundService.play(player, Key.of("croppy", "tool.thermometer.read"));
+        } else {
+            player.playSound(player.getLocation(), Sound.ITEM_LODESTONE_COMPASS_LOCK, 1.0f, 1.2f);
+        }
 
         // Apply tool durability damage if applicable
         consumeThermometerDurability(player, handItem);
@@ -385,7 +394,11 @@ public final class StationInteractListener implements Listener {
         boolean added = storage.addInput(storedInput);
         if (added) {
             handItem.subtract(1);
-            player.playSound(player.getLocation(), Sound.ENTITY_ITEM_FRAME_ADD_ITEM, 1.0f, 1.0f);
+            if (soundService != null) {
+                soundService.playStationEvent(player, station, dev.darkblade.croppy.api.sound.StationSoundEvent.INSERT);
+            } else {
+                player.playSound(player.getLocation(), Sound.ENTITY_ITEM_FRAME_ADD_ITEM, 1.0f, 1.0f);
+            }
 
             station.getComponent(DisplayComponent.class).ifPresent(display -> {
                 display.setDisplayedItem(itemKey);
@@ -428,7 +441,11 @@ public final class StationInteractListener implements Listener {
         processEngine.clearFinishedProcessIfOutputsEmpty(station);
         syncPlayerInventory(player);
         syncStationDisplay(player, station);
-        player.playSound(player.getLocation(), Sound.ENTITY_ITEM_PICKUP, 1.0f, 1.0f);
+        if (soundService != null) {
+            soundService.playStationEvent(player, station, dev.darkblade.croppy.api.sound.StationSoundEvent.SERVE);
+        } else {
+            player.playSound(player.getLocation(), Sound.ENTITY_ITEM_PICKUP, 1.0f, 1.0f);
+        }
     }
 
     private void handleExtractInputs(Player player, StationInstance station, InteractionAction action) {
@@ -463,7 +480,11 @@ public final class StationInteractListener implements Listener {
         processEngine.clearFinishedProcessIfOutputsEmpty(station);
         syncPlayerInventory(player);
         syncStationDisplay(player, station);
-        player.playSound(player.getLocation(), Sound.ENTITY_ITEM_PICKUP, 1.0f, 1.0f);
+        if (soundService != null) {
+            soundService.playStationEvent(player, station, dev.darkblade.croppy.api.sound.StationSoundEvent.EXTRACT);
+        } else {
+            player.playSound(player.getLocation(), Sound.ENTITY_ITEM_PICKUP, 1.0f, 1.0f);
+        }
     }
 
     private void handleAdvanceProgress(StationInstance station, InteractionAction action) {
@@ -508,8 +529,8 @@ public final class StationInteractListener implements Listener {
 
     private void playConfiguredSound(Player player, Object actionObj) {
         String soundName = null;
-        float volume = 1.0f;
-        float pitch = 1.0f;
+        float volume = -1.0f;
+        float pitch = -1.0f;
 
         if (actionObj instanceof InteractionAction ia) {
             soundName = (String) ia.parameters().get("sound");
@@ -521,16 +542,15 @@ public final class StationInteractListener implements Listener {
             if (ra.parameters().get("pitch") instanceof Number p) pitch = p.floatValue();
         }
 
-        if (soundName != null) {
+        if (soundName != null && !soundName.isBlank()) {
             try {
-                NamespacedKey sKey = soundName.contains(":")
-                        ? NamespacedKey.fromString(soundName.toLowerCase(Locale.ROOT))
-                        : NamespacedKey.minecraft(soundName.toLowerCase(Locale.ROOT));
-                if (sKey != null) {
-                    Sound sound = org.bukkit.Registry.SOUNDS.get(sKey);
-                    if (sound != null) {
-                        player.playSound(player.getLocation(), sound, volume, pitch);
-                    }
+                if (soundService != null) {
+                    soundService.playRaw(player, soundName, volume, pitch);
+                } else {
+                    float effVol = volume > 0.0f ? volume : 1.0f;
+                    float effPitch = pitch > 0.0f ? pitch : 1.0f;
+                    dev.darkblade.croppy.core.sound.SoundKeyNormalizer.normalizeToString(soundName)
+                            .ifPresent(s -> player.playSound(player.getLocation(), s, effVol, effPitch));
                 }
             } catch (Exception ex) {
                 String failedSound = soundName;
@@ -600,7 +620,11 @@ public final class StationInteractListener implements Listener {
             }
             syncPlayerInventory(player);
             syncStationDisplay(player, station);
-            player.playSound(player.getLocation(), Sound.ENTITY_ITEM_PICKUP, 1.0f, 1.0f);
+            if (soundService != null) {
+                soundService.playStationEvent(player, station, dev.darkblade.croppy.api.sound.StationSoundEvent.SERVE);
+            } else {
+                player.playSound(player.getLocation(), Sound.ENTITY_ITEM_PICKUP, 1.0f, 1.0f);
+            }
             return;
         }
 
@@ -623,7 +647,11 @@ public final class StationInteractListener implements Listener {
                 });
                 syncPlayerInventory(player);
                 syncStationDisplay(player, station);
-                player.playSound(player.getLocation(), Sound.ENTITY_ITEM_PICKUP, 1.0f, 1.0f);
+                if (soundService != null) {
+                    soundService.playStationEvent(player, station, dev.darkblade.croppy.api.sound.StationSoundEvent.EXTRACT);
+                } else {
+                    player.playSound(player.getLocation(), Sound.ENTITY_ITEM_PICKUP, 1.0f, 1.0f);
+                }
                 return;
             }
         }
@@ -640,7 +668,11 @@ public final class StationInteractListener implements Listener {
                     handItem.subtract(1);
                     syncPlayerInventory(player);
                     syncStationDisplay(player, station);
-                    player.playSound(player.getLocation(), Sound.BLOCK_BREWING_STAND_BREW, 1.0f, 1.0f);
+                    if (soundService != null) {
+                        soundService.playStationEvent(player, station, dev.darkblade.croppy.api.sound.StationSoundEvent.MANUAL_STEP);
+                    } else {
+                        player.playSound(player.getLocation(), Sound.BLOCK_BREWING_STAND_BREW, 1.0f, 1.0f);
+                    }
                     return;
                 }
             }
@@ -658,7 +690,11 @@ public final class StationInteractListener implements Listener {
             boolean added = storage.addInput(storedInput);
             if (added) {
                 handItem.subtract(1);
-                player.playSound(player.getLocation(), Sound.ENTITY_ITEM_FRAME_ADD_ITEM, 1.0f, 1.0f);
+                if (soundService != null) {
+                    soundService.playStationEvent(player, station, dev.darkblade.croppy.api.sound.StationSoundEvent.INSERT);
+                } else {
+                    player.playSound(player.getLocation(), Sound.ENTITY_ITEM_FRAME_ADD_ITEM, 1.0f, 1.0f);
+                }
 
                 station.getComponent(DisplayComponent.class).ifPresent(display -> {
                     display.setDisplayedItem(itemKey);
@@ -754,9 +790,17 @@ public final class StationInteractListener implements Listener {
 
         boolean trulyEmpty = storageOpt.isEmpty() || (storageOpt.get().getInputs().isEmpty() && storageOpt.get().getOutputs().isEmpty());
         if (trulyEmpty && (processOpt.isEmpty() || !processOpt.get().hasActiveProcess())) {
-            player.playSound(player.getLocation(), Sound.BLOCK_DISPENSER_FAIL, 0.5f, 1.3f);
+            if (soundService != null) {
+                soundService.playStationEvent(player, station, dev.darkblade.croppy.api.sound.StationSoundEvent.EMPTY);
+            } else {
+                player.playSound(player.getLocation(), Sound.BLOCK_DISPENSER_FAIL, 0.5f, 1.3f);
+            }
         } else {
-            player.playSound(player.getLocation(), Sound.UI_BUTTON_CLICK, 0.5f, 1.5f);
+            if (soundService != null) {
+                soundService.playStationEvent(player, station, dev.darkblade.croppy.api.sound.StationSoundEvent.INSPECT);
+            } else {
+                player.playSound(player.getLocation(), Sound.UI_BUTTON_CLICK, 0.5f, 1.5f);
+            }
         }
     }
 

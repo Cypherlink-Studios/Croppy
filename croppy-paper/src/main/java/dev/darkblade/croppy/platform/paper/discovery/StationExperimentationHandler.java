@@ -32,6 +32,11 @@ public final class StationExperimentationHandler {
     private final DiscoveryFeedbackProvider feedbackHelper;
     private final RecipeMatcher matcher;
     private final MiniMessage miniMessage = MiniMessage.miniMessage();
+    private dev.darkblade.croppy.platform.paper.sound.PaperSoundService soundService;
+
+    public void setSoundService(dev.darkblade.croppy.platform.paper.sound.PaperSoundService soundService) {
+        this.soundService = soundService;
+    }
 
     public StationExperimentationHandler(
             RecipeRegistry recipeRegistry,
@@ -65,9 +70,7 @@ public final class StationExperimentationHandler {
         List<StoredItem> inputs = storageOpt.get().getInputs();
         if (inputs.isEmpty()) {
             player.sendMessage(miniMessage.deserialize("<gray>Place ingredients in the station before attempting experimentation.</gray>"));
-            try {
-                player.playSound(player.getLocation(), "block.dispenser.fail", 0.7f, 1.4f);
-            } catch (Throwable ignored) {}
+            playFailSound(player);
             return false;
         }
 
@@ -77,27 +80,21 @@ public final class StationExperimentationHandler {
         Optional<RecipeDefinition> matchOpt = matcher.findMatch(candidates, inputs);
         if (matchOpt.isEmpty()) {
             player.sendMessage(miniMessage.deserialize("<gray>These ingredients don't seem to form any known culinary combination...</gray>"));
-            try {
-                player.playSound(player.getLocation(), "block.dispenser.fail", 0.7f, 1.4f);
-            } catch (Throwable ignored) {}
+            playFailSound(player);
             return false;
         }
 
         RecipeDefinition recipe = matchOpt.get();
         if (!recipe.enabledDiscoveryMethods().contains(ExperimentalDiscoveryMethod.KEY)) {
             player.sendMessage(miniMessage.deserialize("<gray>This preparation cannot be learned through basic kitchen experimentation.</gray>"));
-            try {
-                player.playSound(player.getLocation(), "block.dispenser.fail", 0.7f, 1.4f);
-            } catch (Throwable ignored) {}
+            playFailSound(player);
             return false;
         }
 
         KnowledgeState currentState = discoveryEngine.getKnowledgeState(player.getUniqueId(), recipe.key());
         if (currentState == KnowledgeState.DISCOVERED) {
             player.sendMessage(miniMessage.deserialize("<yellow>You already know this recipe: <white>" + recipe.displayName() + "</white>! You can start cooking.</yellow>"));
-            try {
-                player.playSound(player.getLocation(), "block.note_block.chime", 0.8f, 1.2f);
-            } catch (Throwable ignored) {}
+            playSuccessSound(player);
             return false;
         }
 
@@ -110,5 +107,25 @@ public final class StationExperimentationHandler {
         }
 
         return false;
+    }
+
+    private void playFailSound(Player player) {
+        try {
+            if (soundService != null) {
+                soundService.play(player, Key.of("croppy", "station.experiment.fail"));
+            } else {
+                player.playSound(player.getLocation(), "block.dispenser.fail", 0.7f, 1.4f);
+            }
+        } catch (Throwable ignored) {}
+    }
+
+    private void playSuccessSound(Player player) {
+        try {
+            if (soundService != null) {
+                soundService.play(player, Key.of("croppy", "station.experiment.success"));
+            } else {
+                player.playSound(player.getLocation(), "block.note_block.chime", 0.8f, 1.2f);
+            }
+        } catch (Throwable ignored) {}
     }
 }

@@ -64,6 +64,7 @@ addons:
     paintings: false
     processes: false
     recipes: false
+    sounds: false
     stations: false
     # Per-addon overrides keyed by addon id (e.g., croppy-cuisine: { locales: true })
     overrides: {}
@@ -121,6 +122,13 @@ resource-pack:
   # - "ALWAYS_GLYPH": Always renders custom glyphs (recommended when hosting the pack via a proxy or external plugin).
   # - "ALWAYS_FALLBACK": Always renders fallback text and omits pixel shifts.
   glyph-mode: "AUTO"
+
+  # Custom resource pack sound playback mode:
+  # - "AUTO" (default): Plays custom sounds for players who have loaded the companion resource pack
+  #   AND when the sound's .ogg asset is verified present in the compiled pack; falls back to vanilla otherwise.
+  # - "ALWAYS_CUSTOM": Always sends custom sound keys (recommended when hosting the pack externally via proxy/manager).
+  # - "ALWAYS_FALLBACK": Always plays vanilla fallback sounds.
+  sound-mode: "AUTO"
 
 # ==============================================================================
 # Automatic Update Checker & Stager

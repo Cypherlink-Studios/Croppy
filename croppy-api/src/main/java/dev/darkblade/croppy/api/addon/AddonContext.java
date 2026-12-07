@@ -7,6 +7,7 @@ import dev.darkblade.croppy.api.effect.PlayerEffectService;
 import dev.darkblade.croppy.api.effect.StatusEffectRegistry;
 import dev.darkblade.croppy.api.fertilizer.FertilizerRegistry;
 import dev.darkblade.croppy.api.glyph.GlyphRegistry;
+import dev.darkblade.croppy.api.sound.SoundRegistry;
 import dev.darkblade.croppy.api.guide.GuideRegistry;
 import dev.darkblade.croppy.api.i18n.AddonMessenger;
 import dev.darkblade.croppy.api.i18n.AddonTranslations;
@@ -162,6 +163,13 @@ public interface AddonContext {
      * @return the global declarative Compendium guide registry (tracked per addon when supported)
      */
     default GuideRegistry getGuideRegistry() {
+        return null;
+    }
+
+    /**
+     * @return the global declarative sound registry (tracked per addon when supported)
+     */
+    default SoundRegistry getSoundRegistry() {
         return null;
     }
 

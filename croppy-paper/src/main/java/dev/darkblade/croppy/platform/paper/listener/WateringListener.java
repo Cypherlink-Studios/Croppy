@@ -37,6 +37,11 @@ public class WateringListener implements Listener {
     private final PaperMessageService messageService;
     private final dev.darkblade.croppy.api.protection.ProtectionPort protectionPort;
     private final MiniMessage miniMessage = MiniMessage.miniMessage();
+    private dev.darkblade.croppy.platform.paper.sound.PaperSoundService soundService;
+
+    public void setSoundService(dev.darkblade.croppy.platform.paper.sound.PaperSoundService soundService) {
+        this.soundService = soundService;
+    }
 
     public WateringListener(WateringCanService wateringCanService, CropManager cropManager, PaperMessageService messageService, dev.darkblade.croppy.api.protection.ProtectionPort protectionPort) {
         this.wateringCanService = Objects.requireNonNull(wateringCanService, "wateringCanService cannot be null");
@@ -82,7 +87,12 @@ public class WateringListener implements Listener {
             event.setCancelled(true);
             boolean refilled = wateringCanService.refill(item);
             if (refilled) {
-                world.playSound(waterSourceBlock.getLocation(), "item.bucket.fill", 0.8f, 1.0f);
+                if (soundService != null) {
+                    soundService.playAt(waterSourceBlock.getLocation().add(0.5, 0.5, 0.5),
+                            dev.darkblade.croppy.api.identifier.Key.of("croppy", "tool.watering_can.fill"));
+                } else {
+                    world.playSound(waterSourceBlock.getLocation(), "item.bucket.fill", 0.8f, 1.0f);
+                }
                 world.spawnParticle(Particle.SPLASH, waterSourceBlock.getLocation().add(0.5, 0.8, 0.5), 15, 0.2, 0.2, 0.2, 0.1);
                 if (messageService != null) {
                     messageService.sendActionBar(player, MessageKey.of("watering.refilled"));
@@ -113,7 +123,11 @@ public class WateringListener implements Listener {
         int waterLevel = wateringCanService.getWaterLevel(item);
         if (waterLevel <= 0) {
             event.setCancelled(true);
-            player.playSound(player.getLocation(), "block.dispenser.fail", 0.8f, 1.5f);
+            if (soundService != null) {
+                soundService.play(player, dev.darkblade.croppy.api.identifier.Key.of("croppy", "tool.watering_can.empty"));
+            } else {
+                player.playSound(player.getLocation(), "block.dispenser.fail", 0.8f, 1.5f);
+            }
             if (messageService != null) {
                 messageService.sendActionBar(player, MessageKey.of("watering.empty"));
             } else {
@@ -165,7 +179,12 @@ public class WateringListener implements Listener {
         }
 
         wateringCanService.consumeWater(item, 1);
-        world.playSound(clickedBlock.getLocation(), "item.bucket.empty", 0.7f, 1.2f);
+        if (soundService != null) {
+            soundService.playAt(clickedBlock.getLocation().add(0.5, 0.5, 0.5),
+                    dev.darkblade.croppy.api.identifier.Key.of("croppy", "tool.watering_can.pour"));
+        } else {
+            world.playSound(clickedBlock.getLocation(), "item.bucket.empty", 0.7f, 1.2f);
+        }
     }
 
     Block findTargetWaterSource(Player player, PlayerInteractEvent event) {

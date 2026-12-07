@@ -18,6 +18,7 @@ import dev.darkblade.croppy.api.recipe.RecipeCategoryRegistry;
 import dev.darkblade.croppy.api.recipe.RecipeRegistry;
 import dev.darkblade.croppy.api.registry.Service;
 import dev.darkblade.croppy.api.rule.RuleRegistry;
+import dev.darkblade.croppy.api.sound.SoundRegistry;
 import dev.darkblade.croppy.api.species.SpeciesRegistry;
 import dev.darkblade.croppy.api.station.StationActionRegistry;
 import dev.darkblade.croppy.api.station.StationRegistry;
@@ -45,6 +46,7 @@ import dev.darkblade.croppy.core.recipe.DefaultRecipeCategoryRegistry;
 import dev.darkblade.croppy.core.recipe.DefaultRecipeRegistry;
 import dev.darkblade.croppy.core.rule.DefaultRuleRegistry;
 import dev.darkblade.croppy.core.rule.RuleEngine;
+import dev.darkblade.croppy.core.sound.DefaultSoundRegistry;
 import dev.darkblade.croppy.core.species.DefaultSpeciesRegistry;
 import dev.darkblade.croppy.core.station.DefaultStationActionRegistry;
 import dev.darkblade.croppy.core.station.DefaultStationManager;
@@ -86,6 +88,7 @@ public class CroppyCore {
     private final DefaultPaintingRegistry paintingRegistry = new DefaultPaintingRegistry();
     private final DefaultGlyphRegistry glyphRegistry = new DefaultGlyphRegistry();
     private final DefaultGuideRegistry guideRegistry = new DefaultGuideRegistry();
+    private final DefaultSoundRegistry soundRegistry = new DefaultSoundRegistry();
     private final DefaultRecipeRegistry recipeRegistry = new DefaultRecipeRegistry();
     private final DefaultRecipeCategoryRegistry recipeCategoryRegistry = new DefaultRecipeCategoryRegistry();
     private final DefaultCraftingRecipeRegistry craftingRecipeRegistry = new DefaultCraftingRecipeRegistry();
@@ -141,6 +144,7 @@ public class CroppyCore {
         paintingRegistry.clear();
         glyphRegistry.clear();
         guideRegistry.clear();
+        soundRegistry.clear();
         recipeRegistry.clear();
         recipeCategoryRegistry.clear();
         recipeCategoryRegistry.registerDefaults();
@@ -173,6 +177,7 @@ public class CroppyCore {
         registerService(PaintingRegistry.class, paintingRegistry);
         registerService(GlyphRegistry.class, glyphRegistry);
         registerService(GuideRegistry.class, guideRegistry);
+        registerService(SoundRegistry.class, soundRegistry);
         registerService(CropManager.class, cropManager);
         registerService(GrowthEngine.class, growthEngine);
         active.set(true);
@@ -199,6 +204,7 @@ public class CroppyCore {
         paintingRegistry.clear();
         glyphRegistry.clear();
         guideRegistry.clear();
+        soundRegistry.clear();
         recipeRegistry.clear();
         recipeCategoryRegistry.clear();
         craftingRecipeRegistry.clear();
@@ -376,6 +382,13 @@ public class CroppyCore {
      */
     public GuideRegistry getGuideRegistry() {
         return guideRegistry;
+    }
+
+    /**
+     * @return the central declarative sound registry
+     */
+    public SoundRegistry getSoundRegistry() {
+        return soundRegistry;
     }
 
     /**

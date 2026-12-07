@@ -1,0 +1,85 @@
+# Croppy Core Gameplay, Tools & Compendium Sound Catalog
+sounds:
+  tool.thermometer.read:
+    sound: "croppy:tool.thermometer.read"
+    fallback: "minecraft:item.lodestone_compass.lock"
+    category: "PLAYERS"
+    volume: 0.9
+    pitch: 1.2
+    spatial: false
+
+  tool.watering_can.fill:
+    sound: "croppy:tool.watering_can.fill"
+    fallback: "minecraft:item.bucket.fill"
+    category: "BLOCKS"
+    volume: 0.8
+    pitch: 1.0
+    pitch_variance: 0.05
+    spatial: true
+
+  tool.watering_can.pour:
+    sound: "croppy:tool.watering_can.pour"
+    fallback: "minecraft:item.bucket.empty"
+    category: "BLOCKS"
+    volume: 0.7
+    pitch: 1.2
+    pitch_variance: 0.06
+    spatial: true
+
+  tool.watering_can.empty:
+    sound: "croppy:tool.watering_can.empty"
+    fallback: "minecraft:block.dispenser.fail"
+    category: "PLAYERS"
+    volume: 0.8
+    pitch: 1.5
+    spatial: false
+
+  tool.fertilizer.apply:
+    sound: "croppy:tool.fertilizer.apply"
+    fallback: "minecraft:item.bone_meal.use"
+    category: "BLOCKS"
+    volume: 0.8
+    pitch: 1.05
+    pitch_variance: 0.06
+    spatial: true
+
+  tool.fertilizer.fail:
+    sound: "croppy:tool.fertilizer.fail"
+    fallback: "minecraft:block.dispenser.fail"
+    category: "PLAYERS"
+    volume: 0.8
+    pitch: 1.5
+    spatial: false
+
+  item.plate.wash:
+    sound: "croppy:item.plate.wash"
+    fallback: "minecraft:item.bucket.fill"
+    category: "BLOCKS"
+    volume: 0.8
+    pitch: 1.15
+    pitch_variance: 0.05
+    spatial: true
+
+  ui.recipe_book.open:
+    sound: "croppy:ui.recipe_book.open"
+    fallback: "minecraft:item.book.page_turn"
+    category: "UI"
+    volume: 1.0
+    pitch: 1.0
+    spatial: false
+
+  ui.recipe.discover:
+    sound: "croppy:ui.recipe.discover"
+    fallback: "minecraft:ui.toast.challenge_complete"
+    category: "UI"
+    volume: 1.0
+    pitch: 1.2
+    spatial: false
+
+  ui.recipe.hint:
+    sound: "croppy:ui.recipe.hint"
+    fallback: "minecraft:block.enchantment_table.use"
+    category: "UI"
+    volume: 0.8
+    pitch: 1.2
+    spatial: false

@@ -32,6 +32,11 @@ public class RecipeBookItemListener implements Listener {
 
     private final ItemFactory itemFactory;
     private final CompendiumMenuController compendiumController;
+    private dev.darkblade.croppy.platform.paper.sound.PaperSoundService soundService;
+
+    public void setSoundService(dev.darkblade.croppy.platform.paper.sound.PaperSoundService soundService) {
+        this.soundService = soundService;
+    }
 
     public RecipeBookItemListener(ItemFactory itemFactory, CompendiumMenuController compendiumController) {
         this.itemFactory = itemFactory;
@@ -125,7 +130,11 @@ public class RecipeBookItemListener implements Listener {
 
     private void openCompendium(Player player) {
         try {
-            player.playSound(player.getLocation(), "item.book.page_turn", 1.0f, 1.0f);
+            if (soundService != null) {
+                soundService.play(player, Key.of("croppy", "ui.recipe_book.open"));
+            } else {
+                player.playSound(player.getLocation(), "item.book.page_turn", 1.0f, 1.0f);
+            }
         } catch (Exception ignored) {
             // Decouple audio playback failures in test or headless environments
         }

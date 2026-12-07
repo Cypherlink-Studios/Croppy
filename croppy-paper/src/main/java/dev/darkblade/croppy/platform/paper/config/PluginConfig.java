@@ -1,6 +1,7 @@
 package dev.darkblade.croppy.platform.paper.config;
 
 import dev.darkblade.croppy.api.glyph.GlyphDisplayMode;
+import dev.darkblade.croppy.api.sound.SoundPlaybackMode;
 import dev.darkblade.croppy.api.i18n.ItemLocaleMode;
 import dev.darkblade.croppy.api.logging.CroppyLogger;
 import dev.darkblade.croppy.api.logging.LogChannel;
@@ -52,6 +53,7 @@ public class PluginConfig {
     private boolean resourcePackRequired = false;
     private String resourcePackPrompt = "<gradient:#70e000:#38b000><bold>Croppy</bold></gradient> <dark_gray>» <gray>Please download the 3D companion pack to see custom crops and stations.</gray>";
     private GlyphDisplayMode resourcePackGlyphMode = GlyphDisplayMode.AUTO;
+    private SoundPlaybackMode resourcePackSoundMode = SoundPlaybackMode.AUTO;
 
     // Update Checker & Stager
     private boolean updatesEnabled = true;
@@ -129,6 +131,7 @@ public class PluginConfig {
         this.resourcePackRequired = config.getBoolean("resource-pack.delivery.required", false);
         this.resourcePackPrompt = config.getString("resource-pack.delivery.prompt", "<gradient:#70e000:#38b000><bold>Croppy</bold></gradient> <dark_gray>» <gray>Please download the 3D companion pack to see custom crops and stations.</gray>");
         this.resourcePackGlyphMode = GlyphDisplayMode.parse(config.getString("resource-pack.glyph-mode", "AUTO"));
+        this.resourcePackSoundMode = SoundPlaybackMode.parse(config.getString("resource-pack.sound-mode", "AUTO"));
 
         // Updates configuration
         this.updatesEnabled = config.getBoolean("updates.enabled", true);
@@ -332,6 +335,10 @@ public class PluginConfig {
 
     public GlyphDisplayMode getResourcePackGlyphMode() {
         return resourcePackGlyphMode;
+    }
+
+    public SoundPlaybackMode getResourcePackSoundMode() {
+        return resourcePackSoundMode;
     }
 
     public LogLevel getLoggingLevel() {

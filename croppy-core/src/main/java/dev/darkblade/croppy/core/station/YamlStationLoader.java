@@ -161,6 +161,9 @@ public final class YamlStationLoader {
         // 13. Default Variables
         List<VariableSpec> defaultVariables = parseDefaultVariables(root);
 
+        // 14. Optional Per-Event Sound Overrides
+        Map<String, Key> sounds = parseSounds(root, key.namespace());
+
         return new StationDefinition(
                 key,
                 displayName,
@@ -175,8 +178,30 @@ public final class YamlStationLoader {
                 visualDefinition,
                 rotationMode,
                 states,
-                defaultVariables
+                defaultVariables,
+                sounds
         );
+    }
+
+    private Map<String, Key> parseSounds(Map<String, Object> root, String defaultNamespace) {
+        Object rawSounds = root.get("sounds");
+        if (!(rawSounds instanceof Map<?, ?> sMap)) {
+            return Map.of();
+        }
+        Map<String, Key> result = new HashMap<>();
+        for (Map.Entry<?, ?> entry : sMap.entrySet()) {
+            if (entry.getKey() == null || entry.getValue() == null) {
+                continue;
+            }
+            String eventId = entry.getKey().toString().trim().toLowerCase(Locale.ROOT);
+            String rawTarget = entry.getValue().toString().trim();
+            if (eventId.isEmpty() || rawTarget.isEmpty()) {
+                continue;
+            }
+            dev.darkblade.croppy.core.sound.SoundKeyNormalizer.normalize(rawTarget, defaultNamespace)
+                    .ifPresent(soundKey -> result.put(eventId, soundKey));
+        }
+        return Map.copyOf(result);
     }
 
     /**

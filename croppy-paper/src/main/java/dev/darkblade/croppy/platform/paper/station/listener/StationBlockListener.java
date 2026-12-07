@@ -56,6 +56,11 @@ public final class StationBlockListener implements Listener {
     private final dev.darkblade.croppy.api.protection.ProtectionPort protectionPort;
     private final dev.darkblade.croppy.api.variable.DataTypeRegistry dataTypeRegistry;
     private final CroppyLogger logger;
+    private dev.darkblade.croppy.platform.paper.sound.PaperSoundService soundService;
+
+    public void setSoundService(dev.darkblade.croppy.platform.paper.sound.PaperSoundService soundService) {
+        this.soundService = soundService;
+    }
 
     public StationBlockListener(
             DefaultStationManager stationManager,
@@ -217,6 +222,10 @@ public final class StationBlockListener implements Listener {
             }
         }
 
+        if (soundService != null) {
+            soundService.playStationEvent(event.getPlayer(), station, dev.darkblade.croppy.api.sound.StationSoundEvent.PLACE);
+        }
+
         checkAndInvalidateHeadroom(block);
     }
 
@@ -308,6 +317,9 @@ public final class StationBlockListener implements Listener {
         Location dropLoc = block.getLocation().add(0.5, 0.5, 0.5);
 
         world.playEffect(dropLoc, org.bukkit.Effect.STEP_SOUND, block.getType());
+        if (soundService != null) {
+            soundService.playStationEventAt(dropLoc, station, dev.darkblade.croppy.api.sound.StationSoundEvent.BREAK);
+        }
 
         if (setAir && !block.getType().isAir()) {
             block.setType(org.bukkit.Material.AIR);

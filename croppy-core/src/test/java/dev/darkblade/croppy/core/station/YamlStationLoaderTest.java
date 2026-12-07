@@ -502,4 +502,25 @@ class YamlStationLoaderTest {
         assertEquals(Key.of("croppy", "compound"), byName.get("tank").typeKey());
         assertTrue(byName.get("tank").initialValue() instanceof java.util.Map<?, ?>);
     }
+
+    @Test
+    void testLoadStationSoundOverrides() {
+        String yaml = """
+                id: "winery:barrel"
+                block: "barrel"
+                sounds:
+                  place: "winery:station.barrel.place"
+                  insert: "station.barrel.fill"
+                  serve: "minecraft:item.bottle.fill"
+                """;
+
+        ByteArrayInputStream in = new ByteArrayInputStream(yaml.getBytes(StandardCharsets.UTF_8));
+        StationDefinition def = loader.load(in, "barrel.yml");
+
+        assertEquals(3, def.sounds().size());
+        assertEquals(Key.of("winery", "station.barrel.place"), def.getSoundOverride("place").orElseThrow());
+        assertEquals(Key.of("winery", "station.barrel.fill"), def.getSoundOverride("insert").orElseThrow());
+        assertEquals(Key.of("minecraft", "item.bottle.fill"), def.getSoundOverride("serve").orElseThrow());
+        assertTrue(def.getSoundOverride("extract").isEmpty());
+    }
 }

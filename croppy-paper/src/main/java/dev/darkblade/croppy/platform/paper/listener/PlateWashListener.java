@@ -42,6 +42,11 @@ public class PlateWashListener implements Listener {
     private final PaperMessageService messageService;
     private final ProtectionPort protectionPort;
     private final MiniMessage miniMessage = MiniMessage.miniMessage();
+    private dev.darkblade.croppy.platform.paper.sound.PaperSoundService soundService;
+
+    public void setSoundService(dev.darkblade.croppy.platform.paper.sound.PaperSoundService soundService) {
+        this.soundService = soundService;
+    }
 
     public PlateWashListener(ItemFactory itemFactory, PaperMessageService messageService, ProtectionPort protectionPort) {
         this.itemFactory = Objects.requireNonNull(itemFactory, "itemFactory cannot be null");
@@ -115,7 +120,12 @@ public class PlateWashListener implements Listener {
             }
         }
 
-        world.playSound(waterSource.getLocation(), "item.bucket.fill", 0.8f, 1.15f);
+        if (soundService != null) {
+            soundService.playAt(waterSource.getLocation().add(0.5, 0.5, 0.5),
+                    Key.of("croppy", "item.plate.wash"));
+        } else {
+            world.playSound(waterSource.getLocation(), "item.bucket.fill", 0.8f, 1.15f);
+        }
         world.spawnParticle(Particle.SPLASH, waterSource.getLocation().add(0.5, 0.85, 0.5), 15, 0.2, 0.2, 0.2, 0.1);
 
         if (messageService != null) {

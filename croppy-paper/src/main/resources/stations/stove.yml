@@ -27,7 +27,7 @@ visual:
 states:
   - id: "lit"
     priority: 10
-    when: "heat.fuel_ticks > 0"
+    when: "heat.fuel_ticks > 0 && heat.is_active == true"
     model:
       item_model: "croppy:station/stove/lit"
       translation: [0.0, 0.5, 0.0]
@@ -40,7 +40,7 @@ states:
         offset: [0.15, 0.55, 0.15]
         speed: 0.01
       sound:
-        sound: "block.fire.ambient"
+        sound: "croppy:station.stove.burn"
         interval_ticks: 40
         volume: 0.7
         pitch: 1.0

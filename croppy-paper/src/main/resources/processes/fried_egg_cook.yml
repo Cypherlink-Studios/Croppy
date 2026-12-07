@@ -25,7 +25,7 @@ phases:
         offset: [0.1, 0.05, 0.1]
         speed: 0.01
       sound:
-        sound: "BLOCK_FIRE_EXTINGUISH"
+        sound: "croppy:station.skillet.sizzle"
         interval: 30t
         volume: 0.3
         pitch: 1.5

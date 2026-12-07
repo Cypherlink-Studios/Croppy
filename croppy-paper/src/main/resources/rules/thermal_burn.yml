@@ -10,6 +10,6 @@ actions:
   - type: "DAMAGE_PLAYER"
     damage: 1.0
   - type: "PLAY_SOUND"
-    sound: "ENTITY_PLAYER_HURT_ON_FIRE"
+    sound: "croppy:station.burn_hand"
   - type: "SEND_MESSAGE"
     message: "<red>The cookware is scorching hot! You burned your bare hands.</red>"

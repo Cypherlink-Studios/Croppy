@@ -1,0 +1,185 @@
+{
+  "station.place": {
+    "category": "block",
+    "sounds": [
+      { "name": "croppy:station/place_1", "volume": 0.9, "attenuation_distance": 16 },
+      { "name": "croppy:station/place_2", "volume": 0.9, "attenuation_distance": 16 },
+      { "name": "croppy:station/place_3", "volume": 0.9, "attenuation_distance": 16 }
+    ]
+  },
+  "station.break": {
+    "category": "block",
+    "sounds": [
+      { "name": "croppy:station/break_1", "volume": 0.9, "attenuation_distance": 16 },
+      { "name": "croppy:station/break_2", "volume": 0.9, "attenuation_distance": 16 },
+      { "name": "croppy:station/break_3", "volume": 0.9, "attenuation_distance": 16 }
+    ]
+  },
+  "station.insert": {
+    "category": "block",
+    "sounds": [
+      { "name": "croppy:station/insert_1", "volume": 0.9, "attenuation_distance": 16 },
+      { "name": "croppy:station/insert_2", "volume": 0.9, "attenuation_distance": 16 },
+      { "name": "croppy:station/insert_3", "volume": 0.9, "attenuation_distance": 16 }
+    ]
+  },
+  "station.extract": {
+    "category": "block",
+    "sounds": [
+      { "name": "croppy:station/extract_1", "volume": 0.9, "attenuation_distance": 16 },
+      { "name": "croppy:station/extract_2", "volume": 0.9, "attenuation_distance": 16 }
+    ]
+  },
+  "station.serve": {
+    "category": "block",
+    "sounds": [
+      { "name": "croppy:station/serve_1", "volume": 0.9, "attenuation_distance": 16 },
+      { "name": "croppy:station/serve_2", "volume": 0.9, "attenuation_distance": 16 },
+      { "name": "croppy:station/serve_3", "volume": 0.9, "attenuation_distance": 16 }
+    ]
+  },
+  "station.manual_step": {
+    "category": "block",
+    "sounds": [
+      { "name": "croppy:station/manual_step_1", "volume": 0.9, "attenuation_distance": 16 },
+      { "name": "croppy:station/manual_step_2", "volume": 0.9, "attenuation_distance": 16 }
+    ]
+  },
+  "station.empty": {
+    "category": "player",
+    "sounds": [
+      { "name": "croppy:station/empty_1", "volume": 0.7 },
+      { "name": "croppy:station/empty_2", "volume": 0.7 }
+    ]
+  },
+  "station.inspect": {
+    "category": "master",
+    "sounds": [
+      { "name": "croppy:station/inspect_1", "volume": 0.65 },
+      { "name": "croppy:station/inspect_2", "volume": 0.65 }
+    ]
+  },
+  "station.stove.dial": {
+    "category": "master",
+    "sounds": [
+      { "name": "croppy:station/stove/dial_1", "volume": 0.75 },
+      { "name": "croppy:station/stove/dial_2", "volume": 0.75 },
+      { "name": "croppy:station/stove/dial_3", "volume": 0.75 }
+    ]
+  },
+  "station.cooking_pot.boil": {
+    "category": "block",
+    "sounds": [
+      { "name": "croppy:station/cooking_pot/boil_1", "volume": 0.6, "attenuation_distance": 12 },
+      { "name": "croppy:station/cooking_pot/boil_2", "volume": 0.6, "attenuation_distance": 12 }
+    ]
+  },
+  "station.skillet.sizzle": {
+    "category": "block",
+    "sounds": [
+      { "name": "croppy:station/skillet/sizzle_1", "volume": 0.55, "attenuation_distance": 12 },
+      { "name": "croppy:station/skillet/sizzle_2", "volume": 0.55, "attenuation_distance": 12 }
+    ]
+  },
+  "station.stove.burn": {
+    "category": "block",
+    "sounds": [
+      { "name": "croppy:station/stove/burn_1", "volume": 0.6, "attenuation_distance": 12 },
+      { "name": "croppy:station/stove/burn_2", "volume": 0.6, "attenuation_distance": 12 }
+    ]
+  },
+  "station.stove.ignite": {
+    "category": "block",
+    "sounds": [
+      { "name": "croppy:station/stove/ignite", "volume": 0.85, "attenuation_distance": 16 }
+    ]
+  },
+  "station.burn_food": {
+    "category": "block",
+    "sounds": [
+      { "name": "croppy:station/burn_food", "volume": 0.85, "attenuation_distance": 16 }
+    ]
+  },
+  "station.burn_hand": {
+    "category": "player",
+    "sounds": [
+      { "name": "croppy:station/burn_hand", "volume": 0.85 }
+    ]
+  },
+  "station.experiment.success": {
+    "category": "player",
+    "sounds": [
+      { "name": "croppy:station/experiment/success", "volume": 0.8 }
+    ]
+  },
+  "station.experiment.fail": {
+    "category": "player",
+    "sounds": [
+      { "name": "croppy:station/experiment/fail_1", "volume": 0.75 },
+      { "name": "croppy:station/experiment/fail_2", "volume": 0.75 }
+    ]
+  },
+  "tool.thermometer.read": {
+    "category": "player",
+    "sounds": [
+      { "name": "croppy:tool/thermometer_read", "volume": 0.85 }
+    ]
+  },
+  "tool.watering_can.empty": {
+    "category": "player",
+    "sounds": [
+      { "name": "croppy:tool/watering_can_empty", "volume": 0.75 }
+    ]
+  },
+  "tool.watering_can.fill": {
+    "category": "block",
+    "sounds": [
+      { "name": "croppy:tool/watering_can_fill", "volume": 0.8, "attenuation_distance": 16 }
+    ]
+  },
+  "tool.watering_can.pour": {
+    "category": "block",
+    "sounds": [
+      { "name": "croppy:tool/watering_can_pour", "volume": 0.75, "attenuation_distance": 16 }
+    ]
+  },
+  "item.plate.wash": {
+    "category": "block",
+    "sounds": [
+      { "name": "croppy:item/plate_wash", "volume": 0.8, "attenuation_distance": 16 }
+    ]
+  },
+  "tool.fertilizer.apply": {
+    "category": "block",
+    "sounds": [
+      { "name": "croppy:tool/fertilizer_apply_1", "volume": 0.85, "attenuation_distance": 16 },
+      { "name": "croppy:tool/fertilizer_apply_2", "volume": 0.85, "attenuation_distance": 16 }
+    ]
+  },
+  "tool.fertilizer.fail": {
+    "category": "player",
+    "sounds": [
+      { "name": "croppy:tool/fertilizer_fail", "volume": 0.75 }
+    ]
+  },
+  "ui.recipe_book.open": {
+    "category": "master",
+    "sounds": [
+      { "name": "croppy:ui/recipe_book_open_1", "volume": 0.9 },
+      { "name": "croppy:ui/recipe_book_open_2", "volume": 0.9 },
+      { "name": "croppy:ui/recipe_book_open_3", "volume": 0.9 }
+    ]
+  },
+  "ui.recipe.discover": {
+    "category": "master",
+    "sounds": [
+      { "name": "croppy:ui/recipe_discover", "volume": 0.9 }
+    ]
+  },
+  "ui.recipe.hint": {
+    "category": "master",
+    "sounds": [
+      { "name": "croppy:ui/recipe_hint", "volume": 0.85 }
+    ]
+  }
+}

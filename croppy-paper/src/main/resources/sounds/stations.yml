@@ -1,0 +1,150 @@
+# Croppy Core Station Sound Catalog
+# Each entry maps a logical sound key to a custom resource pack sound and a vanilla fallback.
+# In AUTO mode, players hear the custom sound only when they loaded the pack AND the .ogg is bundled.
+sounds:
+  station.place:
+    sound: "croppy:station.place"
+    fallback: "minecraft:block.lantern.place"
+    category: "BLOCKS"
+    volume: 0.9
+    pitch: 1.0
+    pitch_variance: 0.08
+    spatial: true
+
+  station.break:
+    sound: "croppy:station.break"
+    fallback: "minecraft:block.lantern.break"
+    category: "BLOCKS"
+    volume: 0.9
+    pitch: 0.95
+    pitch_variance: 0.08
+    spatial: true
+
+  station.insert:
+    sound: "croppy:station.insert"
+    fallback: "minecraft:entity.item_frame.add_item"
+    category: "BLOCKS"
+    volume: 0.9
+    pitch: 1.0
+    pitch_variance: 0.06
+    spatial: true
+
+  station.extract:
+    sound: "croppy:station.extract"
+    fallback: "minecraft:entity.item.pickup"
+    category: "BLOCKS"
+    volume: 0.9
+    pitch: 1.0
+    pitch_variance: 0.06
+    spatial: true
+
+  station.serve:
+    sound: "croppy:station.serve"
+    fallback: "minecraft:entity.item.pickup"
+    category: "BLOCKS"
+    volume: 1.0
+    pitch: 1.05
+    pitch_variance: 0.05
+    spatial: true
+
+  station.manual_step:
+    sound: "croppy:station.manual_step"
+    fallback: "minecraft:block.brewing_stand.brew"
+    category: "BLOCKS"
+    volume: 0.9
+    pitch: 1.0
+    pitch_variance: 0.05
+    spatial: true
+
+  station.empty:
+    sound: "croppy:station.empty"
+    fallback: "minecraft:block.dispenser.fail"
+    category: "PLAYERS"
+    volume: 0.5
+    pitch: 1.3
+    spatial: false
+
+  station.inspect:
+    sound: "croppy:station.inspect"
+    fallback: "minecraft:ui.button.click"
+    category: "UI"
+    volume: 0.5
+    pitch: 1.5
+    spatial: false
+
+  station.cooking_pot.boil:
+    sound: "croppy:station.cooking_pot.boil"
+    fallback: "minecraft:block.bubble_column.upwards_inside"
+    category: "BLOCKS"
+    volume: 0.5
+    pitch: 1.15
+    pitch_variance: 0.06
+    spatial: true
+
+  station.skillet.sizzle:
+    sound: "croppy:station.skillet.sizzle"
+    fallback: "minecraft:block.fire.extinguish"
+    category: "BLOCKS"
+    volume: 0.3
+    pitch: 1.5
+    pitch_variance: 0.08
+    spatial: true
+
+  station.stove.burn:
+    sound: "croppy:station.stove.burn"
+    fallback: "minecraft:block.fire.ambient"
+    category: "BLOCKS"
+    volume: 0.7
+    pitch: 1.0
+    pitch_variance: 0.05
+    spatial: true
+
+  station.stove.ignite:
+    sound: "croppy:station.stove.ignite"
+    fallback: "minecraft:item.flintandsteel.use"
+    category: "BLOCKS"
+    volume: 0.9
+    pitch: 1.0
+    pitch_variance: 0.05
+    spatial: true
+
+  station.stove.dial:
+    sound: "croppy:station.stove.dial"
+    fallback: "minecraft:ui.button.click"
+    category: "UI"
+    volume: 0.8
+    pitch: 1.0
+    pitch_variance: 0.04
+    spatial: false
+
+  station.burn_food:
+    sound: "croppy:station.burn_food"
+    fallback: "minecraft:entity.generic.burn"
+    category: "BLOCKS"
+    volume: 0.9
+    pitch: 1.0
+    spatial: true
+
+  station.burn_hand:
+    sound: "croppy:station.burn_hand"
+    fallback: "minecraft:entity.player.hurt_on_fire"
+    category: "PLAYERS"
+    volume: 1.0
+    pitch: 1.0
+    spatial: false
+
+  station.experiment.success:
+    sound: "croppy:station.experiment.success"
+    fallback: "minecraft:block.note_block.chime"
+    category: "PLAYERS"
+    volume: 0.8
+    pitch: 1.2
+    spatial: false
+
+  station.experiment.fail:
+    sound: "croppy:station.experiment.fail"
+    fallback: "minecraft:block.dispenser.fail"
+    category: "PLAYERS"
+    volume: 0.7
+    pitch: 1.4
+    spatial: false

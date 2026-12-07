@@ -28,6 +28,7 @@ import java.util.Optional;
  * @param rotationMode      spatial placement rotation mode (defaults to CARDINAL_4)
  * @param states            declarative state definitions with condition-driven overrides
  * @param defaultVariables  declarative initial typed variables for newly placed instances
+ * @param sounds            optional per-event sound key overrides (e.g., {@code place}, {@code insert}, {@code serve})
  */
 public record StationDefinition(
         Key key,
@@ -43,7 +44,8 @@ public record StationDefinition(
         StationVisualDefinition visualDefinition,
         RotationMode rotationMode,
         List<StationStateDefinition> states,
-        List<VariableSpec> defaultVariables
+        List<VariableSpec> defaultVariables,
+        Map<String, Key> sounds
 ) implements Keyed {
 
     public static final Key DEFAULT_MENU_KEY = Key.of("croppy", "default_station");
@@ -59,6 +61,29 @@ public record StationDefinition(
         rotationMode = (rotationMode == null) ? RotationMode.CARDINAL_4 : rotationMode;
         states = (states == null) ? List.of() : List.copyOf(states);
         defaultVariables = (defaultVariables == null) ? List.of() : List.copyOf(defaultVariables);
+        sounds = (sounds == null) ? Map.of() : Map.copyOf(sounds);
+    }
+
+    /**
+     * Backward-compatible constructor defaulting {@code sounds} to an empty map.
+     */
+    public StationDefinition(
+            Key key,
+            String displayName,
+            String baseBlockMaterial,
+            StationInteractionType interactionType,
+            int inputCapacity,
+            int outputCapacity,
+            Key menuKey,
+            boolean hasDisplay,
+            List<Key> allowedRecipes,
+            Map<String, String> properties,
+            StationVisualDefinition visualDefinition,
+            RotationMode rotationMode,
+            List<StationStateDefinition> states,
+            List<VariableSpec> defaultVariables
+    ) {
+        this(key, displayName, baseBlockMaterial, interactionType, inputCapacity, outputCapacity, menuKey, hasDisplay, allowedRecipes, properties, visualDefinition, rotationMode, states, defaultVariables, Map.of());
     }
 
     /**
@@ -154,6 +179,19 @@ public record StationDefinition(
             Map<String, String> properties
     ) {
         this(key, displayName, baseBlockMaterial, interactionType, inputCapacity, outputCapacity, DEFAULT_MENU_KEY, hasDisplay, allowedRecipes, properties, null, RotationMode.CARDINAL_4, List.of());
+    }
+
+    /**
+     * Resolves an optional sound override key declared for the given station event identifier.
+     *
+     * @param eventId canonical event identifier (e.g., {@code "place"}, {@code "insert"})
+     * @return overridden sound key if configured
+     */
+    public Optional<Key> getSoundOverride(String eventId) {
+        if (eventId == null || eventId.isBlank()) {
+            return Optional.empty();
+        }
+        return Optional.ofNullable(sounds.get(eventId.trim().toLowerCase(java.util.Locale.ROOT)));
     }
 
     @Override

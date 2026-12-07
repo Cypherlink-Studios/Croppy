@@ -69,7 +69,12 @@ public final class PaperStationTicker implements Runnable {
     private final DefaultStationTickRegistry stationTickRegistry;
     private final long tickIntervalTicks;
     private final CroppyLogger logger;
+    private dev.darkblade.croppy.platform.paper.sound.PaperSoundService soundService;
     private BukkitTask task;
+
+    public void setSoundService(dev.darkblade.croppy.platform.paper.sound.PaperSoundService soundService) {
+        this.soundService = soundService;
+    }
 
     public PaperStationTicker(
             Plugin plugin,
@@ -319,25 +324,20 @@ public final class PaperStationTicker implements Runnable {
             });
         });
 
-        // Pot boiling/simmering effects
+        // Pot boiling/simmering particle effects (audio handled declaratively via state/phase effects)
         if (stationType.contains("pot") && temp >= 75.0) {
             Location potLiquid = new Location(world, pos.x() + 0.5, pos.y() + 0.45, pos.z() + 0.5);
             world.spawnParticle(Particle.SPLASH, potLiquid, 2, 0.15, 0.05, 0.15, 0.02);
             world.spawnParticle(Particle.CLOUD, potLiquid.clone().add(0, 0.2, 0), 1, 0.1, 0.1, 0.1, 0.01);
-
-            if (temp >= 100.0 && world.getTime() % 40 == 0) {
-                world.playSound(potLiquid, Sound.BLOCK_BUBBLE_COLUMN_UPWARDS_INSIDE, 0.4f, 1.2f);
-            }
         }
 
-        // Skillet sizzling effects
+        // Skillet sizzling particle effects (audio handled declaratively via state/phase effects)
         if ((stationType.contains("skillet") || stationType.contains("pan")) && temp >= 120.0) {
             Location panSurface = new Location(world, pos.x() + 0.5, pos.y() + 0.15, pos.z() + 0.5);
             world.spawnParticle(Particle.SMOKE, panSurface, 2, 0.1, 0.05, 0.1, 0.01);
 
             if (world.getTime() % 30 == 0) {
                 world.spawnParticle(Particle.LAVA, panSurface, 1, 0.1, 0.02, 0.1, 0);
-                world.playSound(panSurface, Sound.BLOCK_FIRE_EXTINGUISH, 0.25f, 1.5f);
             }
         }
 
@@ -406,15 +406,11 @@ public final class PaperStationTicker implements Runnable {
             PhaseSound s = effects.sound();
             if (s.intervalTicks() > 0 && phaseElapsedTicks % s.intervalTicks() == 0) {
                 try {
-                    String soundName = s.sound().toLowerCase(Locale.ROOT);
-                    NamespacedKey soundKey = soundName.contains(":")
-                            ? NamespacedKey.fromString(soundName)
-                            : NamespacedKey.minecraft(soundName);
-                    if (soundKey != null) {
-                        Sound sound = org.bukkit.Registry.SOUNDS.get(soundKey);
-                        if (sound != null) {
-                            world.playSound(center, sound, s.volume(), s.pitch());
-                        }
+                    if (soundService != null) {
+                        soundService.playRawAt(center, s.sound(), s.volume(), s.pitch());
+                    } else {
+                        dev.darkblade.croppy.core.sound.SoundKeyNormalizer.normalizeToString(s.sound())
+                                .ifPresent(soundStr -> world.playSound(center, soundStr, org.bukkit.SoundCategory.BLOCKS, s.volume(), s.pitch()));
                     }
                 } catch (Exception ex) {
                     logger.trace(LogChannel.STATION, () -> "Failed to play process sound at " + center, ex);
@@ -453,16 +449,15 @@ public final class PaperStationTicker implements Runnable {
                 if (sObj != null) {
                     try {
                         String sName = sObj.toString();
-                        NamespacedKey sKey = sName.contains(":")
-                                ? NamespacedKey.fromString(sName.toLowerCase(Locale.ROOT))
-                                : NamespacedKey.minecraft(sName.toLowerCase(Locale.ROOT));
-                        if (sKey != null) {
-                            Sound sound = org.bukkit.Registry.SOUNDS.get(sKey);
-                            if (sound != null) {
-                                float vol = action.parameters().get("volume") instanceof Number n ? n.floatValue() : 1.0f;
-                                float pitch = action.parameters().get("pitch") instanceof Number p ? p.floatValue() : 1.0f;
-                                world.playSound(center, sound, vol, pitch);
-                            }
+                        float vol = action.parameters().get("volume") instanceof Number n ? n.floatValue() : -1.0f;
+                        float pitch = action.parameters().get("pitch") instanceof Number p ? p.floatValue() : -1.0f;
+                        if (soundService != null) {
+                            soundService.playRawAt(center, sName, vol, pitch);
+                        } else {
+                            float effVol = vol > 0.0f ? vol : 1.0f;
+                            float effPitch = pitch > 0.0f ? pitch : 1.0f;
+                            dev.darkblade.croppy.core.sound.SoundKeyNormalizer.normalizeToString(sName)
+                                    .ifPresent(soundStr -> world.playSound(center, soundStr, org.bukkit.SoundCategory.BLOCKS, effVol, effPitch));
                         }
                     } catch (Exception ex) {
                         logger.trace(LogChannel.STATION,

@@ -20,6 +20,7 @@ public enum AddonResourceCategory {
     PAINTINGS("paintings", "paintings/", true),
     PROCESSES("processes", "processes/", true),
     RECIPES("recipes", "recipes/", true),
+    SOUNDS("sounds", "sounds/", true),
     STATIONS("stations", "stations/", true);
 
     private final String configKey;

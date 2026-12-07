@@ -1,5 +1,7 @@
 package dev.darkblade.croppy.api.resourcepack;
 
+import dev.darkblade.croppy.api.identifier.Key;
+
 import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
@@ -45,6 +47,17 @@ public interface ResourcePackService {
      * @return true if the player has confirmed loading the pack, false otherwise
      */
     default boolean hasLoadedPack(UUID playerUniqueId) {
+        return false;
+    }
+
+    /**
+     * Checks whether the active compiled companion resource pack contains a valid
+     * {@code sounds.json} entry with existing {@code .ogg} asset(s) for the given custom sound key.
+     *
+     * @param soundKey custom namespaced sound key (e.g., {@code croppy:station.skillet.sizzle})
+     * @return true if the sound is verified available in the active compiled pack
+     */
+    default boolean hasAvailableSound(Key soundKey) {
         return false;
     }
 }

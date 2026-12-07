@@ -51,7 +51,7 @@ elements:
         action: "ADJUST_TEMP:-10"
       - click: ALL
         type: SOUND
-        sound: "minecraft:ui.button.click"
+        sound: "croppy:station.stove.dial"
   'B':
     type: ACTION
     item:
@@ -65,7 +65,7 @@ elements:
         action: "ADJUST_TEMP:-1"
       - click: ALL
         type: SOUND
-        sound: "minecraft:ui.button.click"
+        sound: "croppy:station.stove.dial"
   'C':
     type: ACTION
     item:
@@ -79,7 +79,7 @@ elements:
         action: "ADJUST_TEMP:+1"
       - click: ALL
         type: SOUND
-        sound: "minecraft:ui.button.click"
+        sound: "croppy:station.stove.dial"
   'D':
     type: ACTION
     item:
@@ -93,7 +93,7 @@ elements:
         action: "ADJUST_TEMP:+10"
       - click: ALL
         type: SOUND
-        sound: "minecraft:ui.button.click"
+        sound: "croppy:station.stove.dial"
   'F':
     type: INPUT
   'P':
@@ -109,7 +109,7 @@ elements:
         action: "TOGGLE_POWER"
       - click: ALL
         type: SOUND
-        sound: "minecraft:block.lever.click"
+        sound: "croppy:station.stove.ignite"
   'S':
     type: ACTION
     item:

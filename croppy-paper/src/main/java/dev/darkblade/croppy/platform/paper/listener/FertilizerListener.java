@@ -34,6 +34,11 @@ public class FertilizerListener implements Listener {
     private final PaperMessageService messageService;
     private final dev.darkblade.croppy.api.protection.ProtectionPort protectionPort;
     private final MiniMessage miniMessage = MiniMessage.miniMessage();
+    private dev.darkblade.croppy.platform.paper.sound.PaperSoundService soundService;
+
+    public void setSoundService(dev.darkblade.croppy.platform.paper.sound.PaperSoundService soundService) {
+        this.soundService = soundService;
+    }
 
     public FertilizerListener(FertilizerService fertilizerService, CropManager cropManager, PaperMessageService messageService, dev.darkblade.croppy.api.protection.ProtectionPort protectionPort) {
         this.fertilizerService = Objects.requireNonNull(fertilizerService, "fertilizerService cannot be null");
@@ -93,7 +98,11 @@ public class FertilizerListener implements Listener {
             CropInstance crop = cropOpt.get();
             if (crop.hasFertilizer()) {
                 event.setCancelled(true);
-                player.playSound(player.getLocation(), "block.dispenser.fail", 0.8f, 1.5f);
+                if (soundService != null) {
+                    soundService.play(player, dev.darkblade.croppy.api.identifier.Key.of("croppy", "tool.fertilizer.fail"));
+                } else {
+                    player.playSound(player.getLocation(), "block.dispenser.fail", 0.8f, 1.5f);
+                }
                 if (messageService != null) {
                     messageService.sendActionBar(player, MessageKey.of("fertilizer.already-applied"));
                 } else {
@@ -106,7 +115,12 @@ public class FertilizerListener implements Listener {
             crop.setFertilizerKey(fertilizer.getKey());
             item.subtract(1);
 
-            world.playSound(clickedBlock.getLocation(), "item.bone_meal.use", 0.8f, 1.1f);
+            if (soundService != null) {
+                soundService.playAt(clickedBlock.getLocation().add(0.5, 0.5, 0.5),
+                        dev.darkblade.croppy.api.identifier.Key.of("croppy", "tool.fertilizer.apply"), -1.0f, 1.1f);
+            } else {
+                world.playSound(clickedBlock.getLocation(), "item.bone_meal.use", 0.8f, 1.1f);
+            }
             world.spawnParticle(Particle.HAPPY_VILLAGER, clickedBlock.getLocation().add(0.5, 0.5, 0.5), 12, 0.2, 0.2, 0.2, 0.1);
             if (messageService != null) {
                 messageService.sendActionBar(player, MessageKey.of("fertilizer.applied"), PaperMessageService.arg("name", fertilizer.name()));
@@ -122,7 +136,12 @@ public class FertilizerListener implements Listener {
             fertilizerService.bufferSoilFertilizer(abovePos, fertilizer.getKey());
             item.subtract(1);
 
-            world.playSound(clickedBlock.getLocation(), "item.bone_meal.use", 0.8f, 1.0f);
+            if (soundService != null) {
+                soundService.playAt(clickedBlock.getLocation().add(0.5, 0.5, 0.5),
+                        dev.darkblade.croppy.api.identifier.Key.of("croppy", "tool.fertilizer.apply"), -1.0f, 1.0f);
+            } else {
+                world.playSound(clickedBlock.getLocation(), "item.bone_meal.use", 0.8f, 1.0f);
+            }
             world.spawnParticle(Particle.COMPOSTER, clickedBlock.getLocation().add(0.5, 1.0, 0.5), 10, 0.2, 0.1, 0.2, 0.1);
             if (messageService != null) {
                 messageService.sendActionBar(player, MessageKey.of("fertilizer.soil-enriched"));
