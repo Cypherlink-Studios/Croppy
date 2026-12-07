@@ -49,6 +49,7 @@ Enabled addons can query or register domain definitions through `AddonContext`:
 | `getPaintingRegistry()` | `PaintingRegistry` | `api.painting` |
 | `getGlyphRegistry()` | `GlyphRegistry` | `api.glyph` |
 | `getGuideRegistry()` | `GuideRegistry` | `api.guide` |
+| `getSoundRegistry()` | `SoundRegistry` | `api.sound` |
 | `getItemMetadataRegistry()` | `ItemMetadataRegistry` | `api.item` |
 | `getStationActionRegistry()` | `StationActionRegistry` | `api.station` |
 | `getConsumeEffectRegistry()` | `ConsumeEffectRegistry` | `api.consumable` |
@@ -114,8 +115,9 @@ boolean allowed = protectionPort.canInteract(
 
 On Paper, untrusted dynamic placeholders passed to `PaperMessageService.arg(key, value)` or `PaperMessageService.args(...)` are wrapped via `Placeholder.unparsed(...)` to prevent MiniMessage tag injection, while rich formatting uses pre-built Adventure `Component` arguments.
 
-### Resource Pack, Glyphs & Guides (`ResourcePackService`, `GlyphRegistry`, `GuideRegistry`)
+### Resource Pack, Glyphs, Guides & Sounds (`ResourcePackService`, `GlyphRegistry`, `GuideRegistry`, `SoundRegistry`, `SoundService`)
 
-* **`ResourcePackService`** (`dev.darkblade.croppy.api.resourcepack`): Exposes `hasLoadedPack(UUID playerUniqueId)` (default `false`) reflecting live `PlayerResourcePackStatusEvent` state on Paper.
+* **`ResourcePackService`** (`dev.darkblade.croppy.api.resourcepack`): Exposes `hasLoadedPack(UUID playerUniqueId)` reflecting live `PlayerResourcePackStatusEvent` state on Paper, and `hasAvailableSound(Key soundKey)` indicating whether a custom sound's `sounds.json` entry and `.ogg` files were verified in the active compiled pack.
 * **`GlyphRegistry` & `GlyphDefinition`** (`dev.darkblade.croppy.api.glyph`): Assigns deterministic BMP PUA codepoints (`getCodepoint(Key)`, `getAssignedCodepoints()`) in `U+E000–U+F6FF` for strict JSON compilation into `assets/croppy/font/glyphs.json`. Controlled via `GlyphDisplayMode` (`AUTO`, `ALWAYS_GLYPH`, `ALWAYS_FALLBACK`).
 * **`GuideRegistry` & `GuideDefinition`** (`dev.darkblade.croppy.api.guide`): Manages ordered Compendium Written Book chapters (`getOrdered()`, `getByCategory(Key)`), automatically tracked per addon via `AddonContext#getGuideRegistry()`.
+* **`SoundRegistry`, `SoundDefinition` & `SoundService`** (`dev.darkblade.croppy.api.sound`): Registers declarative sound definitions (`sound`, optional vanilla `fallback`, `SoundCategory`, `volume`, `pitch`, `pitchVariance`, `spatial`) tracked per addon via `AddonContext#getSoundRegistry()`, and dispatches spatial/personal audio through `SoundService` under `SoundPlaybackMode` (`AUTO`, `ALWAYS_CUSTOM`, `ALWAYS_FALLBACK`).

@@ -196,13 +196,14 @@ addons:
     paintings: false
     processes: false
     recipes: false
+    sounds: false
     stations: false
     # Per-addon overrides keyed by addon id (e.g., croppy-cuisine: { locales: true })
     overrides: {}
 ```
 
 * **`config`**: Defaults to `true` so addon `config.yml` files extract automatically.
-* **Content & Asset Categories (`locales`, `assets`, `crafting`, `crops`, `glyphs`, `guides`, `interactions`, `items`, `menus`, `paintings`, `processes`, `recipes`, `stations`)**: Default to `false` to keep `plugins/Croppy/addons/` clean until an administrator opts in globally or per addon under `overrides`.
+* **Content & Asset Categories (`locales`, `assets`, `crafting`, `crops`, `glyphs`, `guides`, `interactions`, `items`, `menus`, `paintings`, `processes`, `recipes`, `sounds`, `stations`)**: Default to `false` to keep `plugins/Croppy/addons/` clean until an administrator opts in globally or per addon under `overrides`.
 * **Key-Level Locale Merging**: For `locales/*.yml`, Croppy loads the bundled JAR catalog first and overlays keys defined on disk, so new keys introduced in addon updates remain available even when a partial override file exists on disk.
 
 ---
@@ -224,3 +225,18 @@ resource-pack:
 * **`AUTO` (default)**: Uses per-player `PlayerResourcePackStatusEvent` tracking (`ResourcePackService#hasLoadedPack`) so players with the pack see crisp bitmap glyphs while console audiences and players who declined see clean MiniMessage fallback text.
 * **`ALWAYS_GLYPH`**: Recommended for networks distributing Croppy's compiled pack externally (Velocity/BungeeCord, ItemsAdder, Oraxen, or `server.properties`).
 * **`ALWAYS_FALLBACK`**: Disables bitmap glyphs and pixel shifts globally, always rendering fallback text.
+
+---
+
+## 10. Companion Resource Pack Sound Mode (`resource-pack.sound-mode`)
+
+Controls when Croppy dispatches custom `croppy:*` (or addon) resource pack sound keys versus vanilla fallback sounds:
+
+```yaml
+resource-pack:
+  sound-mode: "AUTO"
+```
+
+* **`AUTO` (default)**: Plays custom sounds only for players who have loaded the companion resource pack (`ResourcePackService#hasLoadedPack`) **and** when the sound's `.ogg` asset is verified present in `sounds.json` inside the compiled pack (`ResourcePackService#hasAvailableSound`); falls back to vanilla otherwise (guaranteeing zero silence).
+* **`ALWAYS_CUSTOM`**: Always sends custom sound keys regardless of Paper's per-player pack status (recommended when hosting the pack via an external proxy/plugin).
+* **`ALWAYS_FALLBACK`**: Always plays configured vanilla fallback sounds.

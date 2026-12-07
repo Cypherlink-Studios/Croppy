@@ -486,3 +486,20 @@ Los hologramas de texto resuelven cualquier token `{clave}` dinámicamente frent
 
 ### Apilamiento Limpio de Ítems Vanilla (Stackability)
 Al extraer ingredientes del almacenamiento de una estación (sea mediante extracción física o a través de la interfaz GUI), Croppy distingue entre ítems custom registrados e ingredientes nativos de Minecraft. Los ingredientes vanilla se devuelven limpios, sin nombres de visualización sintéticos ni etiquetas PDC de Croppy, garantizando que se apilen de forma nativa (`ItemStack#isSimilar() == true`) con las pilas existentes en el inventario del jugador.
+
+### Sobrescritura de Sonidos por Estación (`sounds:`)
+Cualquier estación en `stations/*.yml` puede declarar un bloque opcional `sounds:` para personalizar los sonidos por defecto de ciclo de vida e interacción (`croppy:station.<evento>`):
+
+```yaml
+sounds:
+  place: "croppy:station.place"
+  break: "croppy:station.break"
+  insert: "croppy:station.insert"
+  extract: "croppy:station.extract"
+  serve: "croppy:station.serve"
+  manual_step: "croppy:station.manual_step"
+  empty: "croppy:station.empty"
+  inspect: "croppy:station.inspect"
+```
+
+Cualquier evento omitido hereda automáticamente el sonido por defecto registrado en `sounds/stations.yml`.

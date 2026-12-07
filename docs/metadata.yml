@@ -30,6 +30,17 @@ versions:
   # -------------------------------------------------------------
   # CURRENT VERSION (LATEST) -> Always index 0
   # -------------------------------------------------------------
+  - version: "0.23.0"
+    releaseDate: "2026-12-07"
+    reference: "v0.23.0"
+    downloadUrl: https://github.com/Cypherlink-Studios/Croppy/releases
+    changelog: "Added the declarative Custom Sound Engine (sounds/*.yml, SoundRegistry, SoundService, SoundKeyNormalizer, per-station sounds: overrides, AddonResourceCategory.SOUNDS, and resource-pack.sound-mode AUTO zero-silence fallback), sounds.json/.ogg pack validation, and 27 bundled CC0/Public Domain core sound events (48 Mono 44.1 kHz OGGs)."
+    minecraft:
+      - "1.21.4–1.21.11"
+
+  # -------------------------------------------------------------
+  # ARCHIVED VERSIONS (HISTORICAL)
+  # -------------------------------------------------------------
   - version: "0.22.0"
     releaseDate: "2026-12-06"
     reference: "v0.22.0"

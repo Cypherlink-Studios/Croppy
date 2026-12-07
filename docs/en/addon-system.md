@@ -122,6 +122,8 @@ plugins/Croppy/addons/exotic-fruits/
 │   └── guides.yml
 ├── guides/
 │   └── dragonfruit_guide.yml
+├── sounds/
+│   └── dragonfruit_sounds.yml
 └── assets/
     └── exotic_fruits/
         ├── models/item/dragonfruit.json
@@ -131,8 +133,8 @@ plugins/Croppy/addons/exotic-fruits/
 Croppy will automatically:
 1. Parse `addon.yml`.
 2. Load `locales/*.yml` into an isolated `exotic_fruits` message catalog namespace (supporting `<i18n:...>` tags and `content.*` overrides).
-3. Load all crop species, items, recipes, glyphs (`glyphs/*.yml`), and Compendium guide chapters (`guides/*.yml`) into core registries.
-4. Collate `assets/exotic_fruits/` into the server's companion resource pack and compile registered glyphs into `assets/croppy/font/glyphs.json`.
+3. Load all crop species, items, recipes, glyphs (`glyphs/*.yml`), Compendium guide chapters (`guides/*.yml`), and declarative sound catalogs (`sounds/*.yml`) into core registries.
+4. Collate `assets/exotic_fruits/` (including `sounds.json` and Mono 44.1 kHz `.ogg` audio) into the server's companion resource pack and compile registered glyphs into `assets/croppy/font/glyphs.json`.
 
 ### Declarative Glyphs (`glyphs/*.yml`)
 
@@ -171,9 +173,27 @@ pages:
     <click:run_command:'/croppy recipes'><dark_blue><underlined>Open Recipes</underlined></dark_blue></click>
 ```
 
+### Declarative Sounds (`sounds/*.yml`)
+
+Addons can register custom sound definitions paired with vanilla fallbacks under `sounds/*.yml` (single-sound or `sounds:` map), tracked automatically by `AddonContext#getSoundRegistry()` and cleaned up during Phase 4 decommissioning:
+
+```yaml
+sounds:
+  station.press.squeeze:
+    sound: "exotic_fruits:station.press.squeeze"
+    fallback: "minecraft:block.composter.fill_success"
+    category: "BLOCKS"
+    volume: 0.9
+    pitch: 1.0
+    pitch_variance: 0.06
+    spatial: true
+```
+
+- Bundle matching Mono 44.1 kHz `.ogg` files under `assets/<namespace>/sounds/` and declare them in `assets/<namespace>/sounds.json`. `/croppy pack build` validates every `sounds.json` entry against `.ogg` files in the compiled ZIP and activates custom playback automatically in `resource-pack.sound-mode: AUTO`.
+
 ### Granular Extraction & Disk Overrides for JAR Addons
 
-Administrators can configure `addons.extraction` in `config.yml` across 14 resource categories (`config`, `locales`, `assets`, `crafting`, `crops`, `glyphs`, `guides`, `interactions`, `items`, `menus`, `paintings`, `processes`, `recipes`, `stations`) globally or per addon (`overrides.<addon-id>`):
+Administrators can configure `addons.extraction` in `config.yml` across 15 resource categories (`config`, `locales`, `assets`, `crafting`, `crops`, `glyphs`, `guides`, `interactions`, `items`, `menus`, `paintings`, `processes`, `recipes`, `sounds`, `stations`) globally or per addon (`overrides.<addon-id>`):
 - Bundled files are copied to `plugins/Croppy/addons/<id>/<category>/` **only when absent** on disk (never overwriting admin edits).
 - Extracted/placed files on disk take precedence over bundled JAR entries (`locales/` uses key-level merge; `assets/` overlays bundled pack assets during `/croppy pack build`; YAML categories replace same-path JAR entries and allow new disk files).
 

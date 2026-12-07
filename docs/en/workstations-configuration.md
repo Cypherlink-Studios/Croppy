@@ -486,3 +486,20 @@ Holographic text displays resolve `{key}` tokens dynamically against the station
 
 ### Clean Vanilla Item Stackability
 When ingredients are extracted from station storage (either via physical extraction or the GUI container window), Croppy distinguishes registered custom items from vanilla Minecraft ingredients. Vanilla ingredients are returned without artificial display names or plugin PDC metadata tags, guaranteeing that extracted vanilla items stack cleanly (`ItemStack#isSimilar() == true`) with existing item stacks in player inventories.
+
+### Per-Station Sound Overrides (`sounds:`)
+Any station YAML under `stations/*.yml` can declare an optional `sounds:` block to override Croppy's default lifecycle and interaction sounds (`croppy:station.<event>`):
+
+```yaml
+sounds:
+  place: "croppy:station.place"
+  break: "croppy:station.break"
+  insert: "croppy:station.insert"
+  extract: "croppy:station.extract"
+  serve: "croppy:station.serve"
+  manual_step: "croppy:station.manual_step"
+  empty: "croppy:station.empty"
+  inspect: "croppy:station.inspect"
+```
+
+Any omitted event key automatically falls back to the core default registered in `sounds/stations.yml`.

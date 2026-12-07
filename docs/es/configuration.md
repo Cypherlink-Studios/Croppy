@@ -196,13 +196,14 @@ addons:
     paintings: false
     processes: false
     recipes: false
+    sounds: false
     stations: false
     # Excepciones por addon indexadas por addon id (ej. croppy-cuisine: { locales: true })
     overrides: {}
 ```
 
 * **`config`**: Por defecto `true` para extraer automáticamente el `config.yml` de cada addon.
-* **Categorías de Contenido y Assets (`locales`, `assets`, `crafting`, `crops`, `glyphs`, `guides`, `interactions`, `items`, `menus`, `paintings`, `processes`, `recipes`, `stations`)**: Por defecto `false` para mantener limpio el directorio hasta que un administrador habilite globalmente o por addon bajo `overrides`.
+* **Categorías de Contenido y Assets (`locales`, `assets`, `crafting`, `crops`, `glyphs`, `guides`, `interactions`, `items`, `menus`, `paintings`, `processes`, `recipes`, `sounds`, `stations`)**: Por defecto `false` para mantener limpio el directorio hasta que un administrador habilite globalmente o por addon bajo `overrides`.
 * **Fusión por Clave en Locales**: Para `locales/*.yml`, Croppy carga primero los archivos del JAR y superpone las claves presentes en disco; así las claves nuevas de futuras actualizaciones siguen disponibles aunque exista un archivo parcial en disco.
 
 ---
@@ -224,3 +225,18 @@ resource-pack:
 * **`AUTO` (por defecto)**: Utiliza el seguimiento por jugador mediante `PlayerResourcePackStatusEvent` (`ResourcePackService#hasLoadedPack`) para mostrar gráficos bitmap solo a clientes que cargaron el pack y degradar limpiamente a texto en consola o jugadores que lo rechazaron.
 * **`ALWAYS_GLYPH`**: Recomendado en redes que distribuyen el pack compilado de forma externa (Velocity/BungeeCord, ItemsAdder, Oraxen o `server.properties`).
 * **`ALWAYS_FALLBACK`**: Desactiva glifos y desplazamientos globalmente, renderizando siempre el texto de respaldo.
+
+---
+
+## 10. Modo de Sonidos del Resource Pack (`resource-pack.sound-mode`)
+
+Controla cuándo Croppy envía claves de sonido custom `croppy:*` (o de addons) frente a sus sonidos vanilla de respaldo:
+
+```yaml
+resource-pack:
+  sound-mode: "AUTO"
+```
+
+* **`AUTO` (por defecto)**: Reproduce sonidos custom solo a jugadores que cargaron el resource pack acompañante (`ResourcePackService#hasLoadedPack`) **y** cuando el archivo `.ogg` correspondiente está verificado en `sounds.json` dentro del pack compilado (`ResourcePackService#hasAvailableSound`); en caso contrario usa el fallback vanilla (garantizando cero silencio).
+* **`ALWAYS_CUSTOM`**: Envía siempre las claves de sonido custom sin verificar el estado del pack en Paper (recomendado al distribuir el pack por proxy o plugin externo).
+* **`ALWAYS_FALLBACK`**: Reproduce siempre los sonidos vanilla de respaldo configurados.
