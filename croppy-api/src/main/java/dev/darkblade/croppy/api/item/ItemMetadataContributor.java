@@ -5,6 +5,7 @@ import dev.darkblade.croppy.api.identifier.Key;
 import dev.darkblade.croppy.api.identifier.Keyed;
 import dev.darkblade.croppy.api.station.StoredItem;
 
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -118,6 +119,78 @@ public interface ItemMetadataContributor extends Keyed {
      * @return optional max stack size in {@code [1, 99]}
      */
     default Optional<Integer> resolveMaxStackSize(StoredItem item) {
+        return Optional.empty();
+    }
+
+    /**
+     * Serializes domain properties from {@code item} into typed key-value PDC entries.
+     * Defaults to wrapping {@link #serializeMetadata(StoredItem)} values as {@link PdcTagType#STRING}
+     * for full backwards compatibility.
+     *
+     * @param item stored item
+     * @return map of namespaced keys to typed {@link PdcTagValue}s
+     */
+    default Map<String, PdcTagValue> serializeTypedMetadata(StoredItem item) {
+        Map<String, String> stringTags = serializeMetadata(item);
+        if (stringTags == null || stringTags.isEmpty()) {
+            return Map.of();
+        }
+        Map<String, PdcTagValue> typed = new LinkedHashMap<>(stringTags.size());
+        for (Map.Entry<String, String> entry : stringTags.entrySet()) {
+            if (entry.getKey() != null && entry.getValue() != null) {
+                typed.put(entry.getKey(), PdcTagValue.ofString(entry.getValue()));
+            }
+        }
+        return typed;
+    }
+
+    /**
+     * Extracts domain properties from typed platform persistent data tags when reconstructing a {@link StoredItem}.
+     * Defaults to extracting {@link PdcTagType#STRING} entries and delegating to
+     * {@link #deserializeMetadata(Key, Map)} for full backwards compatibility.
+     *
+     * @param itemKey item key
+     * @param pdcTags namespaced typed tags present on the item
+     * @return extracted property entries to merge into {@link StoredItem#properties()}
+     */
+    default Map<String, Object> deserializeTypedMetadata(Key itemKey, Map<String, PdcTagValue> pdcTags) {
+        if (pdcTags == null || pdcTags.isEmpty()) {
+            return Map.of();
+        }
+        Map<String, String> stringTags = new LinkedHashMap<>();
+        for (Map.Entry<String, PdcTagValue> entry : pdcTags.entrySet()) {
+            PdcTagValue val = entry.getValue();
+            if (val != null && val.type() == PdcTagType.STRING) {
+                stringTags.put(entry.getKey(), val.asString());
+            }
+        }
+        if (stringTags.isEmpty()) {
+            return Map.of();
+        }
+        return deserializeMetadata(itemKey, stringTags);
+    }
+
+    /**
+     * Returns declarative editable field descriptors exposed by this contributor for {@code item}
+     * in the interactive GUI item editor or programmatic APIs.
+     *
+     * @param item stored item
+     * @return list of editable field descriptors (empty by default)
+     */
+    default List<EditableItemField> getEditableFields(StoredItem item) {
+        return List.of();
+    }
+
+    /**
+     * Applies an edit to a field previously declared by {@link #getEditableFields(StoredItem)},
+     * returning the updated {@link StoredItem} if this contributor handled the field.
+     *
+     * @param item     current stored item
+     * @param fieldKey field identifier from {@link EditableItemField#key()}
+     * @param newValue validated new value
+     * @return optional updated {@link StoredItem}, or empty if unhandled
+     */
+    default Optional<StoredItem> applyFieldEdit(StoredItem item, String fieldKey, Object newValue) {
         return Optional.empty();
     }
 }

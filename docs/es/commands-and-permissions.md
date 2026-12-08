@@ -59,6 +59,8 @@ Permiso: `croppy.admin.items` (incluido en `croppy.admin`).
 ```text
 /croppy item give <categoría> <item_id> [cantidad]
 /croppy item list [categoría]
+/croppy item update <@selector | jugador> <@selector | namespace:id> [--silent]
+/croppy item edit <@selector | jugador> [inv_slot]
 ```
 
 * **`/croppy item give <categoría> <item_id> [cantidad]`**:
@@ -71,6 +73,13 @@ Permiso: `croppy.admin.items` (incluido en `croppy.admin`).
     * `/croppy item give misc recipe_book 1`
 * **`/croppy item list [categoría]`**:
   Lista en el chat todos los ítems registrados en el sistema, con filtro opcional por categoría.
+* **`/croppy item update <@selector | jugador> <@selector | namespace:id> [--silent]`** (`croppy.admin.item.update`, incluido en `croppy.admin`):
+  Actualiza ítems de Croppy existentes en el inventario completo (hotbar, inventario, offhand y armadura) de los jugadores conectados contra su `ItemDefinition` actual, preservando el estado runtime (`croppy:quality`, metadatos de addons como el añejado/lotes de Brewery, usos de regaderas, `croppy:durability`), encantamientos/daño vanilla y tags PDC de plugins externos.
+  * Selectores de jugador: `@a`, `@all`, `@p`, `@s`, `@r` o nombre de jugador conectado.
+  * Selectores de ítem: `namespace:id`, `@all`, `@hand`, `@<categoría>` o `@<namespace>`.
+  * `--silent`: omite la notificación en chat a los jugadores afectados.
+* **`/croppy item edit <@selector | jugador> [inv_slot]`** (`croppy.admin.item.edit`, incluido en `croppy.admin`):
+  Abre el Editor GUI interactivo (con copia de trabajo) sobre el slot indicado de un jugador conectado (por defecto `mainhand`; acepta `mainhand`, `offhand`, `helmet`, `chestplate`, `leggings`, `boots` o `0`–`40`). Funciona tanto en ítems de Croppy como en ítems vanilla con vista previa en vivo, Deshacer, Cancelar, Sincronizar/Actualizar y guardado con detección de conflictos.
 
 ---
 

@@ -99,6 +99,8 @@ public class CroppyPlugin extends JavaPlugin {
 
     // Soil moisture & fertilizer services
     private ItemFactory itemFactory;
+    private dev.darkblade.croppy.platform.paper.item.PaperItemUpdateService itemUpdateService;
+    private dev.darkblade.croppy.platform.paper.menu.editor.ItemEditorMenuController itemEditorController;
     private FertilizerRegistry fertilizerRegistry;
     private FertilizerService fertilizerService;
     private WateringCanService wateringCanService;
@@ -553,6 +555,20 @@ public class CroppyPlugin extends JavaPlugin {
         this.menuListener.setDiscoveryEngine(core.getRecipeDiscoveryEngine());
         this.menuListener.setRecipeDetailController(this.recipeDetailController);
         this.menuListener.setCompendiumController(this.compendiumController);
+        this.itemUpdateService = new dev.darkblade.croppy.platform.paper.item.PaperItemUpdateService(
+                getServer(),
+                this.itemFactory,
+                core.getItemRegistry(),
+                core.getItemMetadataRegistry(),
+                this.croppyLogger);
+        core.registerService(dev.darkblade.croppy.api.item.ItemUpdateService.class, this.itemUpdateService);
+        this.itemEditorController = new dev.darkblade.croppy.platform.paper.menu.editor.ItemEditorMenuController(
+                this.itemFactory,
+                core.getItemMetadataRegistry(),
+                this.itemUpdateService,
+                this.messageService,
+                this.chatPromptService);
+        this.menuListener.setItemEditorController(this.itemEditorController);
         this.compendiumHubController = new dev.darkblade.croppy.platform.paper.menu.CompendiumHubController(
                 core.getMenuRegistry(),
                 core.getRecipeRegistry(),
@@ -1144,6 +1160,14 @@ public class CroppyPlugin extends JavaPlugin {
         if (this.wateringCanService == null) {
             this.wateringCanService = new WateringCanService(this, this.itemFactory, this.messageService);
         }
+        if (core.getItemMetadataRegistry() != null) {
+            if (!core.getItemMetadataRegistry().contains(dev.darkblade.croppy.core.item.DurabilityMetadataContributor.KEY)) {
+                core.getItemMetadataRegistry().register(new dev.darkblade.croppy.core.item.DurabilityMetadataContributor());
+            }
+            if (!core.getItemMetadataRegistry().contains(dev.darkblade.croppy.platform.paper.watering.WateringCanMetadataContributor.KEY)) {
+                core.getItemMetadataRegistry().register(new dev.darkblade.croppy.platform.paper.watering.WateringCanMetadataContributor(this.messageService));
+            }
+        }
         if (this.dailyTransitionService == null) {
             this.dailyTransitionService = new DailyTransitionService(core.getCropManager(), this.fertilizerRegistry);
         }
@@ -1352,6 +1376,9 @@ public class CroppyPlugin extends JavaPlugin {
         commands.setChatPromptService(this.chatPromptService);
         commands.setItemCatalogController(this.itemCatalogController);
         commands.setItemCategoryRegistry(this.core.getItemCategoryRegistry());
+        commands.setItemUpdateService(this.itemUpdateService);
+        commands.setItemEditorController(this.itemEditorController);
+        registerItemPermissions();
         this.cropTargetResolver = new dev.darkblade.croppy.platform.paper.service.CropTargetResolver(
                 this.core.getCropManager(), this.virtualBlockDisplayTracker, this.croppyLogger);
         commands.setTargetResolver(this.cropTargetResolver);
@@ -1364,6 +1391,32 @@ public class CroppyPlugin extends JavaPlugin {
         annotationParser.parse(commands);
         this.croppyLogger.debug(LogChannel.CORE,
                 () -> "Registered Cloud 2.0 command manager and /croppy commands.");
+    }
+
+    private void registerItemPermissions() {
+        var pm = getServer().getPluginManager();
+        if (pm == null) {
+            return;
+        }
+        String[] childNodes = {"croppy.admin.item.update", "croppy.admin.item.edit"};
+        for (String node : childNodes) {
+            if (pm.getPermission(node) == null) {
+                pm.addPermission(new org.bukkit.permissions.Permission(node, org.bukkit.permissions.PermissionDefault.OP));
+            }
+        }
+        org.bukkit.permissions.Permission adminPerm = pm.getPermission("croppy.admin");
+        if (adminPerm == null) {
+            java.util.Map<String, Boolean> children = new java.util.LinkedHashMap<>();
+            for (String node : childNodes) {
+                children.put(node, true);
+            }
+            pm.addPermission(new org.bukkit.permissions.Permission("croppy.admin", org.bukkit.permissions.PermissionDefault.OP, children));
+        } else {
+            for (String node : childNodes) {
+                adminPerm.getChildren().putIfAbsent(node, true);
+            }
+            adminPerm.recalculatePermissibles();
+        }
     }
 
     public void reloadPlugin() {

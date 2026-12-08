@@ -112,6 +112,8 @@ public class CroppyCommands {
     private RecipeCategoryRegistry recipeCategoryRegistry;
     private ItemCatalogController itemCatalogController;
     private ItemCategoryRegistry itemCategoryRegistry;
+    private dev.darkblade.croppy.platform.paper.item.PaperItemUpdateService itemUpdateService;
+    private dev.darkblade.croppy.platform.paper.menu.editor.ItemEditorMenuController itemEditorController;
     private dev.darkblade.croppy.platform.paper.prompt.ChatPromptService chatPromptService;
     private dev.darkblade.croppy.platform.paper.addon.PaperAddonManager addonManager;
     private dev.darkblade.croppy.platform.paper.resourcepack.PaperResourcePackService resourcePackService;
@@ -194,6 +196,14 @@ public class CroppyCommands {
 
     public void setItemCategoryRegistry(ItemCategoryRegistry itemCategoryRegistry) {
         this.itemCategoryRegistry = itemCategoryRegistry;
+    }
+
+    public void setItemUpdateService(dev.darkblade.croppy.platform.paper.item.PaperItemUpdateService itemUpdateService) {
+        this.itemUpdateService = itemUpdateService;
+    }
+
+    public void setItemEditorController(dev.darkblade.croppy.platform.paper.menu.editor.ItemEditorMenuController itemEditorController) {
+        this.itemEditorController = itemEditorController;
     }
 
     public void setAddonManager(dev.darkblade.croppy.platform.paper.addon.PaperAddonManager addonManager) {
@@ -523,6 +533,184 @@ public class CroppyCommands {
                 : miniMessage.deserialize(def.displayName());
 
         sendPrefixed(sender, MessageKey.of("command.give.given"), "amount", amount, "item", senderItemDisplay, "player", recipientFinal.getName());
+    }
+
+    @Command("croppy item update <args>")
+    @Permission(value = {"croppy.admin.item.update", "croppy.admin"}, mode = Permission.Mode.ANY_OF)
+    public void updateItemCommand(
+            Source source,
+            @Greedy @Argument(value = "args", suggestions = "item_update_args") String rawArgs
+    ) {
+        CommandSender sender = source.source();
+        String[] tokens = rawArgs != null ? rawArgs.trim().split("\\s+") : new String[0];
+        if (tokens.length < 2) {
+            sendPrefixed(sender, MessageKey.of("command.invalid-syntax"),
+                    "usage", "/croppy item update <@selector|player> <@selector|namespace:id> [--silent]");
+            return;
+        }
+        String targetToken = tokens[0];
+        String itemSelectorToken = tokens[1];
+        boolean silent = false;
+        for (int i = 2; i < tokens.length; i++) {
+            if ("--silent".equalsIgnoreCase(tokens[i]) || "-s".equalsIgnoreCase(tokens[i])) {
+                silent = true;
+            }
+        }
+        updateItems(sender, targetToken, itemSelectorToken, silent, Bukkit.getOnlinePlayers());
+    }
+
+    /**
+     * Programmatic entry point for {@code /croppy item update} (also used by unit tests).
+     */
+    public void updateItems(
+            CommandSender sender,
+            String targetToken,
+            String itemSelectorToken,
+            boolean silent,
+            Collection<? extends Player> onlinePlayers
+    ) {
+        if (itemUpdateService == null || itemRegistry == null) {
+            sendPrefixed(sender, MessageKey.of("command.give.registry-not-initialized"));
+            return;
+        }
+        var playerRes = dev.darkblade.croppy.platform.paper.command.selector.PlayerSelectorResolver
+                .resolve(sender, targetToken, onlinePlayers, true);
+        if (!playerRes.isSuccess()) {
+            sendPrefixed(sender, MessageKey.of("command.item-update.invalid-target"), "error", playerRes.errorMessage());
+            return;
+        }
+        var filterRes = dev.darkblade.croppy.platform.paper.command.selector.ItemFilterSelectorResolver
+                .resolve(itemSelectorToken, itemRegistry, itemCategoryRegistry);
+        if (!filterRes.isSuccess()) {
+            sendPrefixed(sender, MessageKey.of("command.item-update.invalid-selector"), "error", filterRes.errorMessage());
+            return;
+        }
+
+        dev.darkblade.croppy.api.item.ItemUpdateResult total = dev.darkblade.croppy.api.item.ItemUpdateResult.EMPTY;
+        int affectedPlayers = 0;
+        for (Player target : playerRes.players()) {
+            dev.darkblade.croppy.api.item.ItemUpdateResult res = itemUpdateService.updatePlayerInventory(
+                    target,
+                    filterRes.filter(),
+                    filterRes.handOnly(),
+                    dev.darkblade.croppy.api.item.ItemUpdateOptions.DEFAULT
+            );
+            total = total.merge(res);
+            if (res.hasUpdates()) {
+                affectedPlayers++;
+                if (!silent && !target.equals(sender)) {
+                    sendPrefixed(target, MessageKey.of("command.item-update.player-notified"),
+                            "updated", res.updated());
+                }
+            }
+        }
+
+        sendPrefixed(sender, MessageKey.of("command.item-update.summary"),
+                "updated", total.updated(),
+                "unchanged", total.unchanged(),
+                "skipped", total.skippedUnregistered(),
+                "players", affectedPlayers,
+                "total_players", playerRes.players().size());
+    }
+
+    @Suggestions("item_update_args")
+    public List<String> suggestItemUpdateArgs(CommandContext<Source> ctx, CommandInput input) {
+        String remaining = input.remainingInput();
+        boolean trailingSpace = remaining.endsWith(" ");
+        String trimmed = remaining.trim();
+        String[] parts = trimmed.isEmpty() ? new String[0] : trimmed.split("\\s+");
+
+        if (parts.length == 0 || (parts.length == 1 && !trailingSpace)) {
+            return dev.darkblade.croppy.platform.paper.command.selector.PlayerSelectorResolver
+                    .suggestions(Bukkit.getOnlinePlayers(), true);
+        }
+        if ((parts.length == 1 && trailingSpace) || (parts.length == 2 && !trailingSpace)) {
+            String prefix = parts[0] + " ";
+            return dev.darkblade.croppy.platform.paper.command.selector.ItemFilterSelectorResolver
+                    .suggestions(itemRegistry, itemCategoryRegistry)
+                    .stream().map(s -> prefix + s).toList();
+        }
+        if ((parts.length == 2 && trailingSpace) || (parts.length == 3 && !trailingSpace)) {
+            return List.of(parts[0] + " " + parts[1] + " --silent");
+        }
+        return List.of();
+    }
+
+    @Command("croppy item edit <args>")
+    @Permission(value = {"croppy.admin.item.edit", "croppy.admin"}, mode = Permission.Mode.ANY_OF)
+    public void editItemCommand(
+            Source source,
+            @Greedy @Argument(value = "args", suggestions = "item_edit_args") String rawArgs
+    ) {
+        CommandSender sender = source.source();
+        String[] tokens = rawArgs != null ? rawArgs.trim().split("\\s+") : new String[0];
+        if (tokens.length < 1 || tokens[0].isBlank()) {
+            sendPrefixed(sender, MessageKey.of("command.invalid-syntax"),
+                    "usage", "/croppy item edit <@target_selector|player> [inv_slot]");
+            return;
+        }
+        String targetToken = tokens[0];
+        String slotToken = tokens.length >= 2 ? tokens[1] : null;
+        editItem(sender, targetToken, slotToken, Bukkit.getOnlinePlayers());
+    }
+
+    /**
+     * Programmatic entry point for {@code /croppy item edit} (also used by unit tests).
+     */
+    public void editItem(
+            CommandSender sender,
+            String targetToken,
+            String slotToken,
+            Collection<? extends Player> onlinePlayers
+    ) {
+        if (!(sender instanceof Player editor)) {
+            sendPrefixed(sender, MessageKey.of("command.player-only"));
+            return;
+        }
+        if (itemEditorController == null) {
+            sendPrefixed(sender, MessageKey.of("command.give.registry-not-initialized"));
+            return;
+        }
+        var playerRes = dev.darkblade.croppy.platform.paper.command.selector.PlayerSelectorResolver
+                .resolve(sender, targetToken, onlinePlayers, false);
+        if (!playerRes.isSuccess()) {
+            sendPrefixed(sender, MessageKey.of("command.item-edit.invalid-target"), "error", playerRes.errorMessage());
+            return;
+        }
+        Player target = playerRes.players().get(0);
+        var slotOpt = dev.darkblade.croppy.platform.paper.command.selector.InventorySlotRef.parse(slotToken);
+        if (slotOpt.isEmpty()) {
+            sendPrefixed(sender, MessageKey.of("command.item-edit.invalid-slot"), "slot", String.valueOf(slotToken));
+            return;
+        }
+        var slotRef = slotOpt.get();
+        ItemStack targetItem = slotRef.getItem(target.getInventory());
+        if (targetItem == null || targetItem.getType().isAir()) {
+            sendPrefixed(sender, MessageKey.of("command.item-edit.empty-slot"),
+                    "player", target.getName(),
+                    "slot", slotRef.displayLabel());
+            return;
+        }
+        itemEditorController.openEditor(editor, target, slotRef, targetItem);
+    }
+
+    @Suggestions("item_edit_args")
+    public List<String> suggestItemEditArgs(CommandContext<Source> ctx, CommandInput input) {
+        String remaining = input.remainingInput();
+        boolean trailingSpace = remaining.endsWith(" ");
+        String trimmed = remaining.trim();
+        String[] parts = trimmed.isEmpty() ? new String[0] : trimmed.split("\\s+");
+
+        if (parts.length == 0 || (parts.length == 1 && !trailingSpace)) {
+            return dev.darkblade.croppy.platform.paper.command.selector.PlayerSelectorResolver
+                    .suggestions(Bukkit.getOnlinePlayers(), false);
+        }
+        if ((parts.length == 1 && trailingSpace) || (parts.length == 2 && !trailingSpace)) {
+            String prefix = parts[0] + " ";
+            return dev.darkblade.croppy.platform.paper.command.selector.InventorySlotRef.suggestions()
+                    .stream().map(s -> prefix + s).toList();
+        }
+        return List.of();
     }
 
     @Command("croppy item list [category]")

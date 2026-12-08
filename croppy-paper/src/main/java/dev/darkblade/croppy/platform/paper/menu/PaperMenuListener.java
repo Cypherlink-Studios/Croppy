@@ -75,6 +75,7 @@ public final class PaperMenuListener implements Listener {
     private RecipeDetailMenuController recipeDetailController;
     private CompendiumMenuController compendiumController;
     private ItemCatalogController itemCatalogController;
+    private dev.darkblade.croppy.platform.paper.menu.editor.ItemEditorMenuController itemEditorController;
     private CraftingMenuController craftingMenuController;
     private CraftingDetailMenuController craftingDetailController;
     private CraftingRecipeRegistry craftingRecipeRegistry;
@@ -136,6 +137,10 @@ public final class PaperMenuListener implements Listener {
         this.itemCatalogController = itemCatalogController;
     }
 
+    public void setItemEditorController(dev.darkblade.croppy.platform.paper.menu.editor.ItemEditorMenuController itemEditorController) {
+        this.itemEditorController = itemEditorController;
+    }
+
     public void setCraftingControllers(
             CraftingMenuController craftingMenuController,
             CraftingDetailMenuController craftingDetailController,
@@ -173,6 +178,13 @@ public final class PaperMenuListener implements Listener {
 
     @EventHandler(priority = EventPriority.HIGH)
     public void onInventoryClick(InventoryClickEvent event) {
+        if (event.getInventory().getHolder() instanceof dev.darkblade.croppy.platform.paper.menu.editor.ItemEditorInventoryHolder editorHolder) {
+            event.setCancelled(true);
+            if (itemEditorController != null && event.getWhoClicked() instanceof Player player) {
+                itemEditorController.handleClick(player, editorHolder.getSession(), event.getRawSlot(), event.getClick());
+            }
+            return;
+        }
         if (!(event.getInventory().getHolder() instanceof PaperMenuHolder holder)) {
             return;
         }
@@ -260,6 +272,10 @@ public final class PaperMenuListener implements Listener {
 
     @EventHandler(priority = EventPriority.HIGH)
     public void onInventoryDrag(InventoryDragEvent event) {
+        if (event.getInventory().getHolder() instanceof dev.darkblade.croppy.platform.paper.menu.editor.ItemEditorInventoryHolder) {
+            event.setCancelled(true);
+            return;
+        }
         if (!(event.getInventory().getHolder() instanceof PaperMenuHolder holder)) {
             return;
         }
@@ -282,6 +298,12 @@ public final class PaperMenuListener implements Listener {
 
     @EventHandler(priority = EventPriority.MONITOR)
     public void onInventoryClose(InventoryCloseEvent event) {
+        if (event.getInventory().getHolder() instanceof dev.darkblade.croppy.platform.paper.menu.editor.ItemEditorInventoryHolder) {
+            if (itemEditorController != null && event.getPlayer() instanceof Player player) {
+                itemEditorController.handleClose(player);
+            }
+            return;
+        }
         if (!(event.getInventory().getHolder() instanceof PaperMenuHolder holder)) {
             return;
         }

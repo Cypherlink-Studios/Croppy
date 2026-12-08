@@ -19,6 +19,15 @@ command:
     received: "<green>¡Has recibido <yellow><amount>x</yellow> <item>!</green>"
     given: "<green>¡Entregado <yellow><amount>x</yellow> <item> a <player>!</green>"
     fertilizer-not-found: "<red>Ítem de fertilizante no encontrado: <item>.</red>"
+  item-update:
+    invalid-target: "<red>Jugador objetivo inválido: <error></red>"
+    invalid-selector: "<red>Selector de ítem inválido: <error></red>"
+    player-notified: "<green>Se actualizaron <yellow><updated></yellow> ítem(s) de Croppy en tu inventario.</green>"
+    summary: "<green>Se actualizaron <yellow><updated></yellow> ítem(s) en <white><players>/<total_players></white> jugador(es) <dark_gray>(sin cambios: <unchanged>, no registrados omitidos: <skipped>)</dark_gray>.</green>"
+  item-edit:
+    invalid-target: "<red>Jugador objetivo inválido: <error></red>"
+    invalid-slot: "<red>Slot de inventario inválido: <yellow><slot></yellow> (usa mainhand, offhand, helmet, chestplate, leggings, boots o 0-40).</red>"
+    empty-slot: "<red>No hay ningún ítem en el slot <yellow><slot></yellow> de <white><player></white>.</red>"
   list:
     empty-category: "<yellow>No hay ítems registrados en la categoría: <category>.</yellow>"
     category-header: "<gold><bold>=== Ítems en Categoría: <category> (<count>) ===</bold></gold>"
@@ -848,3 +857,14 @@ menu:
     overview: "<gold><bold>Resumen de Preparación</bold></gold>"
     overview_lore_1: "<gray>Sigue las fases de cocción en orden secuencial.</gray>"
     overview_lore_2: "<dark_gray>Mantén las temperaturas de la estación para evitar que se arruine.</dark_gray>"
+
+item-editor:
+  synced: "<green>Copia de trabajo sincronizada con la definición actual del ítem.</green>"
+  already-synced: "<gray>El ítem ya está actualizado con su definición actual.</gray>"
+  cancelled: "<gray>Edición de ítem descartada.</gray>"
+  saved: "<green>Cambios del ítem guardados en el slot objetivo.</green>"
+  target-offline: "<red>El jugador objetivo está desconectado. No se guardaron los cambios.</red>"
+  slot-conflict: "<yellow>¡El slot objetivo cambió durante la edición! Haz clic en Guardar de nuevo para sobrescribir.</yellow>"
+  prompt:
+    timeout: "<gray>Tiempo de espera agotado para la entrada del editor.</gray>"
+    cancelled: "<gray>Entrada cancelada.</gray>"

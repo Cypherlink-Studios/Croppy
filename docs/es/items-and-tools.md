@@ -251,3 +251,15 @@ Croppy incluye vajilla reutilizable (`croppy:plate_clean` y `croppy:plate_dirty`
 * **Retorno tras Consumir**: Cocinar `croppy:fried_egg` requiere `croppy:plate_clean`, y al comerlo devuelve `croppy:plate_dirty` mediante `USE_REMAINDER`.
 * **Lavado**: Haz clic derecho sobre un `WATER_CAULDRON`, bloque de agua o bloque *waterlogged* con `croppy:plate_dirty` en mano para lavar 1 plato (o `Agacharse + Clic derecho` para lavar el stack). Lavar en un caldero consume 1 nivel de agua por plato lavado.
 
+
+---
+
+## Actualización de Ítems y Editor Interactivo
+
+Los administradores pueden sincronizar ítems desactualizados de Croppy en los inventarios de los jugadores sin perder su estado acumulado:
+
+- **Actualización masiva o selectiva**: `/croppy item update <@a|@all|@p|@s|@r|jugador> <@all|@hand|@categoría|@namespace|namespace:id> [--silent]`
+  - Actualiza material, nombre, lore, `item_model`, `custom_model_data`, textura de cabeza, `painting_variant`, componentes consumibles, tamaño máximo de stack y PDC estático desde el `ItemDefinition` vigente.
+  - Preserva `croppy:quality`, datos dinámicos de `ItemMetadataContributor` (ej. lotes/añejado de Brewery, usos restantes de regaderas, `croppy:durability`), encantamientos/daño vanilla y tags PDC de plugins externos respetando su tipo original.
+- **Editor GUI Interactivo**: `/croppy item edit <@s|@p|@r|jugador> [inv_slot]`
+  - Abre un editor GUI de 54 slots basado en copia de trabajo para ítems de Croppy o vanilla con vista previa en vivo, Nombre, Editor de Lore, Visuales y Modelo, Cantidad/Stack, Croppy Core, Datos de Addons, Inspector PDC tipado, Metadata Vanilla, Sincronizar/Actualizar, Deshacer, Cancelar y Guardar con detección de conflictos.

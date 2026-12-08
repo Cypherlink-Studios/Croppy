@@ -59,6 +59,8 @@ Permission: `croppy.admin.items` (included in `croppy.admin`).
 ```text
 /croppy item give <category> <item_id> [quantity]
 /croppy item list [category]
+/croppy item update <@selector | playername> <@selector | namespace:id> [--silent]
+/croppy item edit <@target_selector | playername> [inv_slot]
 ```
 
 * **`/croppy item give <category> <item_id> [quantity]`**:
@@ -71,6 +73,13 @@ Permission: `croppy.admin.items` (included in `croppy.admin`).
     * `/croppy item give misc recipe_book 1`
 * **`/croppy item list [category]`**:
   Lists all item IDs registered in the internal item registry, optionally filtered by category.
+* **`/croppy item update <@selector | playername> <@selector | namespace:id> [--silent]`** (`croppy.admin.item.update`, included in `croppy.admin`):
+  Synchronizes existing Croppy items across the full inventory (hotbar, storage, offhand, armor) of matching online players against their current `ItemDefinition`, while preserving runtime state (`croppy:quality`, addon contributor metadata such as Brewery batch/aging data, watering can uses, `croppy:durability`), vanilla enchantments/damage, and foreign third-party PDC entries.
+  * Player selectors: `@a`, `@all`, `@p`, `@s`, `@r`, or an online player name.
+  * Item selectors: `namespace:id`, `@all`, `@hand`, `@<category>`, or `@<namespace>`.
+  * `--silent`: suppresses chat notifications sent to affected players.
+* **`/croppy item edit <@target_selector | playername> [inv_slot]`** (`croppy.admin.item.edit`, included in `croppy.admin`):
+  Opens the interactive working-copy GUI Item Editor targeting a single online player's slot (defaults to `mainhand`; accepts `mainhand`, `offhand`, `helmet`, `chestplate`, `leggings`, `boots`, or `0`–`40`). Supports both Croppy items and vanilla items with live preview, Undo, Cancel, Sync/Update, and conflict-safe Save.
 
 ---
 

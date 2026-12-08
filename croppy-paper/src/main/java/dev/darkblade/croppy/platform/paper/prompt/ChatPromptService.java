@@ -36,7 +36,8 @@ public final class ChatPromptService implements Listener {
     public enum PromptType {
         TEMPERATURE,
         TEXT_SEARCH,
-        ITEM_SEARCH
+        ITEM_SEARCH,
+        EDITOR_VALUE
     }
 
     public record PromptSession(
@@ -234,6 +235,55 @@ public final class ChatPromptService implements Listener {
     }
 
     /**
+     * Starts a generic value input prompt for the interactive item editor.
+     * Closes the player's inventory, sends the MiniMessage prompt, and executes {@code onValue}
+     * or {@code onCancel} on the main thread.
+     */
+    public void startValuePrompt(
+            Player player,
+            String promptMiniMessage,
+            Consumer<String> onValue,
+            Runnable onCancel
+    ) {
+        Objects.requireNonNull(player, "player cannot be null");
+        Objects.requireNonNull(onValue, "onValue cannot be null");
+
+        UUID playerId = player.getUniqueId();
+        cancelPrompt(playerId, false);
+        player.closeInventory();
+
+        String msg = (promptMiniMessage != null && !promptMiniMessage.isBlank())
+                ? promptMiniMessage
+                : "<yellow>Enter a new value in chat, or type <red>'cancel'</red> to abort:</yellow>";
+        player.sendMessage(miniMessage.deserialize(DEFAULT_PREFIX + msg));
+
+        long expiryMillis = System.currentTimeMillis() + 60_000L;
+        BukkitTask timeoutTask = null;
+        if (plugin != null && plugin.isEnabled()) {
+            timeoutTask = Bukkit.getScheduler().runTaskLater(plugin, () -> {
+                PromptSession session = activePrompts.remove(playerId);
+                if (session != null) {
+                    Player p = Bukkit.getPlayer(playerId);
+                    if (p != null && p.isOnline()) {
+                        if (messageService != null) {
+                            messageService.sendPrefixedMessage(p, MessageKey.of("item-editor.prompt.timeout"));
+                        } else {
+                            p.sendMessage(miniMessage.deserialize(DEFAULT_PREFIX + "<gray>Item editor input timed out.</gray>"));
+                        }
+                    }
+                    if (onCancel != null) {
+                        onCancel.run();
+                    }
+                }
+            }, 1200L);
+        }
+
+        activePrompts.put(playerId, new PromptSession(
+                playerId, PromptType.EDITOR_VALUE, 0.0, 0.0, null, onValue, onCancel, expiryMillis, timeoutTask
+        ));
+    }
+
+    /**
      * Processes input string directly (useful for tests or programmatic invocation).
      *
      * @param player the player
@@ -260,6 +310,32 @@ public final class ChatPromptService implements Listener {
         }
 
         String trimmed = input.trim();
+
+        if (session.type() == PromptType.EDITOR_VALUE) {
+            if ("cancel".equalsIgnoreCase(trimmed) || "cancelar".equalsIgnoreCase(trimmed)) {
+                activePrompts.remove(playerId);
+                if (session.timeoutTask() != null) {
+                    session.timeoutTask().cancel();
+                }
+                if (messageService != null) {
+                    messageService.sendPrefixedMessage(player, MessageKey.of("item-editor.prompt.cancelled"));
+                } else {
+                    player.sendMessage(miniMessage.deserialize(DEFAULT_PREFIX + "<gray>Input cancelled.</gray>"));
+                }
+                if (session.onCancelOnMainThread() != null) {
+                    scheduleOnMain(session.onCancelOnMainThread()::run);
+                }
+                return true;
+            }
+            activePrompts.remove(playerId);
+            if (session.timeoutTask() != null) {
+                session.timeoutTask().cancel();
+            }
+            if (session.onTextSuccess() != null) {
+                scheduleOnMain(() -> session.onTextSuccess().accept(input));
+            }
+            return true;
+        }
 
         if (session.type() == PromptType.TEXT_SEARCH || session.type() == PromptType.ITEM_SEARCH) {
             if ("cancel".equalsIgnoreCase(trimmed) || "cancelar".equalsIgnoreCase(trimmed)) {
@@ -410,7 +486,7 @@ public final class ChatPromptService implements Listener {
     }
 
     private void scheduleOnMain(Runnable task) {
-        if (plugin.isEnabled()) {
+        if (plugin != null && plugin.isEnabled()) {
             Bukkit.getScheduler().runTask(plugin, task);
         } else {
             task.run();

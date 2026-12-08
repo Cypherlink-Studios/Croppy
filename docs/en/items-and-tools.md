@@ -251,3 +251,15 @@ Croppy includes reusable ceramic dishware (`croppy:plate_clean` and `croppy:plat
 * **Plated Remainder**: Cooking `croppy:fried_egg` requires `croppy:plate_clean`, and eating it returns `croppy:plate_dirty` via `USE_REMAINDER`.
 * **Washing**: Right-click a `WATER_CAULDRON`, water source block, or waterlogged block while holding `croppy:plate_dirty` to wash 1 plate (or `Sneak + Right-Click` to wash the stack). Washing in a cauldron consumes 1 water level per washed plate.
 
+
+---
+
+## State-Preserving Item Updates & Interactive Editor
+
+Administrators can synchronize outdated Croppy items in player inventories without losing accumulated runtime data:
+
+- **Bulk or targeted updates**: `/croppy item update <@a|@all|@p|@s|@r|player> <@all|@hand|@category|@namespace|namespace:id> [--silent]`
+  - Refreshes material, display name, lore, `item_model`, `custom_model_data`, skull texture, `painting_variant`, consumable data components, max stack size, and static YAML PDC from the current `ItemDefinition`.
+  - Preserves `croppy:quality`, dynamic `ItemMetadataContributor` state (e.g., Brewery beverage batches/aging, watering can uses, custom `croppy:durability`), vanilla enchantments/damage, and foreign third-party plugin PDC entries with their original data types.
+- **Interactive GUI Editor**: `/croppy item edit <@s|@p|@r|player> [inv_slot]`
+  - Opens a working-copy 54-slot GUI editor for Croppy or vanilla items with live preview, Display Name, Lore Editor, Visuals & Model, Amount/Max Stack, Croppy Core, dynamic Addon Data, Typed PDC Inspector, Vanilla Meta, Sync/Update, Undo, Cancel, and conflict-safe Save.

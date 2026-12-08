@@ -19,6 +19,15 @@ command:
     received: "<green>You received <yellow><amount>x</yellow> <item>!</green>"
     given: "<green>Delivered <yellow><amount>x</yellow> <item> to <player>!</green>"
     fertilizer-not-found: "<red>Fertilizer item not found: <item>.</red>"
+  item-update:
+    invalid-target: "<red>Invalid player target: <error></red>"
+    invalid-selector: "<red>Invalid item selector: <error></red>"
+    player-notified: "<green>Updated <yellow><updated></yellow> Croppy item(s) in your inventory.</green>"
+    summary: "<green>Updated <yellow><updated></yellow> item(s) across <white><players>/<total_players></white> player(s) <dark_gray>(unchanged: <unchanged>, unregistered skipped: <skipped>)</dark_gray>.</green>"
+  item-edit:
+    invalid-target: "<red>Invalid player target: <error></red>"
+    invalid-slot: "<red>Invalid inventory slot: <yellow><slot></yellow> (use mainhand, offhand, helmet, chestplate, leggings, boots, or 0-40).</red>"
+    empty-slot: "<red>No item found in <white><player></white>'s <yellow><slot></yellow> slot.</red>"
   list:
     empty-category: "<yellow>No items registered in category: <category>.</yellow>"
     category-header: "<gold><bold>=== Items in Category: <category> (<count>) ===</bold></gold>"
@@ -850,3 +859,14 @@ menu:
     overview: "<gold><bold>Preparation Overview</bold></gold>"
     overview_lore_1: "<gray>Follow cooking phases in sequential order.</gray>"
     overview_lore_2: "<dark_gray>Maintain workstation temperatures to prevent spoiling.</dark_gray>"
+
+item-editor:
+  synced: "<green>Working copy synchronized with current ItemDefinition.</green>"
+  already-synced: "<gray>Item is already up to date with its ItemDefinition.</gray>"
+  cancelled: "<gray>Item edit discarded.</gray>"
+  saved: "<green>Item changes saved to target slot.</green>"
+  target-offline: "<red>Target player is offline. Changes were not saved.</red>"
+  slot-conflict: "<yellow>Target slot changed while editing! Click Save again to overwrite.</yellow>"
+  prompt:
+    timeout: "<gray>Item editor input timed out.</gray>"
+    cancelled: "<gray>Input cancelled.</gray>"

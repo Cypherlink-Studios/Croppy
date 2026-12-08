@@ -14,6 +14,8 @@ import dev.darkblade.croppy.api.item.ItemDefinition;
 import dev.darkblade.croppy.api.item.ItemMetadataContributor;
 import dev.darkblade.croppy.api.item.ItemMetadataRegistry;
 import dev.darkblade.croppy.api.item.ItemRegistry;
+import dev.darkblade.croppy.api.item.PdcTagType;
+import dev.darkblade.croppy.api.item.PdcTagValue;
 import dev.darkblade.croppy.api.item.UseAnimation;
 import dev.darkblade.croppy.api.logging.CroppyLogger;
 import dev.darkblade.croppy.api.logging.JulCroppyLogger;
@@ -429,10 +431,12 @@ public class ItemFactory {
             contributor.resolveItemModel(stored).ifPresent(modelKey ->
                     meta.setItemModel(new NamespacedKey(modelKey.namespace(), modelKey.value())));
 
-            Map<String, String> tags = contributor.serializeMetadata(stored);
-            if (tags != null && pdc != null) {
-                for (Map.Entry<String, String> entry : tags.entrySet()) {
-                    pdc.set(parseOrMakeKey(entry.getKey()), PersistentDataType.STRING, entry.getValue());
+            Map<String, PdcTagValue> typedTags = contributor.serializeTypedMetadata(stored);
+            if (typedTags != null && pdc != null) {
+                for (Map.Entry<String, PdcTagValue> entry : typedTags.entrySet()) {
+                    if (entry.getKey() != null && entry.getValue() != null) {
+                        writeTypedPdcTag(pdc, parseOrMakeKey(entry.getKey()), entry.getValue());
+                    }
                 }
             }
             List<String> loreLines = contributor.formatLore(stored, targetLocale);
@@ -552,16 +556,10 @@ public class ItemFactory {
                 quality = storedQuality;
             }
             if (metadataRegistry != null && !metadataRegistry.isEmpty()) {
-                Map<String, String> stringTags = new java.util.LinkedHashMap<>();
-                for (NamespacedKey key : pdc.getKeys()) {
-                    String val = pdc.get(key, PersistentDataType.STRING);
-                    if (val != null) {
-                        stringTags.put(key.namespace() + ":" + key.getKey(), val);
-                    }
-                }
-                if (!stringTags.isEmpty()) {
+                Map<String, PdcTagValue> typedTags = readTypedPdcTags(pdc);
+                if (!typedTags.isEmpty()) {
                     for (ItemMetadataContributor contributor : metadataRegistry.values()) {
-                        Map<String, Object> extracted = contributor.deserializeMetadata(itemKey, stringTags);
+                        Map<String, Object> extracted = contributor.deserializeTypedMetadata(itemKey, typedTags);
                         if (extracted != null && !extracted.isEmpty()) {
                             properties.putAll(extracted);
                         }
@@ -803,8 +801,97 @@ public class ItemFactory {
         return categoryKey;
     }
 
+    public NamespacedKey getQualityKey() {
+        return qualityKey;
+    }
+
     public ItemRegistry getItemRegistry() {
         return itemRegistry;
+    }
+
+    public ItemMetadataRegistry getMetadataRegistry() {
+        return metadataRegistry;
+    }
+
+    /**
+     * Reads all supported primitive PDC entries from {@code pdc} into a typed map keyed by {@code namespace:key}.
+     */
+    public static Map<String, PdcTagValue> readTypedPdcTags(PersistentDataContainer pdc) {
+        if (pdc == null) {
+            return Map.of();
+        }
+        Map<String, PdcTagValue> result = new java.util.LinkedHashMap<>();
+        for (NamespacedKey key : pdc.getKeys()) {
+            PdcTagValue val = readTypedPdcTag(pdc, key);
+            if (val != null) {
+                result.put(key.namespace() + ":" + key.getKey(), val);
+            }
+        }
+        return result;
+    }
+
+    /**
+     * Reads a single typed PDC entry from {@code pdc}, returning {@code null} if not a supported primitive type.
+     */
+    public static PdcTagValue readTypedPdcTag(PersistentDataContainer pdc, NamespacedKey key) {
+        if (pdc == null || key == null) {
+            return null;
+        }
+        String strVal = safeGetPdc(pdc, key, PersistentDataType.STRING);
+        if (strVal != null) {
+            return PdcTagValue.ofString(strVal);
+        }
+        Integer intVal = safeGetPdc(pdc, key, PersistentDataType.INTEGER);
+        if (intVal != null) {
+            return PdcTagValue.ofInt(intVal);
+        }
+        Long longVal = safeGetPdc(pdc, key, PersistentDataType.LONG);
+        if (longVal != null) {
+            return PdcTagValue.ofLong(longVal);
+        }
+        Double dblVal = safeGetPdc(pdc, key, PersistentDataType.DOUBLE);
+        if (dblVal != null) {
+            return PdcTagValue.ofDouble(dblVal);
+        }
+        Float fltVal = safeGetPdc(pdc, key, PersistentDataType.FLOAT);
+        if (fltVal != null) {
+            return PdcTagValue.ofFloat(fltVal);
+        }
+        Byte byteVal = safeGetPdc(pdc, key, PersistentDataType.BYTE);
+        if (byteVal != null) {
+            return PdcTagValue.ofByte(byteVal);
+        }
+        Boolean boolVal = safeGetPdc(pdc, key, PersistentDataType.BOOLEAN);
+        if (boolVal != null) {
+            return PdcTagValue.ofBoolean(boolVal);
+        }
+        return null;
+    }
+
+    private static <P, C> C safeGetPdc(PersistentDataContainer pdc, NamespacedKey key, PersistentDataType<P, C> type) {
+        try {
+            return pdc.get(key, type);
+        } catch (IllegalArgumentException | ClassCastException ignored) {
+            return null;
+        }
+    }
+
+    /**
+     * Writes a typed {@link PdcTagValue} onto {@code pdc} using its matching Bukkit {@link PersistentDataType}.
+     */
+    public static void writeTypedPdcTag(PersistentDataContainer pdc, NamespacedKey key, PdcTagValue tagValue) {
+        if (pdc == null || key == null || tagValue == null) {
+            return;
+        }
+        switch (tagValue.type()) {
+            case STRING -> pdc.set(key, PersistentDataType.STRING, tagValue.asString());
+            case INTEGER -> pdc.set(key, PersistentDataType.INTEGER, tagValue.asInt());
+            case LONG -> pdc.set(key, PersistentDataType.LONG, tagValue.asLong());
+            case DOUBLE -> pdc.set(key, PersistentDataType.DOUBLE, tagValue.asDouble());
+            case FLOAT -> pdc.set(key, PersistentDataType.FLOAT, ((Number) tagValue.value()).floatValue());
+            case BYTE -> pdc.set(key, PersistentDataType.BYTE, ((Number) tagValue.value()).byteValue());
+            case BOOLEAN -> pdc.set(key, PersistentDataType.BOOLEAN, tagValue.asBoolean());
+        }
     }
 
     private Material resolveMaterial(String rawMaterial) {
@@ -823,7 +910,7 @@ public class ItemFactory {
         return mat;
     }
 
-    private NamespacedKey parseOrMakeKey(String keyStr) {
+    public NamespacedKey parseOrMakeKey(String keyStr) {
         if (keyStr.contains(":")) {
             String[] parts = keyStr.split(":", 2);
             return new NamespacedKey(parts[0], parts[1]);
