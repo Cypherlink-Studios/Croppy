@@ -1,7 +1,11 @@
 package dev.darkblade.croppy.platform.paper.addon;
 
 import dev.darkblade.croppy.api.addon.AddonConfig;
+import dev.darkblade.croppy.api.addon.AddonContext;
 import dev.darkblade.croppy.api.addon.AddonDescription;
+import dev.darkblade.croppy.api.sound.SoundService;
+import dev.darkblade.croppy.api.world.BlockPosition;
+import dev.darkblade.croppy.core.CroppyCore;
 import dev.darkblade.croppy.api.growth.GrowthModifier;
 import dev.darkblade.croppy.api.identifier.Key;
 import dev.darkblade.croppy.api.logging.CroppyLogger;
@@ -235,5 +239,49 @@ class PaperAddonContextTest {
             root.removeHandler(spyParent);
             context.shutdownExecutor();
         }
+    }
+
+    @Test
+    @DisplayName("Resolve SoundService from PaperAddonContext and default AddonContext")
+    void testGetSoundService() {
+        AddonContext minimal = (AddonContext) java.lang.reflect.Proxy.newProxyInstance(
+                AddonContext.class.getClassLoader(),
+                new Class<?>[]{AddonContext.class},
+                (proxy, method, args) -> {
+                    if (method.isDefault()) {
+                        return java.lang.reflect.InvocationHandler.invokeDefault(proxy, method, args);
+                    }
+                    return null;
+                }
+        );
+        assertTrue(minimal.getSoundService().isEmpty(), "Default AddonContext.getSoundService() must return empty");
+
+        AddonDescription desc = new AddonDescription(
+                "sound-test", "Sound Test", "1.0", "sound_test", Optional.empty(), List.of(), "", List.of(), List.of()
+        );
+
+        PaperAddonContext nullCoreContext = new PaperAddonContext(desc, tempDir, NoOpCroppyLogger.INSTANCE, null, null);
+        assertTrue(nullCoreContext.getSoundService().isEmpty());
+        nullCoreContext.shutdownExecutor();
+
+        CroppyCore core = new CroppyCore(NoOpCroppyLogger.INSTANCE);
+        PaperAddonContext unregisteredContext = new PaperAddonContext(desc, tempDir, NoOpCroppyLogger.INSTANCE, null, core);
+        assertTrue(unregisteredContext.getSoundService().isEmpty());
+
+        SoundService stubService = new SoundService() {
+            @Override public void playToPlayer(java.util.UUID playerId, Key soundKey) {}
+            @Override public void playToPlayer(java.util.UUID playerId, Key soundKey, float volumeOverride, float pitchOverride) {}
+            @Override public void playAt(BlockPosition position, Key soundKey) {}
+            @Override public void playAt(BlockPosition position, Key soundKey, float volumeOverride, float pitchOverride) {}
+            @Override public void playRawToPlayer(java.util.UUID playerId, String rawSound, float volume, float pitch) {}
+            @Override public void playRawAt(BlockPosition position, String rawSound, float volume, float pitch) {}
+        };
+        core.registerService(SoundService.class, stubService);
+
+        Optional<SoundService> resolved = unregisteredContext.getSoundService();
+        assertTrue(resolved.isPresent());
+        assertSame(stubService, resolved.get());
+
+        unregisteredContext.shutdownExecutor();
     }
 }

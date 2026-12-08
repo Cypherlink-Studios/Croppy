@@ -8,6 +8,7 @@ import dev.darkblade.croppy.api.effect.StatusEffectRegistry;
 import dev.darkblade.croppy.api.fertilizer.FertilizerRegistry;
 import dev.darkblade.croppy.api.glyph.GlyphRegistry;
 import dev.darkblade.croppy.api.sound.SoundRegistry;
+import dev.darkblade.croppy.api.sound.SoundService;
 import dev.darkblade.croppy.api.guide.GuideRegistry;
 import dev.darkblade.croppy.api.i18n.AddonMessenger;
 import dev.darkblade.croppy.api.i18n.AddonTranslations;
@@ -244,6 +245,13 @@ public interface AddonContext {
      * @return the station runtime service for spatial lookup and process control, if available
      */
     default Optional<StationService> getStationService() {
+        return Optional.empty();
+    }
+
+    /**
+     * @return the sound playback service for dispatching fallback-aware audio, if available
+     */
+    default Optional<SoundService> getSoundService() {
         return Optional.empty();
     }
 

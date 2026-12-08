@@ -36,6 +36,7 @@ import dev.darkblade.croppy.api.recipe.RecipeRegistry;
 import dev.darkblade.croppy.api.rule.RuleRegistry;
 import dev.darkblade.croppy.api.sound.SoundDefinition;
 import dev.darkblade.croppy.api.sound.SoundRegistry;
+import dev.darkblade.croppy.api.sound.SoundService;
 import dev.darkblade.croppy.api.species.SpeciesRegistry;
 import dev.darkblade.croppy.api.station.StationActionRegistry;
 import dev.darkblade.croppy.api.station.StationRegistry;
@@ -697,6 +698,14 @@ public class PaperAddonContext implements AddonContext {
             return Optional.empty();
         }
         return Optional.of(new dev.darkblade.croppy.platform.paper.station.PaperStationService(core));
+    }
+
+    @Override
+    public Optional<SoundService> getSoundService() {
+        if (core == null) {
+            return Optional.empty();
+        }
+        return core.getService(SoundService.class);
     }
 
     @Override
