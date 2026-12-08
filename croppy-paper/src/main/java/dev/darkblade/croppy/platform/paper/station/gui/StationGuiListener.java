@@ -41,11 +41,20 @@ public final class StationGuiListener implements Listener {
 
     private final ProcessEngine processEngine;
     private final ItemFactory itemFactory;
+    private final dev.darkblade.croppy.platform.paper.i18n.PaperMessageService messageService;
     private final MiniMessage miniMessage = MiniMessage.miniMessage();
 
     public StationGuiListener(ProcessEngine processEngine, ItemFactory itemFactory) {
+        this(processEngine, itemFactory, itemFactory != null ? itemFactory.getMessageService() : null);
+    }
+
+    public StationGuiListener(
+            ProcessEngine processEngine,
+            ItemFactory itemFactory,
+            dev.darkblade.croppy.platform.paper.i18n.PaperMessageService messageService) {
         this.processEngine = Objects.requireNonNull(processEngine, "processEngine cannot be null");
         this.itemFactory = Objects.requireNonNull(itemFactory, "itemFactory cannot be null");
+        this.messageService = messageService;
     }
 
     /**
@@ -64,12 +73,16 @@ public final class StationGuiListener implements Listener {
         }
 
         // 2. Synchronize current station storage contents
-        refreshGuiContents(holder);
+        refreshGuiContents(holder, player);
 
         player.openInventory(inv);
     }
 
     public void refreshGuiContents(StationGuiHolder holder) {
+        refreshGuiContents(holder, null);
+    }
+
+    public void refreshGuiContents(StationGuiHolder holder, Player viewer) {
         StationInstance station = holder.getStation();
         Inventory inv = holder.getInventory();
 
@@ -97,7 +110,7 @@ public final class StationGuiListener implements Listener {
         }
 
         // Status indicator in STATUS_SLOT
-        inv.setItem(STATUS_SLOT, createStatusIndicator(station));
+        inv.setItem(STATUS_SLOT, createStatusIndicator(viewer, station));
     }
 
     @EventHandler
@@ -193,18 +206,24 @@ public final class StationGuiListener implements Listener {
         return itemFactory.createBukkitItem(stored);
     }
 
-    private ItemStack createStatusIndicator(StationInstance station) {
+    ItemStack createStatusIndicator(Player viewer, StationInstance station) {
         ItemStack item = new ItemStack(Material.COMPASS);
         ItemMeta meta = item.getItemMeta();
         if (meta != null) {
+            dev.darkblade.croppy.platform.paper.i18n.PaperMessageService activeMsg =
+                    messageService != null ? messageService : itemFactory.getMessageService();
             Optional<ProcessComponent> processOpt = station.getComponent(ProcessComponent.class);
             if (processOpt.isPresent() && processOpt.get().hasActiveProcess()) {
                 ProcessInstance pi = processOpt.get().getActiveProcess().get();
-                meta.displayName(miniMessage.deserialize("<gold>Status: " + pi.getState().name() + "</gold>")
-                        .decoration(TextDecoration.ITALIC, false));
+                Component title = (activeMsg != null)
+                        ? activeMsg.render(viewer, "station_gui.status-active", "state", pi.getState().name())
+                        : miniMessage.deserialize("<gold>Status: " + pi.getState().name() + "</gold>");
+                meta.displayName(title.decoration(TextDecoration.ITALIC, false));
             } else {
-                meta.displayName(miniMessage.deserialize("<gray>Status: Idle</gray>")
-                        .decoration(TextDecoration.ITALIC, false));
+                Component title = (activeMsg != null)
+                        ? activeMsg.render(viewer, "station_gui.status-idle")
+                        : miniMessage.deserialize("<gray>Status: Idle</gray>");
+                meta.displayName(title.decoration(TextDecoration.ITALIC, false));
             }
             item.setItemMeta(meta);
         }

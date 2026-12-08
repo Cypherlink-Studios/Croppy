@@ -632,7 +632,7 @@ public class RecipeDetailMenuController {
                     ? messageService.resolveItemDisplayName(player, itemDef)
                     : miniMessage.deserialize(itemDef.displayName());
         }
-        return Component.text(PaperMessageService.humanizeKey(itemKey.value()));
+        return PaperMessageService.resolveVanillaItemName(itemKey);
     }
 
     Component resolveStationDisplayNameComponent(Player player, Key stationKey) {

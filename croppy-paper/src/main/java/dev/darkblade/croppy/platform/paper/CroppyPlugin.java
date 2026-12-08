@@ -509,7 +509,8 @@ public class CroppyPlugin extends JavaPlugin {
                 core.getRecipeRegistry(),
                 core.getRecipeDiscoveryEngine(),
                 this.recipeStorage,
-                this.feedbackHelper);
+                this.feedbackHelper,
+                this.messageService);
         this.experimentationHandler.setSoundService(this.soundService);
         this.fuelService = new dev.darkblade.croppy.platform.paper.fuel.PaperFuelService(
                 new dev.darkblade.croppy.core.fuel.DefaultFuelRegistry());

@@ -313,6 +313,68 @@ public class PaperMessageService {
     }
 
     /**
+     * Renders a message key as an ordered list of Adventure Components, splitting multi-line YAML lists
+     * or newline-delimited templates into individual components (e.g. for item lore).
+     */
+    public List<Component> renderLines(Audience audience, String key, Object... args) {
+        return renderLinesWithReplacements(audience, MessageKey.of(key), rawArgs(args), args(args));
+    }
+
+    /**
+     * Renders a message key as a list of Adventure Components for the specified audience with raw text replacements.
+     */
+    public List<Component> renderLinesWithReplacements(Audience audience, MessageKey key, Map<String, String> rawReplacements, TagResolver... resolvers) {
+        LocaleRef locale = resolveLocale(audience);
+        UUID playerId = (audience instanceof Player player) ? player.getUniqueId() : null;
+        return renderLinesWithReplacements(playerId, locale, key, rawReplacements, resolvers);
+    }
+
+    /**
+     * Renders a message key as a list of Adventure Components for an explicit player UUID and target locale.
+     */
+    public List<Component> renderLinesWithReplacements(UUID playerId, LocaleRef targetLocale, MessageKey key, Map<String, String> rawReplacements, TagResolver... resolvers) {
+        Objects.requireNonNull(key, "key cannot be null");
+        LocaleRef locale = (targetLocale != null) ? targetLocale : catalog.getDefaultLocale();
+
+        Optional<List<String>> linesOpt = catalog.getTemplateList(locale, key);
+        if (linesOpt.isEmpty()) {
+            if (logger != null && catalog.markMissingKeyReported(key.asString())) {
+                logger.warn(LogChannel.I18N, "Missing translation key '" + key.asString() + "' for locale [" + locale + "].");
+            }
+            return List.of(miniMessage.deserialize("<red><missing:" + key.asString() + "></red>"));
+        }
+
+        List<String> templates = linesOpt.get();
+        List<Component> result = new ArrayList<>(templates.size());
+        for (String line : templates) {
+            String resolved = line;
+            if (rawReplacements != null && !rawReplacements.isEmpty()) {
+                for (Map.Entry<String, String> entry : rawReplacements.entrySet()) {
+                    resolved = resolved.replace(entry.getKey(), entry.getValue());
+                }
+            }
+            result.add(deserializeForPlayer(playerId, key.namespace(), resolved, resolvers));
+        }
+        return List.copyOf(result);
+    }
+
+    /**
+     * Renders a message key as a list of Adventure Components only if a translation template exists
+     * for the resolved locale or fallback chain, avoiding missing-key tokens and warnings for optional keys.
+     */
+    public Optional<List<Component>> renderLinesIfPresent(Audience audience, String key, Object... args) {
+        if (key == null || key.isBlank()) {
+            return Optional.empty();
+        }
+        LocaleRef locale = resolveLocale(audience);
+        MessageKey messageKey = MessageKey.of(key);
+        if (catalog.getTemplate(locale, messageKey).isEmpty()) {
+            return Optional.empty();
+        }
+        return Optional.of(renderLinesWithReplacements(audience, messageKey, rawArgs(args), args(args)));
+    }
+
+    /**
      * Convenience method to send a prefixed message by string name with alternating key-value arguments.
      */
     public void sendPrefixedMessage(Audience audience, String key, Object... args) {
@@ -367,6 +429,19 @@ public class PaperMessageService {
     public String resolveContentText(LocaleRef locale, String contentType, Key contentKey, String field, String rawLiteral) {
         LocaleRef target = (locale != null) ? locale : catalog.getDefaultLocale();
         return I18nReferenceResolver.resolveContentField(catalog, target, contentType, contentKey, field, rawLiteral);
+    }
+
+    /**
+     * Resolves a localized display label for a raw {@code ThermalZone} enum name (e.g. {@code BOIL} -> {@code Ebullición}),
+     * falling back to {@code rawZone} if no translation exists.
+     */
+    public String resolveThermalZoneLabel(LocaleRef locale, String rawZone) {
+        if (rawZone == null || rawZone.isBlank()) {
+            return rawZone == null ? "" : rawZone;
+        }
+        LocaleRef target = (locale != null) ? locale : catalog.getDefaultLocale();
+        String keyPath = "thermal.zone." + rawZone.trim().toLowerCase(Locale.ROOT);
+        return catalog.getTemplate(target, MessageKey.of(keyPath)).orElse(rawZone);
     }
 
     /**
@@ -550,6 +625,40 @@ public class PaperMessageService {
             return miniMessage.deserialize(resolveInline(locale, defaultNs, propName));
         }
         return Component.text(humanizeKey(phase.id()));
+    }
+
+    /**
+     * Resolves a localized display name for a vanilla Minecraft item/block key using Adventure's
+     * native {@link Component#translatable(String, String)} so Minecraft clients translate vanilla
+     * names automatically into the player's own language without duplicating vanilla lang tables.
+     * Falls back to {@link #humanizeKey(String)} if the key does not match a known {@link org.bukkit.Material}.
+     */
+    public static Component resolveVanillaItemName(Key itemKey) {
+        if (itemKey == null) {
+            return Component.empty();
+        }
+        String fallback = humanizeKey(itemKey.value());
+        org.bukkit.Material mat = org.bukkit.Material.matchMaterial(itemKey.value());
+        if (mat != null && !mat.isAir()) {
+            String translationKey = null;
+            try {
+                translationKey = mat.translationKey();
+            } catch (Throwable ignored) {
+                // Headless test environment without live Bukkit server
+            }
+            if (translationKey == null || translationKey.isBlank()) {
+                boolean isBlock = false;
+                try {
+                    isBlock = mat.isBlock() && mat.isSolid();
+                } catch (Throwable ignored) {
+                    isBlock = false;
+                }
+                translationKey = (isBlock ? "block.minecraft." : "item.minecraft.")
+                        + mat.name().toLowerCase(Locale.ROOT);
+            }
+            return Component.translatable(translationKey, fallback);
+        }
+        return Component.text(fallback);
     }
 
     /**

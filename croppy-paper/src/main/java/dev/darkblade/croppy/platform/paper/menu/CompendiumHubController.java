@@ -138,12 +138,12 @@ public class CompendiumHubController {
         }
         meta.displayName(renderOrFallback(player, "compendium.hub.recipes.name", "<gold><bold>Culinary Recipes</bold></gold>"));
         List<Component> lore = new ArrayList<>();
-        lore.add(renderOrFallback(player, "compendium.hub.recipes.desc", "<gray>Browse workstation recipes, steps, and temperatures.</gray>"));
+        lore.addAll(renderLinesOrFallback(player, "compendium.hub.recipes.desc", "<gray>Browse workstation recipes, steps, and temperatures.</gray>"));
         lore.add(Component.empty());
-        lore.add(renderCount(player, "compendium.hub.recipes.count",
+        lore.addAll(renderLinesCount(player, "compendium.hub.recipes.count",
                 "<gray>Discovered: <green>" + counts.discoveredRecipes() + "</green><dark_gray>/</dark_gray><yellow>" + counts.totalRecipes() + "</yellow></gray>",
                 "discovered", counts.discoveredRecipes(), "total", counts.totalRecipes()));
-        lore.add(renderOrFallback(player, "compendium.hub.click-open", "<yellow>▶ Click to open</yellow>"));
+        lore.addAll(renderLinesOrFallback(player, "compendium.hub.click-open", "<yellow>▶ Click to open</yellow>"));
         meta.lore(lore);
         stack.setItemMeta(meta);
         return stack;
@@ -157,12 +157,12 @@ public class CompendiumHubController {
         }
         meta.displayName(renderOrFallback(player, "compendium.hub.crafting.name", "<aqua><bold>3x3 Crafting Recipes</bold></aqua>"));
         List<Component> lore = new ArrayList<>();
-        lore.add(renderOrFallback(player, "compendium.hub.crafting.desc", "<gray>Learn how to craft tools, watering cans, fertilizers, and stations.</gray>"));
+        lore.addAll(renderLinesOrFallback(player, "compendium.hub.crafting.desc", "<gray>Learn how to craft tools, watering cans, fertilizers, and stations.</gray>"));
         lore.add(Component.empty());
-        lore.add(renderCount(player, "compendium.hub.crafting.count",
+        lore.addAll(renderLinesCount(player, "compendium.hub.crafting.count",
                 "<gray>Available: <aqua>" + counts.totalCraftingRecipes() + "</aqua></gray>",
                 "total", counts.totalCraftingRecipes()));
-        lore.add(renderOrFallback(player, "compendium.hub.click-open", "<yellow>▶ Click to open</yellow>"));
+        lore.addAll(renderLinesOrFallback(player, "compendium.hub.click-open", "<yellow>▶ Click to open</yellow>"));
         meta.lore(lore);
         stack.setItemMeta(meta);
         return stack;
@@ -176,12 +176,12 @@ public class CompendiumHubController {
         }
         meta.displayName(renderOrFallback(player, "compendium.hub.guides.name", "<green><bold>Guides & Tutorials</bold></green>"));
         List<Component> lore = new ArrayList<>();
-        lore.add(renderOrFallback(player, "compendium.hub.guides.desc", "<gray>Read illustrated chapters on farming, stations, and addon mechanics.</gray>"));
+        lore.addAll(renderLinesOrFallback(player, "compendium.hub.guides.desc", "<gray>Read illustrated chapters on farming, stations, and addon mechanics.</gray>"));
         lore.add(Component.empty());
-        lore.add(renderCount(player, "compendium.hub.guides.count",
+        lore.addAll(renderLinesCount(player, "compendium.hub.guides.count",
                 "<gray>Chapters: <green>" + counts.totalGuides() + "</green></gray>",
                 "total", counts.totalGuides()));
-        lore.add(renderOrFallback(player, "compendium.hub.click-open", "<yellow>▶ Click to open</yellow>"));
+        lore.addAll(renderLinesOrFallback(player, "compendium.hub.click-open", "<yellow>▶ Click to open</yellow>"));
         meta.lore(lore);
         stack.setItemMeta(meta);
         return stack;
@@ -205,11 +205,32 @@ public class CompendiumHubController {
         return miniMessage.deserialize(fallbackMiniMessage).decoration(TextDecoration.ITALIC, false);
     }
 
-    private Component renderCount(Player player, String key, String fallbackMiniMessage, Object... args) {
-        if (messageService != null && messageService.getCatalog().getTemplate(messageService.resolveLocale(player), dev.darkblade.croppy.api.i18n.MessageKey.of(key)).isPresent()) {
-            return messageService.render(player, key, args).decoration(TextDecoration.ITALIC, false);
+    private List<Component> renderLinesOrFallback(Player player, String key, String fallbackMiniMessage) {
+        if (messageService != null) {
+            Optional<List<Component>> present = messageService.renderLinesIfPresent(player, key);
+            if (present.isPresent()) {
+                return nonItalic(present.get());
+            }
         }
-        return miniMessage.deserialize(fallbackMiniMessage).decoration(TextDecoration.ITALIC, false);
+        return List.of(miniMessage.deserialize(fallbackMiniMessage).decoration(TextDecoration.ITALIC, false));
+    }
+
+    private List<Component> renderLinesCount(Player player, String key, String fallbackMiniMessage, Object... args) {
+        if (messageService != null) {
+            Optional<List<Component>> present = messageService.renderLinesIfPresent(player, key, args);
+            if (present.isPresent()) {
+                return nonItalic(present.get());
+            }
+        }
+        return List.of(miniMessage.deserialize(fallbackMiniMessage).decoration(TextDecoration.ITALIC, false));
+    }
+
+    private static List<Component> nonItalic(List<Component> lines) {
+        List<Component> result = new ArrayList<>(lines.size());
+        for (Component line : lines) {
+            result.add(line.decoration(TextDecoration.ITALIC, false));
+        }
+        return result;
     }
 
     public record HubCounts(int discoveredRecipes, int totalRecipes, int totalCraftingRecipes, int totalGuides) {

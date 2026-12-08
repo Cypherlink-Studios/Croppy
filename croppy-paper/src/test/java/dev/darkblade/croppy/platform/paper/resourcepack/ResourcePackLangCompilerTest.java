@@ -63,4 +63,24 @@ class ResourcePackLangCompilerTest {
             });
         }
     }
+
+    @Test
+    void testCompilesPaintingVariantAliasesInLangJson(@TempDir Path tempDir) throws Exception {
+        DefaultMessageCatalog catalog = new DefaultMessageCatalog(LocaleRef.EN_US, LocaleRef.EN_US);
+        catalog.setNamespaceCatalogs("croppy_paintings", Map.of(
+                LocaleRef.ES_ES, Map.of(
+                        "content.painting.asado_evening.title", "<red>Noche de Asado</red>",
+                        "content.painting.asado_evening.author", "<gray>Pinturas Croppy</gray>"
+                )
+        ));
+
+        int written = ResourcePackLangCompiler.compile(catalog, tempDir);
+        assertEquals(1, written);
+
+        Path paintingsEs = tempDir.resolve("assets/croppy_paintings/lang/es_es.json");
+        assertTrue(Files.exists(paintingsEs));
+        String json = Files.readString(paintingsEs, StandardCharsets.UTF_8);
+        assertTrue(json.contains("\"painting.croppy_paintings.asado_evening.title\": \"Noche de Asado\""));
+        assertTrue(json.contains("\"painting.croppy_paintings.asado_evening.author\": \"Pinturas Croppy\""));
+    }
 }

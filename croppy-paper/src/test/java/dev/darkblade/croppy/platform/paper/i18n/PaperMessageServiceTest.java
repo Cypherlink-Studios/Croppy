@@ -448,4 +448,67 @@ class PaperMessageServiceTest {
         assertTrue(messageService.renderIfPresent(Audience.empty(), "test.missing_key").isPresent());
         assertTrue(messageService.renderIfPresent(Audience.empty(), "does.not.exist").isEmpty());
     }
+
+    @Test
+    void testResolveThermalZoneLabelInSpanishAndFallback() {
+        DefaultMessageCatalog thermalCatalog = new DefaultMessageCatalog(LocaleRef.EN_US, LocaleRef.EN_US);
+        thermalCatalog.setCatalogs(Map.of(
+                LocaleRef.EN_US, Map.of("thermal.zone.boil", "Boil"),
+                LocaleRef.ES_ES, Map.of("thermal.zone.boil", "Ebullición")
+        ));
+        PaperMessageService thermalMsg = new PaperMessageService(
+                thermalCatalog, dev.darkblade.croppy.api.logging.NoOpCroppyLogger.INSTANCE);
+
+        assertEquals("Ebullición", thermalMsg.resolveThermalZoneLabel(LocaleRef.ES_ES, "BOIL"));
+        assertEquals("Boil", thermalMsg.resolveThermalZoneLabel(LocaleRef.EN_US, "BOIL"));
+        assertEquals("UNKNOWN_ZONE", thermalMsg.resolveThermalZoneLabel(LocaleRef.ES_ES, "UNKNOWN_ZONE"));
+    }
+
+    @Test
+    void testResolveVanillaItemNameUsesTranslatableComponentWithFallback() {
+        Component egg = PaperMessageService.resolveVanillaItemName(Key.of("minecraft", "egg"));
+        assertInstanceOf(net.kyori.adventure.text.TranslatableComponent.class, egg);
+        net.kyori.adventure.text.TranslatableComponent eggTc = (net.kyori.adventure.text.TranslatableComponent) egg;
+        assertEquals("item.minecraft.egg", eggTc.key());
+        assertEquals("Egg", eggTc.fallback());
+
+        Component planks = PaperMessageService.resolveVanillaItemName(Key.of("minecraft", "oak_planks"));
+        assertInstanceOf(net.kyori.adventure.text.TranslatableComponent.class, planks);
+        net.kyori.adventure.text.TranslatableComponent planksTc = (net.kyori.adventure.text.TranslatableComponent) planks;
+        assertTrue(planksTc.key().endsWith(".minecraft.oak_planks"), "Got key: " + planksTc.key());
+        assertEquals("Oak Planks", planksTc.fallback());
+
+        Component unknown = PaperMessageService.resolveVanillaItemName(Key.of("croppy", "nonexistent_custom_item"));
+        assertEquals("Nonexistent Custom Item", PlainTextComponentSerializer.plainText().serialize(unknown));
+    }
+
+    @Test
+    void testRenderLinesSplitsMultiLineTemplatesWithoutLiteralNewlines() {
+        catalog.setCatalogs(Map.of(
+                LocaleRef.EN_US, Map.of(
+                        "compendium.hub.crafting.desc",
+                        "<gray>Learn how to craft tools,</gray>\n<gray>watering cans, and stations.</gray>",
+                        "compendium.hub.guides.desc",
+                        "<gray>Read illustrated chapters.</gray>\n\n<yellow>Total: <total></yellow>"
+                )
+        ));
+
+        var craftingOpt = messageService.renderLinesIfPresent(null, "compendium.hub.crafting.desc");
+        assertTrue(craftingOpt.isPresent());
+        List<Component> craftingLines = craftingOpt.get();
+        assertEquals(2, craftingLines.size());
+        assertEquals("Learn how to craft tools,", PlainTextComponentSerializer.plainText().serialize(craftingLines.get(0)));
+        assertEquals("watering cans, and stations.", PlainTextComponentSerializer.plainText().serialize(craftingLines.get(1)));
+        for (Component line : craftingLines) {
+            assertFalse(PlainTextComponentSerializer.plainText().serialize(line).contains("\n"));
+        }
+
+        List<Component> guideLines = messageService.renderLines(null, "compendium.hub.guides.desc", "total", 4);
+        assertEquals(3, guideLines.size());
+        assertEquals("Read illustrated chapters.", PlainTextComponentSerializer.plainText().serialize(guideLines.get(0)));
+        assertEquals("", PlainTextComponentSerializer.plainText().serialize(guideLines.get(1)));
+        assertEquals("Total: 4", PlainTextComponentSerializer.plainText().serialize(guideLines.get(2)));
+
+        assertTrue(messageService.renderLinesIfPresent(null, "compendium.hub.nonexistent").isEmpty());
+    }
 }

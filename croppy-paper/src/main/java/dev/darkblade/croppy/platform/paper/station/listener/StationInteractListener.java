@@ -243,7 +243,8 @@ public final class StationInteractListener implements Listener {
         // 1. Evaluate RuleEngine triggers for STATION_INTERACT
         List<RuleExecution> ruleExecutions = ruleEngine.evaluateAndApply(RuleTrigger.STATION_INTERACT, station, evalCtx);
         for (RuleExecution exec : ruleExecutions) {
-            executeRulePlatformActions(player, station, exec.appliedActions());
+            String ruleNs = exec.rule().key().namespace();
+            executeRulePlatformActions(player, station, ruleNs, exec.appliedActions());
         }
 
         // 2. Query InteractionRouter for matching declarative definition
@@ -503,7 +504,8 @@ public final class StationInteractListener implements Listener {
         pi.addPhaseElapsedTicks(ticks);
     }
 
-    private void executeRulePlatformActions(Player player, StationInstance station, List<RuleAction> actions) {
+    void executeRulePlatformActions(Player player, StationInstance station, String ruleNamespace, List<RuleAction> actions) {
+        String ns = (ruleNamespace == null || ruleNamespace.isBlank()) ? "croppy" : ruleNamespace;
         for (RuleAction action : actions) {
             String type = action.type().toUpperCase(Locale.ROOT);
             switch (type) {
@@ -520,11 +522,26 @@ public final class StationInteractListener implements Listener {
                 case "SEND_MESSAGE" -> {
                     Object msg = action.parameters().get("message");
                     if (msg != null) {
-                        player.sendMessage(miniMessage.deserialize(msg.toString()));
+                        player.sendMessage(resolveRuleMessageComponent(messageService, miniMessage, player, ns, msg.toString()));
                     }
                 }
             }
         }
+    }
+
+    static net.kyori.adventure.text.Component resolveRuleMessageComponent(
+            PaperMessageService messageService,
+            MiniMessage miniMessage,
+            Player player,
+            String ruleNamespace,
+            String raw
+    ) {
+        String ns = (ruleNamespace == null || ruleNamespace.isBlank()) ? "croppy" : ruleNamespace;
+        if (messageService != null) {
+            String resolved = messageService.resolveInline(player, ns, raw);
+            return messageService.deserialize(player, ns, resolved);
+        }
+        return miniMessage.deserialize(raw);
     }
 
     private void playConfiguredSound(Player player, Object actionObj) {

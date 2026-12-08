@@ -257,13 +257,14 @@ public class PaperMenuRenderer {
         PaperMessageService activeMsg = resolveMessageService();
         LocaleRef locale = resolveLocale(context, activeMsg);
         String ns = (defaultNamespace == null || defaultNamespace.isBlank()) ? MessageKey.DEFAULT_NAMESPACE : defaultNamespace;
+        EvaluationContext displayContext = localizeDisplayContext(context, activeMsg, locale);
 
         if (template.displayName() != null && !template.displayName().isBlank()) {
             String localized = (activeMsg != null)
                     ? activeMsg.resolveInline(locale, ns, template.displayName())
                     : template.displayName();
-            String resolved = replacePlaceholders(localized, context);
-            meta.displayName(deserializeMenuText(activeMsg, context, ns, resolved).decoration(TextDecoration.ITALIC, false));
+            String resolved = replacePlaceholders(localized, displayContext);
+            meta.displayName(deserializeMenuText(activeMsg, displayContext, ns, resolved).decoration(TextDecoration.ITALIC, false));
         }
 
         if (!template.lore().isEmpty()) {
@@ -272,8 +273,10 @@ public class PaperMenuRenderer {
                     : template.lore();
             List<Component> lore = new ArrayList<>(rawLines.size());
             for (String line : rawLines) {
-                String resolved = replacePlaceholders(line, context);
-                lore.add(deserializeMenuText(activeMsg, context, ns, resolved).decoration(TextDecoration.ITALIC, false));
+                String resolved = replacePlaceholders(line, displayContext);
+                for (String splitLine : resolved.split("\n", -1)) {
+                    lore.add(deserializeMenuText(activeMsg, displayContext, ns, splitLine).decoration(TextDecoration.ITALIC, false));
+                }
             }
             meta.lore(lore);
         }
@@ -293,6 +296,24 @@ public class PaperMenuRenderer {
 
     private PaperMessageService resolveMessageService() {
         return messageService != null ? messageService : itemFactory.getMessageService();
+    }
+
+    private EvaluationContext localizeDisplayContext(EvaluationContext context, PaperMessageService activeMsg, LocaleRef locale) {
+        if (context == null || activeMsg == null) {
+            return context;
+        }
+        EvaluationContext display = context;
+        Optional<Object> stationZone = context.getVariable("station.thermal_zone");
+        if (stationZone.isPresent()) {
+            display = display.with("station.thermal_zone",
+                    activeMsg.resolveThermalZoneLabel(locale, stationZone.get().toString()));
+        }
+        Optional<Object> thermalZone = context.getVariable("thermal.zone");
+        if (thermalZone.isPresent()) {
+            display = display.with("thermal.zone",
+                    activeMsg.resolveThermalZoneLabel(locale, thermalZone.get().toString()));
+        }
+        return display;
     }
 
     private Component deserializeMenuText(PaperMessageService activeMsg, EvaluationContext context, String defaultNamespace, String text) {

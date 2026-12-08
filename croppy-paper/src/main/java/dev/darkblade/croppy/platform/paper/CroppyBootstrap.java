@@ -99,8 +99,8 @@ public final class CroppyBootstrap implements PluginBootstrap {
                                 builder.assetId(assetKey)
                                         .width(def.width())
                                         .height(def.height());
-                                def.getTitle().ifPresent(t -> builder.title(MINI_MESSAGE.deserialize(t)));
-                                def.getAuthor().ifPresent(a -> builder.author(MINI_MESSAGE.deserialize(a)));
+                                def.getTitle().ifPresent(t -> builder.title(buildPaintingTextComponent(def.key(), "title", t)));
+                                def.getAuthor().ifPresent(a -> builder.author(buildPaintingTextComponent(def.key(), "author", a)));
                             });
                             committed.add(entry);
                             committedKeys.add(def.key());
@@ -183,6 +183,20 @@ public final class CroppyBootstrap implements PluginBootstrap {
         } catch (ClassNotFoundException ignored) {
         }
         return null;
+    }
+
+    /**
+     * Builds a client-translatable Adventure component for a {@link PaintingDefinition} title or author,
+     * preserving leading MiniMessage style and plain-text fallback when the companion pack is absent.
+     */
+    static net.kyori.adventure.text.Component buildPaintingTextComponent(
+            dev.darkblade.croppy.api.identifier.Key paintingKey,
+            String field,
+            String rawMiniMessage
+    ) {
+        String rpKey = "painting." + paintingKey.namespace() + "." + paintingKey.value() + "." + field;
+        return dev.darkblade.croppy.platform.paper.i18n.MiniMessageTranslatableCompiler
+                .buildTranslatable(rpKey, rawMiniMessage);
     }
 
     private static Key toAdventureKey(dev.darkblade.croppy.api.identifier.Key key) {

@@ -19,20 +19,20 @@ elements:
     type: STATUS
     item:
       material: "minecraft:compass"
-      name: "<gray>Status: Idle</gray>"
+      name: "<i18n:menu.default_station.status_idle>"
     states:
       - condition: "process.state == 'RUNNING'"
         item:
           material: "minecraft:soul_campfire"
-          name: "<gold><bold>Processing...</bold></gold>"
+          name: "<i18n:menu.default_station.status_running>"
           lore:
-            - "<yellow>Recipe:</yellow> <white>{recipe.name}</white>"
-            - "<yellow>Progress:</yellow> <aqua>{process.progress_percent}%</aqua>"
-            - "<yellow>Time Left:</yellow> <white>{process.remaining_seconds}s</white>"
+            - "<i18n:menu.default_station.status_running_recipe>"
+            - "<i18n:menu.default_station.status_running_progress>"
+            - "<i18n:menu.default_station.status_running_remaining>"
           glow: true
       - condition: "process.state == 'COMPLETED'"
         item:
           material: "minecraft:bell"
-          name: "<green><bold>Complete!</bold></green>"
+          name: "<i18n:menu.default_station.status_completed>"
           lore:
-            - "<gray>Click output to collect result.</gray>"
+            - "<i18n:menu.default_station.status_completed_lore>"

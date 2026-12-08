@@ -77,7 +77,12 @@ public final class ResourcePackLangCompiler {
                         }
                         entries.put(rpKey, MiniMessageTranslatableCompiler.toPlainText(resolved));
                     } else {
-                        entries.put(rpKey, MiniMessageTranslatableCompiler.toPlainText(resolved));
+                        String plain = MiniMessageTranslatableCompiler.toPlainText(resolved);
+                        entries.put(rpKey, plain);
+                        String paintingAlias = toPaintingVariantLangKey(safeNamespace, localKey);
+                        if (paintingAlias != null) {
+                            entries.put(paintingAlias, plain);
+                        }
                     }
                 }
 
@@ -95,6 +100,27 @@ public final class ResourcePackLangCompiler {
     public static String toMinecraftLocaleTag(LocaleRef locale) {
         Objects.requireNonNull(locale, "locale cannot be null");
         return locale.toUnderscoreTag().toLowerCase(Locale.ROOT);
+    }
+
+    /**
+     * Maps {@code content.painting.<val>.title} or {@code .author} in a namespace to the
+     * Minecraft painting variant lang key {@code painting.<ns>.<val>.title} / {@code .author}.
+     */
+    static String toPaintingVariantLangKey(String namespace, String localKey) {
+        if (localKey == null || !localKey.startsWith("content.painting.")) {
+            return null;
+        }
+        String rest = localKey.substring("content.painting.".length());
+        int dot = rest.lastIndexOf('.');
+        if (dot <= 0 || dot >= rest.length() - 1) {
+            return null;
+        }
+        String val = rest.substring(0, dot);
+        String field = rest.substring(dot + 1);
+        if (!"title".equals(field) && !"author".equals(field)) {
+            return null;
+        }
+        return "painting." + namespace + "." + val + "." + field;
     }
 
     static String toStrictJson(Map<String, String> entries) {

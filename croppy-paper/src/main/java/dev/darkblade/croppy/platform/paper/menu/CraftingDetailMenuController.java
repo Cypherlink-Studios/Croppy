@@ -348,7 +348,10 @@ public class CraftingDetailMenuController {
             String matName = (itemKey != null ? itemKey.value() : id).toUpperCase(Locale.ROOT);
             Material mat = Material.matchMaterial(matName);
             stack = new ItemStack(mat != null ? mat : Material.BARRIER);
-            displayName = Component.text(PaperMessageService.humanizeKey(itemKey != null ? itemKey.value() : id), NamedTextColor.WHITE);
+            displayName = (itemKey != null
+                    ? PaperMessageService.resolveVanillaItemName(itemKey)
+                    : Component.text(PaperMessageService.humanizeKey(id)))
+                    .color(NamedTextColor.WHITE);
         }
 
         ItemMeta meta = stack.getItemMeta();
@@ -361,7 +364,7 @@ public class CraftingDetailMenuController {
         meta.displayName(status.append(displayName).decoration(TextDecoration.ITALIC, false));
 
         List<Component> lore = new ArrayList<>();
-        lore.add(renderOrFallback(player,
+        lore.addAll(renderLinesOrFallback(player,
                 hasItem ? "compendium.crafting.detail.in-inventory" : "compendium.crafting.detail.missing-inventory",
                 hasItem ? "<green>Available in inventory</green>" : "<red>Missing from inventory</red>"));
 
@@ -370,7 +373,7 @@ public class CraftingDetailMenuController {
             Optional<CraftingRecipe> subRecipe = findByResultItem(itemKey);
             if (subRecipe.isPresent() && !subRecipe.get().key().equals(currentRecipeKey)) {
                 lore.add(Component.empty());
-                lore.add(renderOrFallback(player, "compendium.crafting.detail.click-subrecipe",
+                lore.addAll(renderLinesOrFallback(player, "compendium.crafting.detail.click-subrecipe",
                         "<yellow>▶ Click to view crafting recipe</yellow>"));
                 meta.getPersistentDataContainer().set(
                         CraftingMenuController.CRAFTING_RECIPE_KEY,
@@ -394,7 +397,7 @@ public class CraftingDetailMenuController {
                     shaped ? "compendium.crafting.detail.type-shaped" : "compendium.crafting.detail.type-shapeless",
                     shaped ? "<aqua><bold>Shaped Crafting (3x3)</bold></aqua>" : "<light_purple><bold>Shapeless Crafting</bold></light_purple>"));
             List<Component> lore = new ArrayList<>();
-            lore.add(renderOrFallback(player,
+            lore.addAll(renderLinesOrFallback(player,
                     shaped ? "compendium.crafting.detail.type-shaped-desc" : "compendium.crafting.detail.type-shapeless-desc",
                     shaped ? "<gray>Arrange ingredients in the exact pattern shown.</gray>"
                             : "<gray>Place these ingredients in any arrangement.</gray>"));
@@ -420,7 +423,7 @@ public class CraftingDetailMenuController {
             if (!lore.isEmpty()) {
                 lore.add(Component.empty());
             }
-            lore.add(renderWithArg(player, "compendium.crafting.yield-line",
+            lore.addAll(renderLinesWithArg(player, "compendium.crafting.yield-line",
                     "<gray>Yields: <green>x" + recipe.resultAmount() + "</green></gray>", "amount", recipe.resultAmount()));
             meta.lore(lore);
             stack.setItemMeta(meta);
@@ -457,6 +460,26 @@ public class CraftingDetailMenuController {
             }
         }
         return miniMessage.deserialize(fallbackMiniMessage).decoration(TextDecoration.ITALIC, false);
+    }
+
+    private List<Component> renderLinesOrFallback(Player player, String key, String fallbackMiniMessage) {
+        if (messageService != null) {
+            Optional<List<Component>> present = messageService.renderLinesIfPresent(player, key);
+            if (present.isPresent()) {
+                return present.get().stream().map(c -> c.decoration(TextDecoration.ITALIC, false)).toList();
+            }
+        }
+        return List.of(miniMessage.deserialize(fallbackMiniMessage).decoration(TextDecoration.ITALIC, false));
+    }
+
+    private List<Component> renderLinesWithArg(Player player, String key, String fallbackMiniMessage, String argName, Object argValue) {
+        if (messageService != null) {
+            Optional<List<Component>> present = messageService.renderLinesIfPresent(player, key, argName, argValue);
+            if (present.isPresent()) {
+                return present.get().stream().map(c -> c.decoration(TextDecoration.ITALIC, false)).toList();
+            }
+        }
+        return List.of(miniMessage.deserialize(fallbackMiniMessage).decoration(TextDecoration.ITALIC, false));
     }
 
     private Component renderWithArg(Player player, String key, String fallbackMiniMessage, String argName, Object argValue) {

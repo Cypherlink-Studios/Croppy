@@ -248,11 +248,11 @@ public class GuideMenuController {
 
         List<Component> lore = new ArrayList<>();
         if (active) {
-            lore.add(renderOrFallback(player, "compendium.gui.category-active", "<green>✔ Active filter</green>"));
+            lore.addAll(renderLinesOrFallback(player, "compendium.gui.category-active", "<green>✔ Active filter</green>"));
             meta.addEnchant(Enchantment.UNBREAKING, 1, true);
             meta.addItemFlags(ItemFlag.HIDE_ENCHANTS);
         } else {
-            lore.add(renderOrFallback(player, "compendium.gui.category-click", "<gray>Click to filter by this category.</gray>"));
+            lore.addAll(renderLinesOrFallback(player, "compendium.gui.category-click", "<gray>Click to filter by this category.</gray>"));
         }
         meta.lore(lore);
         meta.getPersistentDataContainer().set(GUIDE_CATEGORY_KEY, PersistentDataType.STRING, category.asString());
@@ -281,22 +281,26 @@ public class GuideMenuController {
 
         List<Component> lore = new ArrayList<>();
         if (!guide.subtitle().isBlank()) {
-            String resolvedSub = messageService != null
-                    ? messageService.resolveInline(locale, ns, guide.subtitle())
-                    : guide.subtitle();
-            lore.add((messageService != null
-                    ? messageService.deserialize(player, ns, resolvedSub)
-                    : miniMessage.deserialize(resolvedSub))
-                    .decoration(TextDecoration.ITALIC, false));
+            List<String> resolvedSubLines = messageService != null
+                    ? messageService.resolveInlineLines(locale, ns, List.of(guide.subtitle()))
+                    : List.of(guide.subtitle().split("\n", -1));
+            for (String subLine : resolvedSubLines) {
+                for (String splitLine : subLine.split("\n", -1)) {
+                    lore.add((messageService != null
+                            ? messageService.deserialize(player, ns, splitLine)
+                            : miniMessage.deserialize(splitLine))
+                            .decoration(TextDecoration.ITALIC, false));
+                }
+            }
         }
 
         String catLabel = resolveCategoryLabel(player, guide.category());
-        lore.add(renderWithArg(player, "compendium.guide.category-line",
+        lore.addAll(renderLinesWithArg(player, "compendium.guide.category-line",
                 "<gray>Category: <yellow>" + catLabel + "</yellow></gray>", "category", catLabel));
-        lore.add(renderWithArg(player, "compendium.guide.pages-line",
+        lore.addAll(renderLinesWithArg(player, "compendium.guide.pages-line",
                 "<gray>Pages: <aqua>" + guide.pages().size() + "</aqua></gray>", "pages", guide.pages().size()));
         lore.add(Component.empty());
-        lore.add(renderOrFallback(player, "compendium.guide.click-read", "<green>▶ Click to open book</green>"));
+        lore.addAll(renderLinesOrFallback(player, "compendium.guide.click-read", "<green>▶ Click to open book</green>"));
 
         meta.lore(lore);
         meta.getPersistentDataContainer().set(GUIDE_KEY, PersistentDataType.STRING, guide.key().asString());
@@ -367,12 +371,24 @@ public class GuideMenuController {
         return miniMessage.deserialize(fallbackMiniMessage).decoration(TextDecoration.ITALIC, false);
     }
 
-    private Component renderWithArg(Player player, String key, String fallbackMiniMessage, String argName, Object argValue) {
-        if (messageService != null && messageService.getCatalog()
-                .getTemplate(messageService.resolveLocale(player), dev.darkblade.croppy.api.i18n.MessageKey.of(key)).isPresent()) {
-            return messageService.render(player, key, argName, argValue).decoration(TextDecoration.ITALIC, false);
+    private List<Component> renderLinesOrFallback(Player player, String key, String fallbackMiniMessage) {
+        if (messageService != null) {
+            Optional<List<Component>> present = messageService.renderLinesIfPresent(player, key);
+            if (present.isPresent()) {
+                return present.get().stream().map(c -> c.decoration(TextDecoration.ITALIC, false)).toList();
+            }
         }
-        return miniMessage.deserialize(fallbackMiniMessage).decoration(TextDecoration.ITALIC, false);
+        return List.of(miniMessage.deserialize(fallbackMiniMessage).decoration(TextDecoration.ITALIC, false));
+    }
+
+    private List<Component> renderLinesWithArg(Player player, String key, String fallbackMiniMessage, String argName, Object argValue) {
+        if (messageService != null) {
+            Optional<List<Component>> present = messageService.renderLinesIfPresent(player, key, argName, argValue);
+            if (present.isPresent()) {
+                return present.get().stream().map(c -> c.decoration(TextDecoration.ITALIC, false)).toList();
+            }
+        }
+        return List.of(miniMessage.deserialize(fallbackMiniMessage).decoration(TextDecoration.ITALIC, false));
     }
 
     public record GuideSession(Key category, int page, int categoryPage) {

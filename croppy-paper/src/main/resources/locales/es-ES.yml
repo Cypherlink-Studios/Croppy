@@ -286,12 +286,16 @@ compendium:
       desc: "<gray>Explora recetas de cocina, pasos y temperaturas.</gray>"
       count: "<gray>Descubiertas: <green><discovered></green><dark_gray>/</dark_gray><yellow><total></yellow></gray>"
     crafting:
-      name: "<aqua><bold>Crafteos 3x3</bold></aqua>"
-      desc: "<gray>Consulta cómo fabricar herramientas, regaderas, fertilizantes y estaciones.</gray>"
+      name: "<aqua><bold>Crafteos</bold></aqua>"
+      desc:
+        - "<gray>Consulta cómo fabricar herramientas,</gray>"
+        - "<gray>regaderas, fertilizantes y estaciones.</gray>"
       count: "<gray>Disponibles: <aqua><total></aqua></gray>"
     guides:
       name: "<green><bold>Guías y Tutoriales</bold></green>"
-      desc: "<gray>Lee capítulos ilustrados sobre agricultura, estaciones y addons.</gray>"
+      desc:
+        - "<gray>Lee capítulos ilustrados sobre</gray>"
+        - "<gray>agricultura, estaciones y addons.</gray>"
       count: "<gray>Capítulos: <green><total></green></gray>"
     overview:
       name: "<gold><bold>Resumen del Compendio</bold></gold>"
@@ -385,6 +389,8 @@ catalog:
   filter:
     search: "<green>Filtro de ítems aplicado: <yellow><query></yellow></green>"
     cleared: "<green>Se han limpiado los filtros de ítems.</green>"
+    active: "<green>✔ Filtro Activo Actualmente</green>"
+    click: "<gray>Haz clic para filtrar ítems.</gray>"
   prompt:
     search-title: "<aqua>Búsqueda de Ítems</aqua>"
     search-desc: "<gray>Escribe tu término de búsqueda en el chat, o <red>cancelar</red> para salir.</gray>"
@@ -609,10 +615,32 @@ content:
   station:
     cooking_pot:
       name: "<gradient:#ffaa00:#ff5555>Olla de Cocina</gradient>"
+      hologram: |
+        <gradient:#ffaa00:#ff5555><bold>{recipe_name}</bold></gradient>
+        {process.progress_bar} <white>{process.progress_percent}%</white>
+        <gray>Calor: <aqua>{thermal.temp_c}</aqua> (<gold>{thermal.zone}</gold>)</gray>
     skillet:
       name: "<gradient:#ffaa00:#ff3300>Sartén</gradient>"
+      hologram: |
+        <gradient:#ffaa00:#ff3300><bold>{recipe_name}</bold></gradient>
+        {process.progress_bar} <white>{process.progress_percent}%</white>
+        <gray>Temp.: <gold>{thermal.temp_c}</gold> (<yellow>{thermal.zone}</yellow>)</gray>
     stove:
       name: "<gradient:#ff8800:#ff3300>Estufa Rústica</gradient>"
+
+  process:
+    fried_egg_cook:
+      phase:
+        sizzle:
+          name: "Chisporroteando"
+    tomato_soup_cook:
+      phase:
+        simmer:
+          name: "Fuego Lento"
+    vegetable_stew_cook:
+      phase:
+        slow_stew:
+          name: "Estofado Lento"
 
   menu:
     default_station:
@@ -732,3 +760,91 @@ guide:
       <black>En Recetas Culinarias, activa el filtro del caldero para ver solo los platos que ya puedes preparar con tu inventario.</black>
 
       <click:run_command:'/croppy guide'><hover:show_text:'<gray>Volver a las Guías'><dark_green><underlined>« Volver a Guías</underlined></dark_green></hover></click>
+
+thermal:
+  zone:
+    cold: "Frío"
+    warm: "Tibio"
+    simmer: "Fuego Lento"
+    boil: "Ebullición"
+    sear: "Sellado"
+    scorch: "Abrasador"
+
+rule:
+  thermal_burn:
+    message: "<red>¡El utensilio está ardiendo! Te quemaste las manos desnudas.</red>"
+
+discovery:
+  experiment:
+    empty-inputs: "<gray>Coloca ingredientes en la estación antes de intentar experimentar.</gray>"
+    no-match: "<gray>Estos ingredientes no parecen formar ninguna combinación culinaria conocida...</gray>"
+    not-experimental: "<gray>Esta preparación no se puede aprender mediante experimentación básica de cocina.</gray>"
+    already-known: "<yellow>¡Ya conoces esta receta: <white><recipe></white>! Puedes empezar a cocinar.</yellow>"
+
+station_gui:
+  status-active: "<gold>Estado: <state></gold>"
+  status-idle: "<gray>Estado: Inactivo</gray>"
+
+menu:
+  default_station:
+    status_idle: "<gray>Estado: Inactivo</gray>"
+    status_running: "<gold><bold>Procesando...</bold></gold>"
+    status_running_recipe: "<yellow>Receta:</yellow> <white>{recipe.name}</white>"
+    status_running_progress: "<yellow>Progreso:</yellow> <aqua>{process.progress_percent}%</aqua>"
+    status_running_remaining: "<yellow>Tiempo Restante:</yellow> <white>{process.remaining_seconds}s</white>"
+    status_completed: "<green><bold>¡Completado!</bold></green>"
+    status_completed_lore: "<gray>Haz clic en la salida para recoger el resultado.</gray>"
+  items_menu:
+    prev_categories: "<yellow><bold>« Categorías Anteriores</bold></yellow>"
+    prev_categories_lore: "<gray>Desplaza las categorías a la izquierda.</gray>"
+    next_categories: "<yellow><bold>Categorías Siguientes »</bold></yellow>"
+    next_categories_lore: "<gray>Desplaza las categorías a la derecha.</gray>"
+    prev_page: "<yellow><bold>Página Anterior</bold></yellow>"
+    next_page: "<yellow><bold>Página Siguiente</bold></yellow>"
+    overview: "<gold><bold>Resumen del Catálogo</bold></gold>"
+    overview_category: "<gray>Categoría: <yellow>{category}</yellow></gray>"
+    overview_page: "<gray>Página: <aqua>{page}</aqua> / <aqua>{max_page}</aqua></gray>"
+    overview_total: "<gray>Total de Ítems: <green>{total_items}</green></gray>"
+    search: "<aqua><bold>Buscar Ítems</bold></aqua>"
+    search_lore: "<gray>Haz clic para buscar ítems por nombre o ID.</gray>"
+    clear: "<red><bold>Limpiar Filtros</bold></red>"
+    clear_lore: "<gray>Haz clic para restablecer la categoría y la búsqueda.</gray>"
+  recipes_menu:
+    prev_categories: "<yellow><bold>« Categorías Anteriores</bold></yellow>"
+    prev_categories_lore: "<gray>Desplaza las categorías de recetas a la izquierda.</gray>"
+    next_categories: "<yellow><bold>Categorías Siguientes »</bold></yellow>"
+    next_categories_lore: "<gray>Desplaza las categorías de recetas a la derecha.</gray>"
+    undiscovered: "<gray>??? Sin Descubrir</gray>"
+    undiscovered_lore: "<dark_gray>¡Experimenta con ingredientes para descubrirla!</dark_gray>"
+    prev_page: "<yellow><bold>Página Anterior</bold></yellow>"
+    next_page: "<yellow><bold>Página Siguiente</bold></yellow>"
+    overview: "<gold><bold>Resumen del Recetario</bold></gold>"
+    overview_category: "<gray>Categoría: <yellow>{category}</yellow></gray>"
+    overview_page: "<gray>Página: <aqua>{page}</aqua> / <aqua>{max_page}</aqua></gray>"
+    overview_hint: "<dark_gray>Experimenta en estaciones para aprender nuevos platos.</dark_gray>"
+    ready: "<green><bold>Listo para Cocinar</bold></green>"
+    ready_lore_1: "<gray>Haz clic para alternar filtro: mostrar solo recetas</gray>"
+    ready_lore_2: "<gray>para las que ya tienes ingredientes.</gray>"
+    search: "<aqua><bold>Buscar Recetas</bold></aqua>"
+    search_lore: "<gray>Haz clic para buscar recetas por nombre o ingrediente.</gray>"
+  recipe_detail_menu:
+    back: "<yellow><bold>Volver al Compendio</bold></yellow>"
+    back_lore: "<gray>Haz clic para volver a tu colección de recetas.</gray>"
+    result: "<gold><bold>El Resultado</bold></gold>"
+    result_lore_1: "<gray>El <u>resultado</u> final</gray>"
+    result_lore_2: "<gray>¿Valió la pena?</gray>"
+    inputs: "<blue><bold>Ingredientes</bold></blue>"
+    inputs_lore: "<gray>La lista de <u>ingredientes</u></gray>"
+    steps: "<blue><bold>Pasos</bold></blue>"
+    steps_lore: "<gray>Los <u>pasos de cocción</u></gray>"
+    station_label: "<aqua><bold>Estación: {station.name}</bold></aqua>"
+    phase_1: "<gray>Fase 1</gray>"
+    phase_2: "<gray>Fase 2</gray>"
+    phase_3: "<gray>Fase 3</gray>"
+    phase_4: "<gray>Fase 4</gray>"
+    phase_5: "<gray>Fase 5</gray>"
+    phase_6: "<gray>Fase 6</gray>"
+    phase_7: "<gray>Fase 7</gray>"
+    overview: "<gold><bold>Resumen de Preparación</bold></gold>"
+    overview_lore_1: "<gray>Sigue las fases de cocción en orden secuencial.</gray>"
+    overview_lore_2: "<dark_gray>Mantén las temperaturas de la estación para evitar que se arruine.</dark_gray>"

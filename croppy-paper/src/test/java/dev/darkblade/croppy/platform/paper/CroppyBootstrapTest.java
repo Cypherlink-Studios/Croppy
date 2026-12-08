@@ -58,4 +58,19 @@ class CroppyBootstrapTest {
 
         assertSame(expectedRegistry, CroppyBootstrap.resolveWritableRegistry(freezeEvent));
     }
+
+    @Test
+    @DisplayName("Builds client-translatable painting title/author components with fallback and style")
+    void testBuildPaintingTextComponent() {
+        net.kyori.adventure.text.Component title = CroppyBootstrap.buildPaintingTextComponent(
+                dev.darkblade.croppy.api.identifier.Key.of("croppy_paintings", "asado_evening"),
+                "title",
+                "<red>Asado Evening</red>"
+        );
+        assertInstanceOf(net.kyori.adventure.text.TranslatableComponent.class, title);
+        net.kyori.adventure.text.TranslatableComponent tc = (net.kyori.adventure.text.TranslatableComponent) title;
+        assertEquals("painting.croppy_paintings.asado_evening.title", tc.key());
+        assertEquals("Asado Evening", tc.fallback());
+        assertEquals(net.kyori.adventure.text.format.NamedTextColor.RED, tc.color());
+    }
 }

@@ -279,11 +279,11 @@ public class CraftingMenuController {
 
         List<Component> lore = new ArrayList<>();
         if (active) {
-            lore.add(renderOrFallback(player, "compendium.gui.category-active", "<green>✔ Active filter</green>"));
+            lore.addAll(renderLinesOrFallback(player, "compendium.gui.category-active", "<green>✔ Active filter</green>"));
             meta.addEnchant(Enchantment.UNBREAKING, 1, true);
             meta.addItemFlags(ItemFlag.HIDE_ENCHANTS);
         } else {
-            lore.add(renderOrFallback(player, "compendium.gui.category-click", "<gray>Click to filter by this category.</gray>"));
+            lore.addAll(renderLinesOrFallback(player, "compendium.gui.category-click", "<gray>Click to filter by this category.</gray>"));
         }
         meta.lore(lore);
         meta.getPersistentDataContainer().set(CRAFTING_CATEGORY_KEY, PersistentDataType.STRING, category);
@@ -305,19 +305,19 @@ public class CraftingMenuController {
         String typeFallback = recipe.type() == CraftingType.SHAPED
                 ? "<gray>Type: <aqua>Shaped (3x3)</aqua></gray>"
                 : "<gray>Type: <light_purple>Shapeless</light_purple></gray>";
-        lore.add(renderOrFallback(player, typeKey, typeFallback));
+        lore.addAll(renderLinesOrFallback(player, typeKey, typeFallback));
 
         String catLabel = resolveCategoryLabel(player, normalizeCategory(recipe.category()));
-        lore.add(renderWithArg(player, "compendium.crafting.category-line",
+        lore.addAll(renderLinesWithArg(player, "compendium.crafting.category-line",
                 "<gray>Category: <yellow>" + catLabel + "</yellow></gray>", "category", catLabel));
 
         if (recipe.resultAmount() > 1) {
-            lore.add(renderWithArg(player, "compendium.crafting.yield-line",
+            lore.addAll(renderLinesWithArg(player, "compendium.crafting.yield-line",
                     "<gray>Yields: <green>x" + recipe.resultAmount() + "</green></gray>", "amount", recipe.resultAmount()));
         }
 
         lore.add(Component.empty());
-        lore.add(renderOrFallback(player, "compendium.crafting.click-view", "<yellow>▶ Click to view 3x3 pattern</yellow>"));
+        lore.addAll(renderLinesOrFallback(player, "compendium.crafting.click-view", "<yellow>▶ Click to view 3x3 pattern</yellow>"));
 
         meta.lore(lore);
         meta.getPersistentDataContainer().set(CRAFTING_RECIPE_KEY, PersistentDataType.STRING, recipe.key().asString());
@@ -355,22 +355,24 @@ public class CraftingMenuController {
         return pane;
     }
 
-    private Component renderOrFallback(Player player, String key, String fallbackMiniMessage) {
+    private List<Component> renderLinesOrFallback(Player player, String key, String fallbackMiniMessage) {
         if (messageService != null) {
-            Optional<Component> present = messageService.renderIfPresent(player, key);
+            Optional<List<Component>> present = messageService.renderLinesIfPresent(player, key);
             if (present.isPresent()) {
-                return present.get().decoration(TextDecoration.ITALIC, false);
+                return present.get().stream().map(c -> c.decoration(TextDecoration.ITALIC, false)).toList();
             }
         }
-        return miniMessage.deserialize(fallbackMiniMessage).decoration(TextDecoration.ITALIC, false);
+        return List.of(miniMessage.deserialize(fallbackMiniMessage).decoration(TextDecoration.ITALIC, false));
     }
 
-    private Component renderWithArg(Player player, String key, String fallbackMiniMessage, String argName, Object argValue) {
-        if (messageService != null && messageService.getCatalog()
-                .getTemplate(messageService.resolveLocale(player), dev.darkblade.croppy.api.i18n.MessageKey.of(key)).isPresent()) {
-            return messageService.render(player, key, argName, argValue).decoration(TextDecoration.ITALIC, false);
+    private List<Component> renderLinesWithArg(Player player, String key, String fallbackMiniMessage, String argName, Object argValue) {
+        if (messageService != null) {
+            Optional<List<Component>> present = messageService.renderLinesIfPresent(player, key, argName, argValue);
+            if (present.isPresent()) {
+                return present.get().stream().map(c -> c.decoration(TextDecoration.ITALIC, false)).toList();
+            }
         }
-        return miniMessage.deserialize(fallbackMiniMessage).decoration(TextDecoration.ITALIC, false);
+        return List.of(miniMessage.deserialize(fallbackMiniMessage).decoration(TextDecoration.ITALIC, false));
     }
 
     public static String normalizeCategory(String raw) {

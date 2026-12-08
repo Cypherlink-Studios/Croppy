@@ -12,7 +12,10 @@ import dev.darkblade.croppy.api.station.component.StorageComponent;
 import dev.darkblade.croppy.api.storage.RecipeKnowledgeStorage;
 import dev.darkblade.croppy.core.discovery.method.ExperimentalDiscoveryMethod;
 import dev.darkblade.croppy.core.recipe.RecipeMatcher;
+import dev.darkblade.croppy.platform.paper.i18n.PaperMessageService;
+import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.minimessage.MiniMessage;
+import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import org.bukkit.entity.Player;
 
 import java.util.List;
@@ -31,6 +34,7 @@ public final class StationExperimentationHandler {
     private final RecipeKnowledgeStorage storage;
     private final DiscoveryFeedbackProvider feedbackHelper;
     private final RecipeMatcher matcher;
+    private final PaperMessageService messageService;
     private final MiniMessage miniMessage = MiniMessage.miniMessage();
     private dev.darkblade.croppy.platform.paper.sound.PaperSoundService soundService;
 
@@ -44,10 +48,21 @@ public final class StationExperimentationHandler {
             RecipeKnowledgeStorage storage,
             DiscoveryFeedbackProvider feedbackHelper
     ) {
+        this(recipeRegistry, discoveryEngine, storage, feedbackHelper, null);
+    }
+
+    public StationExperimentationHandler(
+            RecipeRegistry recipeRegistry,
+            RecipeDiscoveryEngine discoveryEngine,
+            RecipeKnowledgeStorage storage,
+            DiscoveryFeedbackProvider feedbackHelper,
+            PaperMessageService messageService
+    ) {
         this.recipeRegistry = Objects.requireNonNull(recipeRegistry, "recipeRegistry cannot be null");
         this.discoveryEngine = Objects.requireNonNull(discoveryEngine, "discoveryEngine cannot be null");
         this.storage = Objects.requireNonNull(storage, "storage cannot be null");
         this.feedbackHelper = Objects.requireNonNull(feedbackHelper, "feedbackHelper cannot be null");
+        this.messageService = messageService;
         this.matcher = new RecipeMatcher();
     }
 
@@ -69,7 +84,11 @@ public final class StationExperimentationHandler {
 
         List<StoredItem> inputs = storageOpt.get().getInputs();
         if (inputs.isEmpty()) {
-            player.sendMessage(miniMessage.deserialize("<gray>Place ingredients in the station before attempting experimentation.</gray>"));
+            if (messageService != null) {
+                messageService.sendMessage(player, "discovery.experiment.empty-inputs");
+            } else {
+                player.sendMessage(miniMessage.deserialize("<gray>Place ingredients in the station before attempting experimentation.</gray>"));
+            }
             playFailSound(player);
             return false;
         }
@@ -79,21 +98,36 @@ public final class StationExperimentationHandler {
 
         Optional<RecipeDefinition> matchOpt = matcher.findMatch(candidates, inputs);
         if (matchOpt.isEmpty()) {
-            player.sendMessage(miniMessage.deserialize("<gray>These ingredients don't seem to form any known culinary combination...</gray>"));
+            if (messageService != null) {
+                messageService.sendMessage(player, "discovery.experiment.no-match");
+            } else {
+                player.sendMessage(miniMessage.deserialize("<gray>These ingredients don't seem to form any known culinary combination...</gray>"));
+            }
             playFailSound(player);
             return false;
         }
 
         RecipeDefinition recipe = matchOpt.get();
         if (!recipe.enabledDiscoveryMethods().contains(ExperimentalDiscoveryMethod.KEY)) {
-            player.sendMessage(miniMessage.deserialize("<gray>This preparation cannot be learned through basic kitchen experimentation.</gray>"));
+            if (messageService != null) {
+                messageService.sendMessage(player, "discovery.experiment.not-experimental");
+            } else {
+                player.sendMessage(miniMessage.deserialize("<gray>This preparation cannot be learned through basic kitchen experimentation.</gray>"));
+            }
             playFailSound(player);
             return false;
         }
 
         KnowledgeState currentState = discoveryEngine.getKnowledgeState(player.getUniqueId(), recipe.key());
         if (currentState == KnowledgeState.DISCOVERED) {
-            player.sendMessage(miniMessage.deserialize("<yellow>You already know this recipe: <white>" + recipe.displayName() + "</white>! You can start cooking.</yellow>"));
+            if (messageService != null) {
+                Component recipeComp = messageService.resolveRecipeDisplayName(player, recipe);
+                player.sendMessage(messageService.render(player,
+                        dev.darkblade.croppy.api.i18n.MessageKey.of("discovery.experiment.already-known"),
+                        Placeholder.component("recipe", recipeComp)));
+            } else {
+                player.sendMessage(miniMessage.deserialize("<yellow>You already know this recipe: <white>" + recipe.displayName() + "</white>! You can start cooking.</yellow>"));
+            }
             playSuccessSound(player);
             return false;
         }

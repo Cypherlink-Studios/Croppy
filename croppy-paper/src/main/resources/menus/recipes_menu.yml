@@ -31,9 +31,9 @@ elements:
     type: ACTION
     item:
       material: "minecraft:arrow"
-      name: "<yellow><bold>« Previous Categories</bold></yellow>"
+      name: "<i18n:menu.recipes_menu.prev_categories>"
       lore:
-        - "<gray>Scroll recipe categories left.</gray>"
+        - "<i18n:menu.recipes_menu.prev_categories_lore>"
     actions:
       - type: PLAYER_COMMAND
         target: "croppy recipes catprev"
@@ -42,9 +42,9 @@ elements:
     type: ACTION
     item:
       material: "minecraft:arrow"
-      name: "<yellow><bold>Next Categories »</bold></yellow>"
+      name: "<i18n:menu.recipes_menu.next_categories>"
       lore:
-        - "<gray>Scroll recipe categories right.</gray>"
+        - "<i18n:menu.recipes_menu.next_categories_lore>"
     actions:
       - type: PLAYER_COMMAND
         target: "croppy recipes catnext"
@@ -59,15 +59,15 @@ elements:
     type: DECORATION
     item:
       material: "minecraft:gray_dye"
-      name: "<gray>??? Undiscovered</gray>"
+      name: "<i18n:menu.recipes_menu.undiscovered>"
       lore:
-        - "<dark_gray>Experiment with ingredients to discover!</dark_gray>"
+        - "<i18n:menu.recipes_menu.undiscovered_lore>"
 
   '<':
     type: ACTION
     item:
       material: "minecraft:arrow"
-      name: "<yellow><bold>Previous Page</bold></yellow>"
+      name: "<i18n:menu.recipes_menu.prev_page>"
     actions:
       - type: PLAYER_COMMAND
         target: "croppy recipes prev"
@@ -76,7 +76,7 @@ elements:
     type: ACTION
     item:
       material: "minecraft:arrow"
-      name: "<yellow><bold>Next Page</bold></yellow>"
+      name: "<i18n:menu.recipes_menu.next_page>"
     actions:
       - type: PLAYER_COMMAND
         target: "croppy recipes next"
@@ -85,20 +85,20 @@ elements:
     type: STATUS
     item:
       material: "minecraft:knowledge_book"
-      name: "<gold><bold>Cookbook Overview</bold></gold>"
+      name: "<i18n:menu.recipes_menu.overview>"
       lore:
-        - "<gray>Category: <yellow>{category}</yellow></gray>"
-        - "<gray>Page: <aqua>{page}</aqua> / <aqua>{max_page}</aqua></gray>"
-        - "<dark_gray>Experiment in stations to learn new dishes.</dark_gray>"
+        - "<i18n:menu.recipes_menu.overview_category>"
+        - "<i18n:menu.recipes_menu.overview_page>"
+        - "<i18n:menu.recipes_menu.overview_hint>"
 
   'F':
     type: ACTION
     item:
       material: "minecraft:cauldron"
-      name: "<green><bold>Ready to Cook</bold></green>"
+      name: "<i18n:menu.recipes_menu.ready>"
       lore:
-        - "<gray>Click to toggle filter: show only recipes</gray>"
-        - "<gray>you have the ingredients to craft now.</gray>"
+        - "<i18n:menu.recipes_menu.ready_lore_1>"
+        - "<i18n:menu.recipes_menu.ready_lore_2>"
     actions:
       - type: PLAYER_COMMAND
         target: "croppy recipes ready"
@@ -107,9 +107,9 @@ elements:
     type: ACTION
     item:
       material: "minecraft:compass"
-      name: "<aqua><bold>Search Recipes</bold></aqua>"
+      name: "<i18n:menu.recipes_menu.search>"
       lore:
-        - "<gray>Click to search recipes by name or ingredient.</gray>"
+        - "<i18n:menu.recipes_menu.search_lore>"
     actions:
       - type: PLAYER_COMMAND
         target: "croppy recipes search"

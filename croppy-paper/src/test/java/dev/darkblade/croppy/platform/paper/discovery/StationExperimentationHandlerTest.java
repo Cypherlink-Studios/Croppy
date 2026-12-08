@@ -153,6 +153,58 @@ class StationExperimentationHandlerTest {
         assertFalse(secondAttempt);
     }
 
+    @Test
+    @DisplayName("Localizes experimentation messages and recipe name in Spanish when PaperMessageService is configured")
+    void testLocalizedSpanishExperimentationMessages() {
+        dev.darkblade.croppy.core.i18n.DefaultMessageCatalog cat =
+                new dev.darkblade.croppy.core.i18n.DefaultMessageCatalog(
+                        dev.darkblade.croppy.api.i18n.LocaleRef.ES_ES,
+                        dev.darkblade.croppy.api.i18n.LocaleRef.EN_US);
+        cat.setCatalogs(Map.of(
+                dev.darkblade.croppy.api.i18n.LocaleRef.ES_ES, Map.of(
+                        "discovery.experiment.empty-inputs", "<gray>Coloca ingredientes en la estación.</gray>",
+                        "discovery.experiment.already-known", "<yellow>¡Ya conoces: <white><recipe></white>!</yellow>",
+                        "content.recipe.tomato_soup.name", "<red>Sopa de Tomate</red>"
+                )
+        ));
+        dev.darkblade.croppy.platform.paper.i18n.PaperMessageService msgService =
+                new dev.darkblade.croppy.platform.paper.i18n.PaperMessageService(
+                        cat, dev.darkblade.croppy.api.logging.NoOpCroppyLogger.INSTANCE);
+
+        StationExperimentationHandler localizedHandler = new StationExperimentationHandler(
+                recipeRegistry, discoveryEngine, storage, (p, r) -> {}, msgService);
+
+        List<String> esMessages = new ArrayList<>();
+        Player esPlayer = (Player) java.lang.reflect.Proxy.newProxyInstance(
+                Player.class.getClassLoader(),
+                new Class<?>[]{Player.class},
+                (proxy, method, args) -> switch (method.getName()) {
+                    case "getUniqueId" -> playerId;
+                    case "locale" -> java.util.Locale.forLanguageTag("es-ES");
+                    case "sendMessage" -> {
+                        if (args != null && args.length > 0 && args[0] instanceof net.kyori.adventure.text.Component c) {
+                            esMessages.add(net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText().serialize(c));
+                        }
+                        yield null;
+                    }
+                    default -> null;
+                }
+        );
+
+        // Empty inputs -> Spanish message
+        assertFalse(localizedHandler.handleExperimentation(esPlayer, potStation));
+        String emptyMsg = esMessages.get(0);
+        assertTrue(emptyMsg.contains("Coloca ingredientes"), "Got: " + emptyMsg);
+
+        // Discover then retry -> Spanish already-known with Spanish recipe name
+        storageComp.addInput(StoredItem.of(Key.of("croppy", "tomato"), 2));
+        assertTrue(localizedHandler.handleExperimentation(esPlayer, potStation));
+        esMessages.clear();
+        assertFalse(localizedHandler.handleExperimentation(esPlayer, potStation));
+        String alreadyMsg = esMessages.get(0);
+        assertTrue(alreadyMsg.contains("Ya conoces: Sopa de Tomate"), "Got: " + alreadyMsg);
+    }
+
     private static class TestRecipeKnowledgeStorage implements RecipeKnowledgeStorage {
         final Set<Key> saved = new HashSet<>();
 

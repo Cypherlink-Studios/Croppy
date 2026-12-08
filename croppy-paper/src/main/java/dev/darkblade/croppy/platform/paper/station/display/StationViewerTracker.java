@@ -938,7 +938,16 @@ public class StationViewerTracker {
             }
             if (statusText != null && dev.darkblade.croppy.core.i18n.I18nReferenceResolver.containsReference(statusText)) {
                 String localizedStatus = activeMsg.resolveInline(locale, ns, statusText);
-                effectiveCtx = displayCtx.with("status_message", localizedStatus);
+                effectiveCtx = effectiveCtx.with("status_message", localizedStatus);
+            }
+            Optional<Object> rawZoneObj = effectiveCtx.getVariable("thermal.zone")
+                    .or(() -> displayCtx.getVariable("thermal_zone"));
+            if (rawZoneObj.isPresent()) {
+                String rawZone = rawZoneObj.get().toString();
+                String localizedZone = activeMsg.resolveThermalZoneLabel(locale, rawZone);
+                effectiveCtx = effectiveCtx
+                        .with("thermal.zone", localizedZone)
+                        .with("thermal_zone", localizedZone);
             }
         }
         return ContextualTextFormatter.format(localizedFormat, effectiveCtx);

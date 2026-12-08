@@ -169,7 +169,7 @@ public class ItemCatalogController {
         Inventory inv = renderer.createInventory(holder);
 
         // Populate category tabs in row 0
-        populateCategoryTabs(inv, categorySlotIndexes, resolvedSession);
+        populateCategoryTabs(player, inv, categorySlotIndexes, resolvedSession);
 
         // Populate dynamic item slots in rows 1..4
         int startIndex = (currentPage - 1) * pageSize;
@@ -189,7 +189,7 @@ public class ItemCatalogController {
         player.openInventory(inv);
     }
 
-    private void populateCategoryTabs(Inventory inv, List<Integer> categorySlotIndexes, ItemCatalogSession session) {
+    private void populateCategoryTabs(Player player, Inventory inv, List<Integer> categorySlotIndexes, ItemCatalogSession session) {
         if (categorySlotIndexes.isEmpty()) {
             return;
         }
@@ -208,7 +208,7 @@ public class ItemCatalogController {
 
             if (catIndex < categories.size()) {
                 ItemCategory category = categories.get(catIndex);
-                ItemStack tabStack = renderCategoryTab(category, session.categoryKey());
+                ItemStack tabStack = renderCategoryTab(player, category, session.categoryKey());
                 inv.setItem(slot, tabStack);
             } else {
                 inv.setItem(slot, null);
@@ -216,7 +216,7 @@ public class ItemCatalogController {
         }
     }
 
-    private ItemStack renderCategoryTab(ItemCategory category, Key activeCategoryKey) {
+    ItemStack renderCategoryTab(Player player, ItemCategory category, Key activeCategoryKey) {
         Material material = Material.matchMaterial(category.iconMaterial());
         if (material == null || material.isAir()) {
             material = Material.CHEST;
@@ -225,7 +225,7 @@ public class ItemCatalogController {
         ItemStack stack = new ItemStack(material);
         ItemMeta meta = stack.getItemMeta();
         if (meta != null) {
-            meta.displayName(miniMessage.deserialize(category.displayName()));
+            meta.displayName(resolveItemCategoryDisplayName(player, category));
 
             List<Component> lore = new ArrayList<>();
             boolean isActive = category.key().equals(activeCategoryKey);
@@ -234,9 +234,21 @@ public class ItemCatalogController {
                     meta.addEnchant(Enchantment.UNBREAKING, 1, true);
                     meta.addItemFlags(ItemFlag.HIDE_ENCHANTS);
                 } catch (Exception ignored) {}
-                lore.add(miniMessage.deserialize("<green>✔ Currently Active Filter</green>"));
+                if (messageService != null) {
+                    for (Component line : messageService.renderLines(player, "catalog.filter.active")) {
+                        lore.add(line.decoration(TextDecoration.ITALIC, false));
+                    }
+                } else {
+                    lore.add(miniMessage.deserialize("<green>✔ Currently Active Filter</green>"));
+                }
             } else {
-                lore.add(miniMessage.deserialize("<gray>Click to filter items.</gray>"));
+                if (messageService != null) {
+                    for (Component line : messageService.renderLines(player, "catalog.filter.click")) {
+                        lore.add(line.decoration(TextDecoration.ITALIC, false));
+                    }
+                } else {
+                    lore.add(miniMessage.deserialize("<gray>Click to filter items.</gray>"));
+                }
             }
             meta.lore(lore);
 
@@ -246,6 +258,22 @@ public class ItemCatalogController {
         return stack;
     }
 
+    private Component resolveItemCategoryDisplayName(Player player, ItemCategory category) {
+        if (messageService == null) {
+            return miniMessage.deserialize(category.displayName());
+        }
+        dev.darkblade.croppy.api.i18n.LocaleRef locale = messageService.resolveLocale(player);
+        String contentResolved = messageService.resolveContentText(locale, "item_category", category.key(), "name", null);
+        if (contentResolved != null && !contentResolved.isBlank()) {
+            return miniMessage.deserialize(contentResolved);
+        }
+        Optional<Component> builtIn = messageService.renderIfPresent(player, "catalog.categories." + category.key().value());
+        if (builtIn.isPresent()) {
+            return builtIn.get();
+        }
+        return miniMessage.deserialize(messageService.resolveInline(locale, category.key().namespace(), category.displayName()));
+    }
+
     public ItemStack renderItemCard(Player player, ItemDefinition def) {
         ItemStack baseStack = itemFactory.createItemStack(def, 1);
         ItemStack card = baseStack.clone();
@@ -253,11 +281,16 @@ public class ItemCatalogController {
         if (meta != null) {
             List<Component> lore = meta.hasLore() ? new ArrayList<>(meta.lore()) : new ArrayList<>();
             if (messageService != null) {
-                lore.add(messageService.render(player, "catalog.shortcuts.separator").decoration(TextDecoration.ITALIC, false));
-                lore.add(messageService.render(player, "catalog.shortcuts.left-click").decoration(TextDecoration.ITALIC, false));
-                lore.add(messageService.render(player, "catalog.shortcuts.right-click").decoration(TextDecoration.ITALIC, false));
-                lore.add(messageService.render(player, "catalog.shortcuts.shift-click").decoration(TextDecoration.ITALIC, false));
-                lore.add(messageService.render(player, "catalog.shortcuts.drop").decoration(TextDecoration.ITALIC, false));
+                for (String key : List.of(
+                        "catalog.shortcuts.separator",
+                        "catalog.shortcuts.left-click",
+                        "catalog.shortcuts.right-click",
+                        "catalog.shortcuts.shift-click",
+                        "catalog.shortcuts.drop")) {
+                    for (Component line : messageService.renderLines(player, key)) {
+                        lore.add(line.decoration(TextDecoration.ITALIC, false));
+                    }
+                }
             } else {
                 lore.add(miniMessage.deserialize("<dark_gray>------------------------</dark_gray>"));
                 lore.add(miniMessage.deserialize("<yellow>• Left-Click:</yellow> <gray>Give 1x</gray>"));

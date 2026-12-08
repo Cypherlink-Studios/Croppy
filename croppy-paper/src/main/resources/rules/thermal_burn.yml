@@ -12,4 +12,4 @@ actions:
   - type: "PLAY_SOUND"
     sound: "croppy:station.burn_hand"
   - type: "SEND_MESSAGE"
-    message: "<red>The cookware is scorching hot! You burned your bare hands.</red>"
+    message: "<i18n:rule.thermal_burn.message>"

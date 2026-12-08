@@ -371,7 +371,8 @@ public class CompendiumMenuController {
         for (StoredItem input : recipe.inputRequirements()) {
             if (input.itemKey().asString().toLowerCase(Locale.ROOT).contains(query)) return true;
             Component name = resolveItemDisplayName(player, input.itemKey());
-            String plainName = miniMessage.stripTags(miniMessage.serialize(name)).toLowerCase(Locale.ROOT);
+            String plainName = net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer
+                    .plainText().serialize(name).toLowerCase(Locale.ROOT);
             if (plainName.contains(query)) return true;
         }
         return false;
@@ -948,7 +949,7 @@ public class CompendiumMenuController {
                     ? messageService.resolveItemDisplayName(player, itemDef)
                     : miniMessage.deserialize(itemDef.displayName());
         }
-        return Component.text(PaperMessageService.humanizeKey(itemKey.value()));
+        return PaperMessageService.resolveVanillaItemName(itemKey);
     }
 
     private Component resolveStationDisplayNameComponent(Player player, Key stationKey) {

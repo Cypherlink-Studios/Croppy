@@ -20,9 +20,9 @@ elements:
     type: ACTION
     item:
       material: "minecraft:arrow"
-      name: "<yellow><bold>« Previous Categories</bold></yellow>"
+      name: "<i18n:menu.items_menu.prev_categories>"
       lore:
-        - "<gray>Scroll categories left.</gray>"
+        - "<i18n:menu.items_menu.prev_categories_lore>"
     actions:
       - type: PLAYER_COMMAND
         target: "croppy items catprev"
@@ -31,9 +31,9 @@ elements:
     type: ACTION
     item:
       material: "minecraft:arrow"
-      name: "<yellow><bold>Next Categories »</bold></yellow>"
+      name: "<i18n:menu.items_menu.next_categories>"
       lore:
-        - "<gray>Scroll categories right.</gray>"
+        - "<i18n:menu.items_menu.next_categories_lore>"
     actions:
       - type: PLAYER_COMMAND
         target: "croppy items catnext"
@@ -53,7 +53,7 @@ elements:
     type: ACTION
     item:
       material: "minecraft:arrow"
-      name: "<yellow><bold>Previous Page</bold></yellow>"
+      name: "<i18n:menu.items_menu.prev_page>"
     actions:
       - type: PLAYER_COMMAND
         target: "croppy items prev"
@@ -62,7 +62,7 @@ elements:
     type: ACTION
     item:
       material: "minecraft:arrow"
-      name: "<yellow><bold>Next Page</bold></yellow>"
+      name: "<i18n:menu.items_menu.next_page>"
     actions:
       - type: PLAYER_COMMAND
         target: "croppy items next"
@@ -71,19 +71,19 @@ elements:
     type: STATUS
     item:
       material: "minecraft:knowledge_book"
-      name: "<gold><bold>Catalog Overview</bold></gold>"
+      name: "<i18n:menu.items_menu.overview>"
       lore:
-        - "<gray>Category: <yellow>{category}</yellow></gray>"
-        - "<gray>Page: <aqua>{page}</aqua> / <aqua>{max_page}</aqua></gray>"
-        - "<gray>Total Items: <green>{total_items}</green></gray>"
+        - "<i18n:menu.items_menu.overview_category>"
+        - "<i18n:menu.items_menu.overview_page>"
+        - "<i18n:menu.items_menu.overview_total>"
 
   'Q':
     type: ACTION
     item:
       material: "minecraft:compass"
-      name: "<aqua><bold>Search Items</bold></aqua>"
+      name: "<i18n:menu.items_menu.search>"
       lore:
-        - "<gray>Click to search items by name or ID.</gray>"
+        - "<i18n:menu.items_menu.search_lore>"
     actions:
       - type: PLAYER_COMMAND
         target: "croppy items search"
@@ -92,9 +92,9 @@ elements:
     type: ACTION
     item:
       material: "minecraft:milk_bucket"
-      name: "<red><bold>Clear Filters</bold></red>"
+      name: "<i18n:menu.items_menu.clear>"
       lore:
-        - "<gray>Click to reset category and search filter.</gray>"
+        - "<i18n:menu.items_menu.clear_lore>"
     actions:
       - type: PLAYER_COMMAND
         target: "croppy items clear"

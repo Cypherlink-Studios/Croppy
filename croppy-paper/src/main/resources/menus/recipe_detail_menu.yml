@@ -20,9 +20,9 @@ elements:
     type: ACTION
     item:
       material: "minecraft:arrow"
-      name: "<yellow><bold>Back to Compendium</bold></yellow>"
+      name: "<i18n:menu.recipe_detail_menu.back>"
       lore:
-        - "<gray>Click to return to your recipe collection.</gray>"
+        - "<i18n:menu.recipe_detail_menu.back_lore>"
     actions:
       - type: PLAYER_COMMAND
         target: "croppy recipes back"
@@ -30,25 +30,25 @@ elements:
     type: DECORATION
     item:
       material: "minecraft:bamboo_hanging_sign"
-      name: "<gold><bold>The Result</bold></gold>"
+      name: "<i18n:menu.recipe_detail_menu.result>"
       lore:
-        - "<gray>The final <u>output</u></gray>"
+        - "<i18n:menu.recipe_detail_menu.result_lore_1>"
         - ""
-        - "<gray>Was it worth it?</gray>"
+        - "<i18n:menu.recipe_detail_menu.result_lore_2>"
   'Q':
     type: DECORATION
     item:
       material: "minecraft:spruce_sign"
-      name: "<blue><bold>Inputs</bold></blue>"
+      name: "<i18n:menu.recipe_detail_menu.inputs>"
       lore:
-        - "<gray>The <u>ingredients</u> list</gray>"
+        - "<i18n:menu.recipe_detail_menu.inputs_lore>"
   'Y':
     type: DECORATION
     item:
       material: "minecraft:birch_sign"
-      name: "<blue><bold>Steps</bold></blue>"
+      name: "<i18n:menu.recipe_detail_menu.steps>"
       lore:
-        - "<gray>The <u>cooking steps</u></gray>"
+        - "<i18n:menu.recipe_detail_menu.steps_lore>"
 
   'R':
     type: DECORATION
@@ -60,7 +60,7 @@ elements:
     type: DECORATION
     item:
       material: "minecraft:crafting_table"
-      name: "<aqua><bold>Station: {station.name}</bold></aqua>"
+      name: "<i18n:menu.recipe_detail_menu.station_label>"
 
   'I':
     type: DECORATION
@@ -72,49 +72,49 @@ elements:
     type: DECORATION
     item:
       material: "minecraft:clock"
-      name: "<gray>Phase 1</gray>"
+      name: "<i18n:menu.recipe_detail_menu.phase_1>"
 
   '2':
     type: DECORATION
     item:
       material: "minecraft:clock"
-      name: "<gray>Phase 2</gray>"
+      name: "<i18n:menu.recipe_detail_menu.phase_2>"
 
   '3':
     type: DECORATION
     item:
       material: "minecraft:clock"
-      name: "<gray>Phase 3</gray>"
+      name: "<i18n:menu.recipe_detail_menu.phase_3>"
 
   '4':
     type: DECORATION
     item:
       material: "minecraft:clock"
-      name: "<gray>Phase 4</gray>"
+      name: "<i18n:menu.recipe_detail_menu.phase_4>"
 
   '5':
     type: DECORATION
     item:
       material: "minecraft:clock"
-      name: "<gray>Phase 5</gray>"
+      name: "<i18n:menu.recipe_detail_menu.phase_5>"
 
   '6':
     type: DECORATION
     item:
       material: "minecraft:clock"
-      name: "<gray>Phase 6</gray>"
+      name: "<i18n:menu.recipe_detail_menu.phase_6>"
 
   '7':
     type: DECORATION
     item:
       material: "minecraft:clock"
-      name: "<gray>Phase 7</gray>"
+      name: "<i18n:menu.recipe_detail_menu.phase_7>"
 
   '?':
     type: DECORATION
     item:
       material: "minecraft:knowledge_book"
-      name: "<gold><bold>Preparation Overview</bold></gold>"
+      name: "<i18n:menu.recipe_detail_menu.overview>"
       lore:
-        - "<gray>Follow cooking phases in sequential order.</gray>"
-        - "<dark_gray>Maintain workstation temperatures to prevent spoiling.</dark_gray>"
+        - "<i18n:menu.recipe_detail_menu.overview_lore_1>"
+        - "<i18n:menu.recipe_detail_menu.overview_lore_2>"
