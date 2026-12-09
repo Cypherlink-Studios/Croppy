@@ -114,6 +114,7 @@ pdc:
 | `glow` | Boolean | No | Applies an enchantment glint without showing enchantments. |
 | `flags` | List of Strings | No | ItemFlags applied to hide vanilla tooltips (e.g., `HIDE_ATTRIBUTES`). |
 | `pdc` | Map<String, String> | No | Custom persistent String tags written to the item's `PersistentDataContainer`. |
+| `vanilla-interactions` | Map<String, Boolean> | No | Optional per-item overrides for safe-by-default vanilla interaction guards (`block-place`, `block-throw`, `block-tool-use`, `block-entity-interact`, `block-undeclared-consume`). Overridden by `config.yml`. |
 
 ---
 

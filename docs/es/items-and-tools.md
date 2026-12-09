@@ -114,6 +114,7 @@ pdc:
 | `glow` | Booleano | No | Aplica brillo de encantamiento sin mostrar encantamientos. |
 | `flags` | Lista de Strings | No | ItemFlags para ocultar tooltips vanilla (ej. `HIDE_ATTRIBUTES`). |
 | `pdc` | Map<String, String> | No | Metadatos persistentes String guardados en el `PersistentDataContainer`. |
+| `vanilla-interactions` | Map<String, Boolean> | No | Sobrescrituras opcionales por ítem para el bloqueo safe-by-default de interacciones vanilla (`block-place`, `block-throw`, `block-tool-use`, `block-entity-interact`, `block-undeclared-consume`). Precedido por `config.yml`. |
 
 ---
 

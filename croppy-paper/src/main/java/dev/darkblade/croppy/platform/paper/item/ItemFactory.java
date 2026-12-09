@@ -17,6 +17,7 @@ import dev.darkblade.croppy.api.item.ItemRegistry;
 import dev.darkblade.croppy.api.item.PdcTagType;
 import dev.darkblade.croppy.api.item.PdcTagValue;
 import dev.darkblade.croppy.api.item.UseAnimation;
+import dev.darkblade.croppy.api.item.VanillaInteractionType;
 import dev.darkblade.croppy.api.logging.CroppyLogger;
 import dev.darkblade.croppy.api.logging.JulCroppyLogger;
 import dev.darkblade.croppy.api.logging.LogChannel;
@@ -24,6 +25,7 @@ import dev.darkblade.croppy.api.logging.NoOpCroppyLogger;
 import dev.darkblade.croppy.api.station.StoredItem;
 import dev.darkblade.croppy.api.station.visual.StationModelOverride;
 import dev.darkblade.croppy.core.i18n.I18nReferenceResolver;
+import dev.darkblade.croppy.core.item.VanillaInteractionPolicy;
 import dev.darkblade.croppy.platform.paper.i18n.MiniMessageTranslatableCompiler;
 import dev.darkblade.croppy.platform.paper.i18n.PaperMessageService;
 import io.papermc.paper.datacomponent.DataComponentTypes;
@@ -79,6 +81,7 @@ public class ItemFactory {
     private volatile boolean autoLoreEnabled = false;
     private volatile PaperMessageService messageService;
     private volatile ItemLocaleMode itemLocaleMode = ItemLocaleMode.SERVER_DEFAULT;
+    private volatile VanillaInteractionPolicy vanillaInteractionPolicy = VanillaInteractionPolicy.defaults();
 
     public ItemFactory(Plugin plugin, ItemRegistry itemRegistry) {
         this(plugin, (plugin != null ? plugin.getServer() : null), itemRegistry);
@@ -139,6 +142,16 @@ public class ItemFactory {
 
     public ItemLocaleMode getItemLocaleMode() {
         return itemLocaleMode;
+    }
+
+    public void setVanillaInteractionPolicy(VanillaInteractionPolicy vanillaInteractionPolicy) {
+        this.vanillaInteractionPolicy = vanillaInteractionPolicy != null
+                ? vanillaInteractionPolicy
+                : VanillaInteractionPolicy.defaults();
+    }
+
+    public VanillaInteractionPolicy getVanillaInteractionPolicy() {
+        return vanillaInteractionPolicy;
     }
 
     public NamespacedKey getPaintingVariantKey() {
@@ -205,6 +218,9 @@ public class ItemFactory {
 
         item.setItemMeta(meta);
         applyConsumableDataComponents(item, definition, quality);
+        if (shouldStripUndeclaredConsumable(definition)) {
+            stripUndeclaredConsumableDataComponents(item, definition.key());
+        }
         return item;
     }
 
@@ -359,7 +375,10 @@ public class ItemFactory {
         return 64;
     }
 
-    private Optional<ConsumableProperties> resolveContributorConsumableProperties(StoredItem stored) {
+    public Optional<ConsumableProperties> resolveContributorConsumableProperties(StoredItem stored) {
+        if (stored == null) {
+            return Optional.empty();
+        }
         for (ItemMetadataContributor contributor : matchingContributors(stored)) {
             Optional<ConsumableProperties> resolved = contributor.resolveConsumableProperties(stored);
             if (resolved != null && resolved.isPresent()) {
@@ -931,6 +950,33 @@ public class ItemFactory {
         } catch (Throwable t) {
             logger.debug(LogChannel.CORE, () ->
                     "Skipped MAX_STACK_SIZE DataComponent application: " + t.getMessage());
+        }
+    }
+
+    /**
+     * Returns whether native vanilla FOOD/CONSUMABLE Data Components should be stripped for
+     * {@code definition} under the active {@link VanillaInteractionPolicy}.
+     */
+    public boolean shouldStripUndeclaredConsumable(ItemDefinition definition) {
+        return definition != null
+                && definition.getConsumableProperties().isEmpty()
+                && vanillaInteractionPolicy.isBlocked(definition, VanillaInteractionType.UNDECLARED_CONSUME);
+    }
+
+    /**
+     * Strips native vanilla FOOD and CONSUMABLE Data Components from a non-consumable custom item
+     * so clients do not initiate vanilla eating/drinking animations.
+     */
+    public void stripUndeclaredConsumableDataComponents(ItemStack item, Key itemKey) {
+        if (item == null) {
+            return;
+        }
+        try {
+            item.unsetData(DataComponentTypes.FOOD);
+            item.unsetData(DataComponentTypes.CONSUMABLE);
+        } catch (Throwable t) {
+            logger.debug(LogChannel.CORE, () ->
+                    "Skipped stripping FOOD/CONSUMABLE DataComponents for " + itemKey + ": " + t.getMessage());
         }
     }
 

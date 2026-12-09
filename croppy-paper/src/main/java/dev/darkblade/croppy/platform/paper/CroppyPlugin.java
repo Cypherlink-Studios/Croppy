@@ -645,6 +645,14 @@ public class CroppyPlugin extends JavaPlugin {
                 new dev.darkblade.croppy.platform.paper.painting.PaperPaintingListener(
                         this.itemFactory, this.messageService, this.croppyLogger),
                 this);
+        pm.registerEvents(
+                new dev.darkblade.croppy.platform.paper.listener.VanillaItemInteractionListener(
+                        this.itemFactory,
+                        core.getItemRegistry(),
+                        core.getSpeciesRegistry(),
+                        core.getStationRegistry(),
+                        () -> this.pluginConfig.getVanillaInteractionPolicy()),
+                this);
         pm.registerEvents(new TimeSkipListener(this.dailyTransitionService), this);
 
         FertilizerListener fertilizerListener = new FertilizerListener(this.fertilizerService, core.getCropManager(),
@@ -1132,6 +1140,7 @@ public class CroppyPlugin extends JavaPlugin {
         this.itemFactory.setAutoLoreEnabled(this.pluginConfig.isConsumablesAutoLore());
         this.itemFactory.setMessageService(this.messageService);
         this.itemFactory.setItemLocaleMode(this.pluginConfig.getItemLocaleMode());
+        this.itemFactory.setVanillaInteractionPolicy(this.pluginConfig.getVanillaInteractionPolicy());
         if (this.stationStorage instanceof dev.darkblade.croppy.platform.paper.storage.PdcStationStorage pdcStorage) {
             pdcStorage.setMaxStackSizeResolver(this.itemFactory::resolveMaxStackSize);
         }
@@ -1435,6 +1444,7 @@ public class CroppyPlugin extends JavaPlugin {
         if (this.itemFactory != null) {
             this.itemFactory.setMessageService(this.messageService);
             this.itemFactory.setItemLocaleMode(this.pluginConfig.getItemLocaleMode());
+            this.itemFactory.setVanillaInteractionPolicy(this.pluginConfig.getVanillaInteractionPolicy());
         }
         if (this.addonManager != null) {
             this.addonManager.setExtractionPolicy(this.pluginConfig.getAddonExtractionPolicy());
@@ -1490,6 +1500,7 @@ public class CroppyPlugin extends JavaPlugin {
         if (this.itemFactory != null) {
             this.itemFactory.setMessageService(this.messageService);
             this.itemFactory.setItemLocaleMode(this.pluginConfig.getItemLocaleMode());
+            this.itemFactory.setVanillaInteractionPolicy(this.pluginConfig.getVanillaInteractionPolicy());
         }
 
         int addonsReloaded = 0;

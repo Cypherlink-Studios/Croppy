@@ -145,6 +145,32 @@ crafting:
 
 The Crop Inspector tool (`croppy:inspection_tool`) is defined through Croppy's centralized **Item Registry** in `plugins/Croppy/items/tools/inspector.yml` (using base material `minecraft:stick` to avoid conflicts with administrative navigation wands). To customize its material, display name, item model, or lore, edit its YAML definition directly or consult the [Items & Tools Guide](./items-and-tools.md).
 
+### Vanilla Interaction Protection (`items.vanilla-interactions`)
+
+Custom Croppy and addon items often reuse vanilla base materials (such as `minecraft:sweet_berries`, `minecraft:potato`, `minecraft:snowball`, or `minecraft:glass_bottle`) as visual carriers for 1.21.4+ `item-model` assets. Croppy enforces a **safe-by-default** guard so these items do not trigger unintended vanilla behaviors:
+
+```yaml
+items:
+  vanilla-interactions:
+    block-place: true
+    block-throw: true
+    block-tool-use: true
+    block-entity-interact: true
+    block-undeclared-consume: true
+    overrides: {}
+    # Example:
+    # overrides:
+    #   brewery:grape:
+    #     block-place: false
+```
+
+* **`block-place`**: Prevents placing custom items as vanilla blocks or plants (registered crop seeds, crafting stations, and custom paintings are automatically exempted).
+* **`block-throw`**: Prevents launching projectiles from throwable base materials (e.g., `snowball`-backed dishes).
+* **`block-tool-use`**: Prevents unhandled vanilla tool/block side effects (bone meal, hoe tilling, shears, glass bottle water filling, and composter insertion) while preserving Croppy listeners and chest/door access.
+* **`block-entity-interact`**: Prevents feeding, breeding, or shearing mobs with custom items.
+* **`block-undeclared-consume`**: Strips native `FOOD`/`CONSUMABLE` Data Components in `ItemFactory` (and cancels legacy consumption events) for custom items that do not declare `food`, `consumable`, or `effects`.
+* **`overrides`**: Per-item boolean overrides keyed by namespaced item ID. Precedence: **Croppy mechanical exceptions > `config.yml` overrides > `items/*.yml` overrides > global defaults**.
+
 ---
 
 ## 7. Custom Consumables & Status Effects (`consumables`)

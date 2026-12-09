@@ -817,4 +817,39 @@ class ItemFactoryTest {
         assertEquals("winery:vineyard_harvest", pdcMap.get(itemFactory.getPaintingVariantKey()));
         assertEquals(paintingKey, itemFactory.extractPaintingVariant(metaProxy).orElseThrow());
     }
+
+    @Test
+    @DisplayName("shouldStripUndeclaredConsumable respects consumable properties and VanillaInteractionPolicy overrides")
+    void testShouldStripUndeclaredConsumable() {
+        Key grapeKey = Key.of("brewery", "grape");
+        ItemDefinition nonConsumable = new ItemDefinition(
+                grapeKey, "ingredients", "minecraft:sweet_berries", 0, null, null,
+                "Orchard Grapes", List.of(), Map.of(), null, null, Map.of()
+        );
+        ItemDefinition yamlAllowed = new ItemDefinition(
+                grapeKey, "ingredients", "minecraft:sweet_berries", 0, null, null,
+                "Orchard Grapes", List.of(), Map.of(), null, null,
+                Map.of(dev.darkblade.croppy.api.item.VanillaInteractionType.UNDECLARED_CONSUME, false)
+        );
+        ItemDefinition declaredConsumable = new ItemDefinition(
+                Key.of("croppy_cuisine", "garlic"), "ingredients", "minecraft:potato", 0, null, null,
+                "Garlic", List.of(), Map.of(),
+                new dev.darkblade.croppy.api.item.ConsumableProperties(
+                        new dev.darkblade.croppy.api.item.FoodProperties(1, 0.5f, false,
+                                dev.darkblade.croppy.api.item.QualityScaling.NONE),
+                        1.6f, dev.darkblade.croppy.api.item.UseAnimation.EAT, null, true, null, null, List.of()
+                ),
+                null, Map.of()
+        );
+
+        assertTrue(itemFactory.shouldStripUndeclaredConsumable(nonConsumable));
+        assertFalse(itemFactory.shouldStripUndeclaredConsumable(yamlAllowed));
+        assertFalse(itemFactory.shouldStripUndeclaredConsumable(declaredConsumable));
+
+        itemFactory.setVanillaInteractionPolicy(new dev.darkblade.croppy.core.item.VanillaInteractionPolicy(
+                Map.of(dev.darkblade.croppy.api.item.VanillaInteractionType.UNDECLARED_CONSUME, false),
+                Map.of()
+        ));
+        assertFalse(itemFactory.shouldStripUndeclaredConsumable(nonConsumable));
+    }
 }

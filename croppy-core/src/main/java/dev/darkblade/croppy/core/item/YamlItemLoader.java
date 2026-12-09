@@ -9,6 +9,7 @@ import dev.darkblade.croppy.api.item.ItemDefinition;
 import dev.darkblade.croppy.api.item.ItemRegistry;
 import dev.darkblade.croppy.api.item.QualityScaling;
 import dev.darkblade.croppy.api.item.UseAnimation;
+import dev.darkblade.croppy.api.item.VanillaInteractionType;
 import dev.darkblade.croppy.api.logging.CroppyLogger;
 import dev.darkblade.croppy.api.logging.JulCroppyLogger;
 import dev.darkblade.croppy.api.logging.LogChannel;
@@ -24,6 +25,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
@@ -194,6 +196,10 @@ public class YamlItemLoader {
             }
         }
 
+        // 10. Optional Per-Item Vanilla Interaction Overrides
+        Map<VanillaInteractionType, Boolean> vanillaInteractionOverrides =
+                parseVanillaInteractionOverrides(root, itemMap, sourceName, log);
+
         return new ItemDefinition(
                 key,
                 category.toLowerCase(Locale.ROOT),
@@ -205,7 +211,8 @@ public class YamlItemLoader {
                 lore,
                 pdcProperties,
                 consumableProperties,
-                paintingVariant
+                paintingVariant,
+                vanillaInteractionOverrides
         );
     }
 
@@ -501,6 +508,56 @@ public class YamlItemLoader {
             return UseAnimation.DRINK;
         }
         return UseAnimation.EAT;
+    }
+
+    private Map<VanillaInteractionType, Boolean> parseVanillaInteractionOverrides(
+            Map<String, Object> root,
+            Map<String, Object> itemMap,
+            String sourceName,
+            CroppyLogger log
+    ) {
+        Map<String, Object> section = findMap(root, itemMap, "vanilla-interactions", "vanilla_interactions");
+        if (section == null || section.isEmpty()) {
+            return Map.of();
+        }
+        EnumMap<VanillaInteractionType, Boolean> overrides = new EnumMap<>(VanillaInteractionType.class);
+        for (Map.Entry<String, Object> entry : section.entrySet()) {
+            String rawKey = entry.getKey();
+            if (rawKey == null || rawKey.isBlank() || entry.getValue() == null) {
+                continue;
+            }
+            VanillaInteractionType.fromConfigKey(rawKey).ifPresentOrElse(
+                    type -> {
+                        Boolean parsed = parseStrictBoolean(entry.getValue());
+                        if (parsed != null) {
+                            overrides.put(type, parsed);
+                        } else {
+                            log.warn(LogChannel.LOADER,
+                                    "Invalid boolean value '" + entry.getValue() + "' for vanilla-interactions."
+                                            + rawKey + " in " + sourceName + "; ignored.");
+                        }
+                    },
+                    () -> log.warn(LogChannel.LOADER,
+                            "Unknown vanilla-interactions key '" + rawKey + "' in " + sourceName + "; ignored.")
+            );
+        }
+        return overrides.isEmpty() ? Map.of() : Collections.unmodifiableMap(overrides);
+    }
+
+    private static Boolean parseStrictBoolean(Object val) {
+        if (val instanceof Boolean b) {
+            return b;
+        }
+        if (val != null) {
+            String s = val.toString().trim().toLowerCase(Locale.ROOT);
+            if ("true".equals(s)) {
+                return Boolean.TRUE;
+            }
+            if ("false".equals(s)) {
+                return Boolean.FALSE;
+            }
+        }
+        return null;
     }
 
     private static Key parseNamespacedKey(String raw, String defaultNamespace) {

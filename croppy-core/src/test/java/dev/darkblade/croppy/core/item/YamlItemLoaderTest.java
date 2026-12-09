@@ -309,4 +309,31 @@ class YamlItemLoaderTest {
                 new ByteArrayInputStream(nestedYaml.getBytes(StandardCharsets.UTF_8)), "misc", "cellar_frame.yml");
         assertEquals(Key.of("winery", "cellar_portrait"), nestedDef.getPaintingVariant().orElseThrow());
     }
+
+    @Test
+    @DisplayName("Load optional vanilla-interactions overrides and ignore unknown keys with warning")
+    void testVanillaInteractionOverrides() {
+        String yaml = """
+                id: "brewery:grape"
+                material: "minecraft:sweet_berries"
+                vanilla-interactions:
+                  block-place: false
+                  block_entity_interact: false
+                  unknown-toggle: true
+                """;
+
+        ItemDefinition def = loader.load(
+                new ByteArrayInputStream(yaml.getBytes(StandardCharsets.UTF_8)), "ingredients", "grape.yml");
+        assertEquals(2, def.vanillaInteractionOverrides().size());
+        assertEquals(Boolean.FALSE, def.vanillaInteractionOverrides().get(dev.darkblade.croppy.api.item.VanillaInteractionType.PLACE));
+        assertEquals(Boolean.FALSE, def.vanillaInteractionOverrides().get(dev.darkblade.croppy.api.item.VanillaInteractionType.ENTITY_INTERACT));
+
+        String omitted = """
+                id: "brewery:hops"
+                material: "minecraft:kelp"
+                """;
+        ItemDefinition omittedDef = loader.load(
+                new ByteArrayInputStream(omitted.getBytes(StandardCharsets.UTF_8)), "ingredients", "hops.yml");
+        assertTrue(omittedDef.vanillaInteractionOverrides().isEmpty());
+    }
 }

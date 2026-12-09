@@ -3,6 +3,8 @@ package dev.darkblade.croppy.api.item;
 import dev.darkblade.croppy.api.identifier.Key;
 import dev.darkblade.croppy.api.identifier.Keyed;
 
+import java.util.Collections;
+import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -22,6 +24,7 @@ import java.util.Optional;
  * @param pdcProperties arbitrary persistent data key-value properties configured in YAML
  * @param consumableProperties optional food, consumption behavior, and effect properties
  * @param paintingVariant optional custom painting variant key bound to {@code minecraft:painting} items
+ * @param vanillaInteractionOverrides optional per-item vanilla interaction blocking overrides
  */
 public record ItemDefinition(
         Key key,
@@ -34,7 +37,8 @@ public record ItemDefinition(
         List<String> lore,
         Map<String, String> pdcProperties,
         ConsumableProperties consumableProperties,
-        Key paintingVariant
+        Key paintingVariant,
+        Map<VanillaInteractionType, Boolean> vanillaInteractionOverrides
 ) implements Keyed {
 
     public ItemDefinition {
@@ -43,6 +47,36 @@ public record ItemDefinition(
         Objects.requireNonNull(materialKey, "materialKey cannot be null");
         lore = (lore == null) ? List.of() : List.copyOf(lore);
         pdcProperties = (pdcProperties == null) ? Map.of() : Map.copyOf(pdcProperties);
+        if (vanillaInteractionOverrides == null || vanillaInteractionOverrides.isEmpty()) {
+            vanillaInteractionOverrides = Map.of();
+        } else {
+            EnumMap<VanillaInteractionType, Boolean> copy = new EnumMap<>(VanillaInteractionType.class);
+            for (Map.Entry<VanillaInteractionType, Boolean> entry : vanillaInteractionOverrides.entrySet()) {
+                if (entry.getKey() != null && entry.getValue() != null) {
+                    copy.put(entry.getKey(), entry.getValue());
+                }
+            }
+            vanillaInteractionOverrides = copy.isEmpty() ? Map.of() : Collections.unmodifiableMap(copy);
+        }
+    }
+
+    /**
+     * Backward-compatible constructor without {@code vanillaInteractionOverrides}.
+     */
+    public ItemDefinition(
+            Key key,
+            String category,
+            String materialKey,
+            int customModelData,
+            Key itemModel,
+            String skullTexture,
+            String displayName,
+            List<String> lore,
+            Map<String, String> pdcProperties,
+            ConsumableProperties consumableProperties,
+            Key paintingVariant
+    ) {
+        this(key, category, materialKey, customModelData, itemModel, skullTexture, displayName, lore, pdcProperties, consumableProperties, paintingVariant, Map.of());
     }
 
     /**

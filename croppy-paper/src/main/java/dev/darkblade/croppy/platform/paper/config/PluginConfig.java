@@ -1,6 +1,8 @@
 package dev.darkblade.croppy.platform.paper.config;
 
 import dev.darkblade.croppy.api.glyph.GlyphDisplayMode;
+import dev.darkblade.croppy.api.identifier.Key;
+import dev.darkblade.croppy.api.item.VanillaInteractionType;
 import dev.darkblade.croppy.api.sound.SoundPlaybackMode;
 import dev.darkblade.croppy.api.i18n.ItemLocaleMode;
 import dev.darkblade.croppy.api.logging.CroppyLogger;
@@ -9,6 +11,7 @@ import dev.darkblade.croppy.api.logging.LogLevel;
 import dev.darkblade.croppy.api.logging.NoOpCroppyLogger;
 import dev.darkblade.croppy.core.addon.AddonExtractionPolicy;
 import dev.darkblade.croppy.core.addon.AddonResourceCategory;
+import dev.darkblade.croppy.core.item.VanillaInteractionPolicy;
 import dev.darkblade.croppy.platform.paper.logging.LogStyle;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.FileConfiguration;
@@ -35,6 +38,7 @@ public class PluginConfig {
     private String defaultLocale = "en-US";
     private ItemLocaleMode itemLocaleMode = ItemLocaleMode.SERVER_DEFAULT;
     private AddonExtractionPolicy addonExtractionPolicy = AddonExtractionPolicy.defaults();
+    private VanillaInteractionPolicy vanillaInteractionPolicy = VanillaInteractionPolicy.defaults();
 
     // Integrations
     private boolean worldGuardEnabled = true;
@@ -113,6 +117,8 @@ public class PluginConfig {
         this.defaultLocale = (rawLocale != null && !rawLocale.isBlank()) ? rawLocale.trim() : "en-US";
         this.itemLocaleMode = ItemLocaleMode.parse(config.getString("locale.item-mode", "SERVER_DEFAULT"));
         this.addonExtractionPolicy = parseAddonExtractionPolicy(config.getConfigurationSection("addons.extraction"));
+        this.vanillaInteractionPolicy = parseVanillaInteractionPolicy(
+                config.getConfigurationSection("items.vanilla-interactions"), log);
 
         // Integrations configuration
         this.worldGuardEnabled = config.getBoolean("integrations.worldguard.enabled", true);
@@ -248,6 +254,56 @@ public class PluginConfig {
 
     public AddonExtractionPolicy getAddonExtractionPolicy() {
         return addonExtractionPolicy;
+    }
+
+    public VanillaInteractionPolicy getVanillaInteractionPolicy() {
+        return vanillaInteractionPolicy;
+    }
+
+    private static VanillaInteractionPolicy parseVanillaInteractionPolicy(
+            ConfigurationSection section,
+            CroppyLogger log
+    ) {
+        if (section == null) {
+            return VanillaInteractionPolicy.defaults();
+        }
+        Map<VanillaInteractionType, Boolean> globals = new EnumMap<>(VanillaInteractionType.class);
+        for (VanillaInteractionType type : VanillaInteractionType.values()) {
+            globals.put(type, section.getBoolean(type.configKey(), true));
+        }
+
+        Map<Key, Map<VanillaInteractionType, Boolean>> overrides = new HashMap<>();
+        ConfigurationSection overridesSec = section.getConfigurationSection("overrides");
+        if (overridesSec != null) {
+            for (String rawItemId : overridesSec.getKeys(false)) {
+                ConfigurationSection itemSec = overridesSec.getConfigurationSection(rawItemId);
+                if (itemSec == null) {
+                    continue;
+                }
+                Key itemKey;
+                try {
+                    String trimmed = rawItemId.trim();
+                    itemKey = trimmed.contains(":") ? Key.parse(trimmed) : Key.of(Key.DEFAULT_NAMESPACE, trimmed);
+                } catch (IllegalArgumentException e) {
+                    log.warn(LogChannel.CORE,
+                            "Invalid item key '" + rawItemId + "' under items.vanilla-interactions.overrides; ignored.");
+                    continue;
+                }
+                Map<VanillaInteractionType, Boolean> perItem = new EnumMap<>(VanillaInteractionType.class);
+                for (String rawKey : itemSec.getKeys(false)) {
+                    VanillaInteractionType.fromConfigKey(rawKey).ifPresentOrElse(
+                            type -> perItem.put(type, itemSec.getBoolean(rawKey)),
+                            () -> log.warn(LogChannel.CORE,
+                                    "Unknown items.vanilla-interactions override key '" + rawKey
+                                            + "' for item '" + rawItemId + "'; ignored.")
+                    );
+                }
+                if (!perItem.isEmpty()) {
+                    overrides.put(itemKey, perItem);
+                }
+            }
+        }
+        return new VanillaInteractionPolicy(globals, overrides);
     }
 
     private static AddonExtractionPolicy parseAddonExtractionPolicy(ConfigurationSection section) {

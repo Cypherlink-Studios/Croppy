@@ -145,6 +145,32 @@ crafting:
 
 La herramienta de inspección (`croppy:inspection_tool`) se define de forma modular a través del **Registro de Ítems** en `plugins/Croppy/items/tools/inspector.yml` (utilizando el material base neutro `minecraft:stick` para evitar conflictos con varitas de navegación administrativas). Para personalizar su material, nombre visible, modelo 3D o lore, edita directamente su definición YAML o consulta la [Guía de Ítems y Herramientas](./items-and-tools.md).
 
+### Protección de Interacciones Vanilla (`items.vanilla-interactions`)
+
+Los ítems personalizados de Croppy y sus addons suelen reutilizar materiales base vanilla (como `minecraft:sweet_berries`, `minecraft:potato`, `minecraft:snowball` o `minecraft:glass_bottle`) como portadores visuales de modelos 1.21.4+ (`item-model`). Croppy aplica una protección **safe-by-default** para evitar comportamientos vanilla no deseados:
+
+```yaml
+items:
+  vanilla-interactions:
+    block-place: true
+    block-throw: true
+    block-tool-use: true
+    block-entity-interact: true
+    block-undeclared-consume: true
+    overrides: {}
+    # Ejemplo:
+    # overrides:
+    #   brewery:grape:
+    #     block-place: false
+```
+
+* **`block-place`**: Impide colocar ítems custom como bloques o plantas vanilla (las semillas registradas, estaciones de trabajo y cuadros custom quedan exentos automáticamente).
+* **`block-throw`**: Impide lanzar proyectiles con ítems basados en materiales arrojables (ej. platos con base `snowball`).
+* **`block-tool-use`**: Impide efectos secundarios vanilla no manejados por Croppy (polvo de hueso, arado con azada, tijeras, llenado de botellas de vidrio y compostador) sin bloquear cofres ni puertas.
+* **`block-entity-interact`**: Impide alimentar, reproducir o esquilar entidades con ítems custom.
+* **`block-undeclared-consume`**: Elimina los Data Components nativos `FOOD`/`CONSUMABLE` en `ItemFactory` (y cancela eventos en ítems heredados) cuando el ítem no declara `food`, `consumable` ni `effects`.
+* **`overrides`**: Sobrescrituras por ítem indexadas por su identificador con namespace. Precedencia: **excepciones mecánicas de Croppy > overrides de `config.yml` > overrides de `items/*.yml` > valores globales**.
+
 ---
 
 ## 7. Consumibles y Efectos de Estado (`consumables`)

@@ -166,6 +166,28 @@ crafting:
   auto-discover-recipes: true
 
 # ==============================================================================
+# Custom Item Vanilla Interaction Protection
+# ==============================================================================
+items:
+  vanilla-interactions:
+    # Safe-by-default toggles preventing custom Croppy/addon items from triggering
+    # unintended vanilla Minecraft behaviors inherited from their base material.
+    # Registered crop seeds, crafting stations, custom paintings, and declared
+    # consumables are automatically exempted.
+    block-place: true
+    block-throw: true
+    block-tool-use: true
+    block-entity-interact: true
+    block-undeclared-consume: true
+    # Per-item overrides keyed by namespaced item id. These take precedence over
+    # item-level vanilla-interactions declarations in items/*.yml.
+    # Example:
+    # overrides:
+    #   brewery:grape:
+    #     block-place: false
+    overrides: {}
+
+# ==============================================================================
 # Custom Consumables & Status Effects
 # ==============================================================================
 consumables:
