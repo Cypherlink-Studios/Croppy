@@ -184,6 +184,7 @@ public class PaperResourcePackService implements ResourcePackService, Listener {
         Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> {
             Path tempGeneratedRoot = null;
             try {
+                List<Path> discoveredAddonSources = discoverAddonAssetSources();
                 List<Path> addonSources = new ArrayList<>();
                 boolean compileLang = config.getItemLocaleMode() == ItemLocaleMode.HYBRID_RESOURCE_PACK
                         && plugin.getMessageService() != null;
@@ -198,6 +199,25 @@ public class PaperResourcePackService implements ResourcePackService, Listener {
                         }
                     }
                     if (compileGlyphs) {
+                        PreviewIconResolver sharedIconResolver = new PreviewIconResolver(
+                                basePackDir,
+                                discoveredAddonSources,
+                                PaperResourcePackService.class.getClassLoader()
+                        );
+                        CraftingPreviewGlyphGenerator.generate(
+                                plugin.getCore().getCraftingRecipeRegistry(),
+                                plugin.getCore().getGlyphRegistry(),
+                                sharedIconResolver,
+                                tempGeneratedRoot,
+                                logger
+                        );
+                        ItemIconGlyphGenerator.generate(
+                                plugin.getCore().getItemRegistry(),
+                                plugin.getCore().getGlyphRegistry(),
+                                sharedIconResolver,
+                                tempGeneratedRoot,
+                                logger
+                        );
                         GlyphFontCompiler.compile(plugin.getCore().getGlyphRegistry(), tempGeneratedRoot);
                         hasGenerated = true;
                     }
@@ -205,7 +225,7 @@ public class PaperResourcePackService implements ResourcePackService, Listener {
                         addonSources.add(tempGeneratedRoot);
                     }
                 }
-                addonSources.addAll(discoverAddonAssetSources());
+                addonSources.addAll(discoveredAddonSources);
                 PackBuildResult result = compiler.compile(basePackDir, addonSources, outputZipFile);
                 availableSounds.set(indexAndValidateSounds(outputZipFile, logger).availableSounds());
                 if (plugin.getCore() != null) {

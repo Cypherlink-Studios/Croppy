@@ -791,9 +791,13 @@ public class CroppyPlugin extends JavaPlugin {
             }
         }
         saveResourceIfNotExists("guides/getting_started.yml");
-        saveResourceIfNotExists("guides/farming_basics.yml");
+        saveResourceIfNotExists("guides/crops_and_soil.yml");
+        saveResourceIfNotExists("guides/watering_and_rain.yml");
+        saveResourceIfNotExists("guides/fertilizers_and_quality.yml");
         saveResourceIfNotExists("guides/stations_and_heat.yml");
-        saveResourceIfNotExists("guides/cooking_and_discovery.yml");
+        saveResourceIfNotExists("guides/cooking_and_recipes.yml");
+        saveResourceIfNotExists("guides/serving_plates.yml");
+        saveResourceIfNotExists("guides/food_and_effects.yml");
         if (!Files.isDirectory(guidesDir) || core.getGuideRegistry() == null) {
             return;
         }

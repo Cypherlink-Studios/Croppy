@@ -40,7 +40,7 @@ public class LibbyDependencyLoader {
         }
 
         logger.debug(LogChannel.STORAGE, "Initializing Libby Paper library manager to load database drivers...");
-        PaperLibraryManager libraryManager = new PaperLibraryManager(plugin);
+        PaperLibraryManager libraryManager = new PaperLibraryManager(plugin, ".libraries");
         libraryManager.addMavenCentral();
 
         Library hikari = Library.builder()

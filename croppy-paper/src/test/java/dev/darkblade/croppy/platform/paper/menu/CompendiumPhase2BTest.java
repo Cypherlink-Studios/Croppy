@@ -165,7 +165,7 @@ class CompendiumPhase2BTest {
         DefaultGlyphRegistry glyphRegistry = new DefaultGlyphRegistry();
         YamlGlyphLoader glyphLoader = new YamlGlyphLoader();
         List<GlyphDefinition> bundledGlyphs = glyphLoader.loadFile(resourcesDir.resolve("glyphs/guides.yml"), "croppy");
-        assertEquals(8, bundledGlyphs.size());
+        assertEquals(12, bundledGlyphs.size());
         for (GlyphDefinition glyph : bundledGlyphs) {
             glyphRegistry.register(glyph);
             Path expectedPng = repoResourcePack.resolve(glyph.textureResourcePath());
@@ -173,20 +173,24 @@ class CompendiumPhase2BTest {
                     "Bundled guide glyph '" + glyph.key() + "' references missing texture: " + expectedPng);
         }
 
-        // 3. Validate all 4 starter guides load cleanly
+        // 3. Validate all 8 Seed-to-Table core guides load cleanly
         DefaultGuideRegistry guideRegistry = new DefaultGuideRegistry();
         YamlGuideLoader guideLoader = new YamlGuideLoader();
         for (String guideFile : List.of(
                 "guides/getting_started.yml",
-                "guides/farming_basics.yml",
+                "guides/crops_and_soil.yml",
+                "guides/watering_and_rain.yml",
+                "guides/fertilizers_and_quality.yml",
                 "guides/stations_and_heat.yml",
-                "guides/cooking_and_discovery.yml"
+                "guides/cooking_and_recipes.yml",
+                "guides/serving_plates.yml",
+                "guides/food_and_effects.yml"
         )) {
             List<GuideDefinition> loaded = guideLoader.loadFile(resourcesDir.resolve(guideFile), "croppy");
             assertEquals(1, loaded.size());
             guideRegistry.register(loaded.get(0));
         }
-        assertEquals(4, guideRegistry.size());
+        assertEquals(8, guideRegistry.size());
 
         // 4. Load real EN and ES locales and verify GuideBookRenderer renders glyphs, fallbacks, and click links
         YamlLocaleLoader localeLoader = new YamlLocaleLoader();
@@ -212,7 +216,7 @@ class CompendiumPhase2BTest {
 
         // Pack-loaded player gets PUA glyph colored WHITE + clickable /croppy compendium link
         Book enBook = bookRenderer.buildBook(packPlayer, LocaleRef.EN_US, gettingStarted);
-        assertEquals(3, enBook.pages().size());
+        assertEquals(4, enBook.pages().size());
         char expectedGlyph = glyphRegistry.getCodepoint(Key.of("croppy", "guide/recipe_book")).orElseThrow();
         List<TextComponent> page1Nodes = collectTextNodes(enBook.pages().get(0));
         assertTrue(page1Nodes.stream().anyMatch(n ->
@@ -222,6 +226,8 @@ class CompendiumPhase2BTest {
                 "Expected WHITE croppy:glyphs PUA character on book page 1");
         assertTrue(hasClickCommand(enBook.pages().get(0), "/croppy compendium"),
                 "Expected clickable /croppy compendium link on page 1");
+        assertTrue(hasClickCommand(enBook.pages().get(3), "/croppy guide read croppy:crops_and_soil"),
+                "Expected clickable Next chapter link on page 4");
 
         // Player without pack in es-ES gets Spanish localized text + fallback [Compendium] without raw tags
         Book esFallbackBook = bookRenderer.buildBook(noPackPlayer, LocaleRef.ES_ES, gettingStarted);
@@ -237,7 +243,8 @@ class CompendiumPhase2BTest {
                 new DefaultMenuRegistry(), guideRegistry, itemFactory, new PaperMenuRenderer(itemFactory), messageService, bookRenderer);
         assertEquals(5, guideController.resolveAvailableCategories().size());
         assertTrue(guideController.findGuide("getting_started").isPresent());
-        assertTrue(guideController.findGuide("croppy:farming_basics").isPresent());
+        assertTrue(guideController.findGuide("croppy:crops_and_soil").isPresent());
+        assertTrue(guideController.findGuide("croppy:food_and_effects").isPresent());
     }
 
     private static List<TextComponent> collectTextNodes(Component root) {

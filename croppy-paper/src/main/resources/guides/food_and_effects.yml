@@ -1,0 +1,12 @@
+id: "croppy:food_and_effects"
+category: "croppy:table"
+order: 80
+icon: "croppy:fried_egg"
+title: "<i18n:guide.food_and_effects.title>"
+subtitle: "<i18n:guide.food_and_effects.subtitle>"
+author: "Croppy"
+pages:
+  - "<i18n:guide.food_and_effects.page_1>"
+  - "<i18n:guide.food_and_effects.page_2>"
+  - "<i18n:guide.food_and_effects.page_3>"
+  - "<i18n:guide.food_and_effects.page_4>"

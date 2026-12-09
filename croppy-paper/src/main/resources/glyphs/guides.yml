@@ -39,3 +39,23 @@ glyphs:
     height: 16
     ascent: 12
     fallback: "<gray>[Plate]</gray>"
+  guide/plate_dirty:
+    texture: "croppy:item/plate_dirty"
+    height: 16
+    ascent: 12
+    fallback: "<dark_gray>[Dirty Plate]</dark_gray>"
+  guide/tomato_seeds:
+    texture: "croppy:item/tomato_seeds"
+    height: 16
+    ascent: 12
+    fallback: "<green>[Seeds]</green>"
+  guide/stove:
+    texture: "croppy:block/stove_front"
+    height: 16
+    ascent: 12
+    fallback: "<dark_red>[Stove]</dark_red>"
+  guide/fried_egg:
+    texture: "croppy:item/fried_egg"
+    height: 16
+    ascent: 12
+    fallback: "<gold>[Fried Egg]</gold>"

@@ -1,0 +1,12 @@
+id: "croppy:serving_plates"
+category: "croppy:table"
+order: 70
+icon: "croppy:plate_clean"
+title: "<i18n:guide.serving_plates.title>"
+subtitle: "<i18n:guide.serving_plates.subtitle>"
+author: "Croppy"
+pages:
+  - "<i18n:guide.serving_plates.page_1>"
+  - "<i18n:guide.serving_plates.page_2>"
+  - "<i18n:guide.serving_plates.page_3>"
+  - "<i18n:guide.serving_plates.page_4>"

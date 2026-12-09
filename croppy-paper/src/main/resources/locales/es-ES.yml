@@ -359,7 +359,8 @@ compendium:
       getting_started: "Primeros Pasos"
       farming: "Agricultura y Suelo"
       stations: "Estaciones y Calor"
-      cooking: "Cocina y Descubrimiento"
+      cooking: "Cocina y Calor"
+      table: "Mesa y Consumo"
 
 prompt:
   temperature-prompt: "<yellow>Introduce la temperatura objetivo (</yellow><white><min>°C - <max>°C</white><yellow>) en el chat, o escribe </yellow><click:suggest_command:cancel><hover:show_text:'<gray>Clic para cancelar'><red>'cancel'</red></hover></click><yellow>:</yellow>"
@@ -678,97 +679,212 @@ content:
 guide:
   getting_started:
     title: "<dark_green><bold>Primeros Pasos</bold></dark_green>"
-    subtitle: "<gray>Herramientas esenciales, comandos y cómo empezar en Croppy.</gray>"
+    subtitle: "<gray>Tu ruta de la semilla a la mesa, herramientas y accesos rápidos.</gray>"
     page_1: |
       <shift:44><glyph:croppy:guide/recipe_book>
 
       <dark_green><bold>¡Bienvenido a Croppy!</bold></dark_green>
-      <black>Croppy conecta la agricultura, el cuidado del suelo, estaciones térmicas y cocina paso a paso.</black>
+      <black>Cultiva plantas, cuida la tierra, cocina con calor y sirve platos memorables.</black>
 
       <dark_gray>Abre el centro cuando quieras:</dark_gray>
-      <click:run_command:'/croppy compendium'><hover:show_text:'<gray>Clic para abrir el Centro'><dark_blue><underlined>/croppy compendium</underlined></dark_blue></hover></click>
+      <click:run_command:'/croppy compendium'><hover:show_text:'<gray>Abrir el Compendio'><dark_blue><underlined>/croppy compendium</underlined></dark_blue></hover></click>
     page_2: |
       <shift:44><glyph:croppy:guide/inspection_tool>
 
-      <dark_green><bold>Herramientas Iniciales</bold></dark_green>
-      <black>Fabrica primero lo esencial:</black>
-      <black>• </black><click:run_command:'/croppy crafting view croppy:inspector'><hover:show_text:'<gray>Ver crafteo 3x3'><dark_blue><underlined>Inspector de Cultivos</underlined></dark_blue></hover></click>
-      <black>• </black><click:run_command:'/croppy crafting view croppy:thermometer'><hover:show_text:'<gray>Ver crafteo 3x3'><dark_blue><underlined>Termómetro</underlined></dark_blue></hover></click>
-      <black>• </black><click:run_command:'/croppy crafting view croppy:wooden_can'><hover:show_text:'<gray>Ver crafteo 3x3'><dark_blue><underlined>Regadera de Madera</underlined></dark_blue></hover></click>
+      <dark_green><bold>Herramientas Base</bold></dark_green>
+      <black>Fabrica estas tres primero:</black>
+      <black>1. </black><click:run_command:'/croppy crafting view croppy:inspector'><hover:show_text:'<gold>Inspector de Cultivos</gold><br><craft_preview:croppy:inspector><br><gray>Clic para abrir menú 3x3</gray>'><dark_blue><underlined>Inspector</underlined></dark_blue></hover></click>
+      <black>2. </black><click:run_command:'/croppy crafting view croppy:wooden_can'><hover:show_text:'<gold>Regadera de Madera</gold><br><craft_preview:croppy:wooden_can><br><gray>Clic para abrir menú 3x3</gray>'><dark_blue><underlined>Regadera de Madera</underlined></dark_blue></hover></click>
+      <black>3. </black><click:run_command:'/croppy crafting view croppy:thermometer'><hover:show_text:'<gold>Termómetro</gold><br><craft_preview:croppy:thermometer><br><gray>Clic para abrir menú 3x3</gray>'><dark_blue><underlined>Termómetro</underlined></dark_blue></hover></click>
     page_3: |
       <dark_green><bold>Accesos Rápidos</bold></dark_green>
-      <black>• </black><click:run_command:'/croppy recipes'><hover:show_text:'<gray>Abrir Recetas Culinarias'><dark_blue><underlined>Recetas Culinarias</underlined></dark_blue></hover></click>
+      <black>Salta directo a cada sección:</black>
+      <black>• </black><click:run_command:'/croppy recipes'><hover:show_text:'<gray>Abrir Recetas'><dark_blue><underlined>Recetas Culinarias</underlined></dark_blue></hover></click>
       <black>• </black><click:run_command:'/croppy crafting'><hover:show_text:'<gray>Abrir Crafteos 3x3'><dark_blue><underlined>Catálogo de Crafteos</underlined></dark_blue></hover></click>
-      <black>• </black><click:run_command:'/croppy guide'><hover:show_text:'<gray>Volver a las Guías'><dark_green><underlined>« Volver a Guías</underlined></dark_green></hover></click>
+      <black>• </black><click:run_command:'/croppy items'><hover:show_text:'<gray>Abrir Catálogo'><dark_blue><underlined>Catálogo de Ítems</underlined></dark_blue></hover></click>
+      <black>• </black><click:run_command:'/croppy guide'><hover:show_text:'<gray>Abrir Índice'><dark_blue><underlined>Manual de Campo</underlined></dark_blue></hover></click>
+    page_4: |
+      <dark_green><bold>Revisión Rápida</bold></dark_green>
+      <black>¿Perdiste tu libro? Usa </black><click:run_command:'/croppy compendium'><hover:show_text:'<gray>Abrir Centro'><dark_blue><underlined>/croppy compendium</underlined></dark_blue></hover></click><black> cuando quieras.</black>
 
-  farming_basics:
-    title: "<dark_green><bold>Agricultura y Suelo</bold></dark_green>"
-    subtitle: "<gray>Hidratación, luz, regaderas y fertilizantes.</gray>"
+      <dark_gray>Siguiente: ¡a plantar!</dark_gray>
+
+      <click:run_command:'/croppy guide'><hover:show_text:'<gray>Índice de Guías'><dark_green><underlined>Índice</underlined></dark_green></hover></click><dark_gray> | </dark_gray><click:run_command:'/croppy guide read croppy:crops_and_soil'><hover:show_text:'<gray>Cap. 2: Cultivos y Suelo'><dark_blue><underlined>Sig. »</underlined></dark_blue></hover></click>
+
+  crops_and_soil:
+    title: "<dark_green><bold>Cultivos y Suelo</bold></dark_green>"
+    subtitle: "<gray>Siembra, luz y agua, rebrote y uso del Inspector de Cultivos.</gray>"
+    page_1: |
+      <shift:44><glyph:croppy:guide/tomato_seeds>
+
+      <dark_green><bold>De Semilla a Brote</bold></dark_green>
+      <black>¿Herramientas listas? ¡A sembrar! Los cultivos avanzan al cumplir luz y humedad.</black>
+    page_2: |
+      <shift:44><glyph:croppy:guide/inspection_tool>
+
+      <dark_green><bold>Siembra e Inspección</bold></dark_green>
+      <black>1. Planta en tierra arada (o agua para Arroz).</black>
+      <black>2. Clic derecho con el </black><click:run_command:'/croppy crafting view croppy:inspector'><hover:show_text:'<gold>Inspector de Cultivos</gold><br><craft_preview:croppy:inspector><br><gray>Clic para abrir menú 3x3</gray>'><dark_blue><underlined>Inspector</underlined></dark_blue></hover></click><black> para ver progreso, luz y humedad.</black>
+    page_3: |
+      <dark_green><bold>Reglas Clave</bold></dark_green>
+      <black>• La mayoría exige luz 9+ y agua diaria.</black>
+      <black>• El <dark_aqua>Arroz</dark_aqua> crece 2 bloques en agua.</black>
+      <black>• Algunos cultivos rebrotan tras cosechar.</black>
+    page_4: |
+      <dark_green><bold>¿No Crece?</bold></dark_green>
+      <black>Usa el Inspector: revisa la luz, la humedad y que haya espacio libre sobre el arroz.</black>
+
+      <click:run_command:'/croppy guide read croppy:getting_started'><hover:show_text:'<gray>Cap. 1: Primeros Pasos'><dark_blue><underlined>« Ant.</underlined></dark_blue></hover></click><dark_gray> | </dark_gray><click:run_command:'/croppy guide'><hover:show_text:'<gray>Índice de Guías'><dark_green><underlined>Índice</underlined></dark_green></hover></click><dark_gray> | </dark_gray><click:run_command:'/croppy guide read croppy:watering_and_rain'><hover:show_text:'<gray>Cap. 3: Riego y Lluvia'><dark_blue><underlined>Sig. »</underlined></dark_blue></hover></click>
+
+  watering_and_rain:
+    title: "<dark_aqua><bold>Riego y Lluvia</bold></dark_aqua>"
+    subtitle: "<gray>Hidratación diaria, 6 niveles de regadera, recarga y lluvia natural.</gray>"
     page_1: |
       <shift:44><glyph:croppy:guide/wooden_can>
 
-      <dark_green><bold>Riego y Luz</bold></dark_green>
-      <black>Los cultivos crecen al cumplir humedad y luz. Haz clic derecho con una regadera para hidratar el suelo.</black>
-
-      <click:run_command:'/croppy crafting view croppy:wooden_can'><hover:show_text:'<gray>Ver receta de Regadera'><dark_blue><underlined>Ver Regadera</underlined></dark_blue></hover></click>
+      <dark_aqua><bold>Hidratación Diaria</bold></dark_aqua>
+      <black>¡Tus semillas necesitan agua! La tierra se seca al cambiar el día y requiere riego.</black>
     page_2: |
+      <dark_aqua><bold>Regar y Recargar</bold></dark_aqua>
+      <black>1. Fabrica una </black><click:run_command:'/croppy crafting view croppy:wooden_can'><hover:show_text:'<gold>Regadera de Madera</gold><br><craft_preview:croppy:wooden_can><br><gray>Clic para abrir menú 3x3</gray>'><dark_blue><underlined>Regadera</underlined></dark_blue></hover></click><black>.</black>
+      <black>2. Clic derecho en el cultivo para regar.</black>
+      <black>3. Recarga en agua, bloques anegados o calderos.</black>
+    page_3: |
+      <dark_aqua><bold>Niveles y Lluvia</bold></dark_aqua>
+      <black>• Madera 1x1 (20) • Cobre 1x3 (50)</black>
+      <black>• Hierro 1x3 (100) • Oro 3x3 (250)</black>
+      <black>• Diamante 3x3 (500) • Neth. 5x5 (1000)</black>
+      <black>• ¡La lluvia riega cultivos al aire libre!</black>
+    page_4: |
+      <dark_aqua><bold>¿Sigue Seco?</bold></dark_aqua>
+      <black>La lluvia solo moja cultivos con cielo abierto. ¿Regadera vacía? Clic derecho en agua.</black>
+
+      <click:run_command:'/croppy guide read croppy:crops_and_soil'><hover:show_text:'<gray>Cap. 2: Cultivos y Suelo'><dark_blue><underlined>« Ant.</underlined></dark_blue></hover></click><dark_gray> | </dark_gray><click:run_command:'/croppy guide'><hover:show_text:'<gray>Índice de Guías'><dark_green><underlined>Índice</underlined></dark_green></hover></click><dark_gray> | </dark_gray><click:run_command:'/croppy guide read croppy:fertilizers_and_quality'><hover:show_text:'<gray>Cap. 4: Fertilizantes y Calidad'><dark_blue><underlined>Sig. »</underlined></dark_blue></hover></click>
+
+  fertilizers_and_quality:
+    title: "<dark_green><bold>Fertilizantes y Calidad</bold></dark_green>"
+    subtitle: "<gray>Nutrientes de crecimiento, humedad y calidad, más niveles de cosecha.</gray>"
+    page_1: |
       <shift:44><glyph:croppy:guide/growth_fertilizer>
 
-      <dark_green><bold>Fertilizantes</bold></dark_green>
-      <black>• <dark_green>Crecimiento</dark_green>: +25% vel.</black>
-      <black>• <dark_aqua>Hidratante</dark_aqua>: Retiene humedad</black>
-      <black>• <gold>Calidad</gold>: Mejor cosecha</black>
-
-      <click:run_command:'/croppy crafting view croppy:growth_fertilizer'><hover:show_text:'<gray>Ver receta de Fertilizante'><dark_blue><underlined>Ver Fertilizante</underlined></dark_blue></hover></click>
+      <dark_green><bold>Enriquece tu Suelo</bold></dark_green>
+      <black>¡Con el riego listo, potencia tu cosecha! Los fertilizantes aceleran, hidratan o dan calidad.</black>
+    page_2: |
+      <dark_green><bold>Aplicar Nutrientes</bold></dark_green>
+      <black>Clic derecho en un cultivo o tierra arada:</black>
+      <black>• </black><click:run_command:'/croppy crafting view croppy:growth_fertilizer'><hover:show_text:'<gold>Fertilizante de Crecimiento</gold><br><craft_preview:croppy:growth_fertilizer><br><gray>Clic para abrir menú 3x3</gray>'><dark_blue><underlined>Crecimiento</underlined></dark_blue></hover></click><black>: +25% vel.</black>
+      <black>• </black><click:run_command:'/croppy crafting view croppy:hydrating_fertilizer'><hover:show_text:'<gold>Fertilizante Hidratante</gold><br><craft_preview:croppy:hydrating_fertilizer><br><gray>Clic para abrir menú 3x3</gray>'><dark_blue><underlined>Hidratante</underlined></dark_blue></hover></click><black>: 33% retención</black>
+      <black>• </black><click:run_command:'/croppy crafting view croppy:quality_fertilizer'><hover:show_text:'<gold>Fertilizante de Calidad</gold><br><craft_preview:croppy:quality_fertilizer><br><gray>Clic para abrir menú 3x3</gray>'><dark_blue><underlined>Calidad</underlined></dark_blue></hover></click><black>: mejor grado</black>
     page_3: |
-      <dark_green><bold>Inspeccionar Cultivos</bold></dark_green>
-      <black>Haz clic derecho en cualquier cultivo con el Inspector para ver su progreso, humedad, luz y nutrientes activos.</black>
+      <dark_green><bold>Reglas y Grados</bold></dark_green>
+      <black>• Máx. <dark_red>1</dark_red> fertilizante por cultivo.</black>
+      <black>• En tierra vacía dura 30s.</black>
+      <black>• Se conserva al rebrotar.</black>
+      <black>• La calidad va de nivel 0 a 3.</black>
+    page_4: |
+      <dark_green><bold>¿No Se Aplica?</bold></dark_green>
+      <black>Cada parcela admite un solo nutriente a la vez. Revísalo con el Inspector de Cultivos.</black>
 
-      <click:run_command:'/croppy guide'><hover:show_text:'<gray>Volver a las Guías'><dark_green><underlined>« Volver a Guías</underlined></dark_green></hover></click>
+      <click:run_command:'/croppy guide read croppy:watering_and_rain'><hover:show_text:'<gray>Cap. 3: Riego y Lluvia'><dark_blue><underlined>« Ant.</underlined></dark_blue></hover></click><dark_gray> | </dark_gray><click:run_command:'/croppy guide'><hover:show_text:'<gray>Índice de Guías'><dark_green><underlined>Índice</underlined></dark_green></hover></click><dark_gray> | </dark_gray><click:run_command:'/croppy guide read croppy:stations_and_heat'><hover:show_text:'<gray>Cap. 5: Estaciones y Calor'><dark_blue><underlined>Sig. »</underlined></dark_blue></hover></click>
 
   stations_and_heat:
     title: "<dark_red><bold>Estaciones y Calor</bold></dark_red>"
-    subtitle: "<gray>Estufa, utensilios, combustible y temperaturas objetivo.</gray>"
+    subtitle: "<gray>Estufa Rústica, utensilios, zonas térmicas, Termómetro y quemaduras.</gray>"
     page_1: |
+      <shift:44><glyph:croppy:guide/stove>
+
+      <dark_red><bold>Arma tu Cocina</bold></dark_red>
+      <black>¿Cosecha lista? ¡A encender el fogón! Los utensilios requieren calor debajo para cocinar.</black>
+    page_2: |
+      <dark_red><bold>Calor y Utensilios</bold></dark_red>
+      <black>Coloca encima de una </black><click:run_command:'/croppy crafting view croppy:stove'><hover:show_text:'<gold>Estufa Rústica</gold><br><craft_preview:croppy:stove><br><gray>Clic para abrir menú 3x3</gray>'><dark_blue><underlined>Estufa Rústica</underlined></dark_blue></hover></click><black> (o fogata, horno, magma):</black>
+      <black>• </black><click:run_command:'/croppy crafting view croppy:cooking_pot'><hover:show_text:'<gold>Olla de Cocina</gold><br><craft_preview:croppy:cooking_pot><br><gray>Clic para abrir menú 3x3</gray>'><dark_blue><underlined>Olla</underlined></dark_blue></hover></click><black>: sopas y guisos</black>
+      <black>• </black><click:run_command:'/croppy crafting view croppy:skillet'><hover:show_text:'<gold>Sartén</gold><br><craft_preview:croppy:skillet><br><gray>Clic para abrir menú 3x3</gray>'><dark_blue><underlined>Sartén</underlined></dark_blue></hover></click><black>: frituras y sellado</black>
+    page_3: |
       <shift:44><glyph:croppy:guide/thermometer>
 
-      <dark_red><bold>Calor y Estufas</bold></dark_red>
-      <black>Coloca una Olla o Sartén sobre una Estufa Rústica. Añade combustible y regula su temperatura objetivo.</black>
+      <dark_red><bold>Estufa y 6 Zonas</bold></dark_red>
+      <black>Añade combustible y ajusta °C (+/- o chat; más calor quema más rápido).</black>
+      <black>Zonas: Frío, Tibio, Fuego Lento, Ebullición, Sellado, Abrasador (>220°C). Mide con </black><click:run_command:'/croppy crafting view croppy:thermometer'><hover:show_text:'<gold>Termómetro</gold><br><craft_preview:croppy:thermometer><br><gray>Clic para abrir menú 3x3</gray>'><dark_blue><underlined>Termómetro</underlined></dark_blue></hover></click><black>.</black>
+    page_4: |
+      <dark_red><bold>¡Cuidado al Tocar!</bold></dark_red>
+      <black>Un utensilio abrasador quema tus manos desnudas. ¿Frío? Revisa combustible y °C objetivo.</black>
 
-      <click:run_command:'/croppy crafting view croppy:stove'><hover:show_text:'<gray>Ver receta de Estufa'><dark_blue><underlined>Ver Estufa Rústica</underlined></dark_blue></hover></click>
-    page_2: |
-      <dark_red><bold>Utensilios</bold></dark_red>
-      <black>• </black><click:run_command:'/croppy crafting view croppy:cooking_pot'><hover:show_text:'<gray>Ver Olla de Cocina'><dark_blue><underlined>Olla de Cocina</underlined></dark_blue></hover></click><black>: Sopas y guisos</black>
-      <black>• </black><click:run_command:'/croppy crafting view croppy:skillet'><hover:show_text:'<gray>Ver Sartén'><dark_blue><underlined>Sartén</underlined></dark_blue></hover></click><black>: Frituras y sellado</black>
-      <black>Revisa el calor requerido en cada receta.</black>
-    page_3: |
-      <shift:44><glyph:croppy:guide/burnt_food>
+      <click:run_command:'/croppy guide read croppy:fertilizers_and_quality'><hover:show_text:'<gray>Cap. 4: Fertilizantes y Calidad'><dark_blue><underlined>« Ant.</underlined></dark_blue></hover></click><dark_gray> | </dark_gray><click:run_command:'/croppy guide'><hover:show_text:'<gray>Índice de Guías'><dark_green><underlined>Índice</underlined></dark_green></hover></click><dark_gray> | </dark_gray><click:run_command:'/croppy guide read croppy:cooking_and_recipes'><hover:show_text:'<gray>Cap. 6: Cocina y Recetas'><dark_blue><underlined>Sig. »</underlined></dark_blue></hover></click>
 
-      <dark_red><bold>¡Evita Quemarlo!</bold></dark_red>
-      <black>Vigila la temperatura y los tiempos. El exceso de calor o ignorar pasos manuales puede arruinar el plato.</black>
-
-      <click:run_command:'/croppy guide'><hover:show_text:'<gray>Volver a las Guías'><dark_green><underlined>« Volver a Guías</underlined></dark_green></hover></click>
-
-  cooking_and_discovery:
-    title: "<gold><bold>Cocina y Descubrimiento</bold></gold>"
-    subtitle: "<gray>Fases secuenciales, pasos manuales y desbloqueo de recetas.</gray>"
+  cooking_and_recipes:
+    title: "<gold><bold>Cocina y Recetas</bold></gold>"
+    subtitle: "<gray>Fases secuenciales, pasos manuales, descubrimiento y Listo para Cocinar.</gray>"
     page_1: |
       <shift:44><glyph:croppy:guide/tomato_soup>
 
-      <gold><bold>Cocina Secuencial</bold></gold>
-      <black>Las recetas avanzan paso a paso: cocción temporizada e interacciones manuales (remover, voltear o usar utensilios).</black>
-
-      <click:run_command:'/croppy recipes'><hover:show_text:'<gray>Abrir Recetas Culinarias'><dark_blue><underlined>Abrir Recetas</underlined></dark_blue></hover></click>
+      <gold><bold>Cocina Paso a Paso</bold></gold>
+      <black>¿Estufa caliente? ¡A cocinar! Las recetas combinan fases de calor y acciones manuales.</black>
     page_2: |
+      <gold><bold>Cómo Cocinar</bold></gold>
+      <black>1. Pon ingredientes en el utensilio.</black>
+      <black>2. Ajusta la zona de calor requerida.</black>
+      <black>3. Sigue avisos (remover, voltear).</black>
+      <black>Ver platos: </black><click:run_command:'/croppy recipes'><hover:show_text:'<gray>Abrir Recetas Culinarias'><dark_blue><underlined>/croppy recipes</underlined></dark_blue></hover></click>
+    page_3: |
+      <gold><bold>Descubrir y Filtrar</bold></gold>
+      <black>• Experimenta en estaciones para desbloquear recetas (Oculta → Pista → Descubierta).</black>
+      <black>• Activa el Caldero en Recetas para ver platos listos.</black>
+    page_4: |
+      <shift:44><glyph:croppy:guide/burnt_food>
+
+      <gold><bold>¿Se Quemó el Plato?</bold></gold>
+      <black>Pasarte de calor u omitir un paso manual genera Comida Quemada. ¡Vigila el reloj!</black>
+
+      <click:run_command:'/croppy guide read croppy:stations_and_heat'><hover:show_text:'<gray>Cap. 5: Estaciones y Calor'><dark_blue><underlined>« Ant.</underlined></dark_blue></hover></click><dark_gray> | </dark_gray><click:run_command:'/croppy guide'><hover:show_text:'<gray>Índice de Guías'><dark_green><underlined>Índice</underlined></dark_green></hover></click><dark_gray> | </dark_gray><click:run_command:'/croppy guide read croppy:serving_plates'><hover:show_text:'<gray>Cap. 7: Platos de Servicio'><dark_blue><underlined>Sig. »</underlined></dark_blue></hover></click>
+
+  serving_plates:
+    title: "<dark_purple><bold>Platos de Servicio</bold></dark_purple>"
+    subtitle: "<gray>Crafteo de platos limpios, ciclo de servido y lavado de platos sucios.</gray>"
+    page_1: |
       <shift:44><glyph:croppy:guide/plate_clean>
 
-      <gold><bold>Descubrir Platos</bold></gold>
-      <black>Experimenta con ingredientes en tus estaciones para descubrir recetas ocultas y desbloquear sus detalles completos.</black>
+      <dark_purple><bold>Listo para Emplatar</bold></dark_purple>
+      <black>¡Algunos platos calientes van emplatados! Usa Platos Limpios para recetas como Huevo Frito.</black>
+    page_2: |
+      <dark_purple><bold>Fabrica y Reusa</bold></dark_purple>
+      <black>1. Pon 2 Bloques de Cuarzo en línea (2x2 o 3x3) para 3 </black><click:run_command:'/croppy crafting view croppy:plate_clean'><hover:show_text:'<gold>Plato Limpio</gold><br><craft_preview:croppy:plate_clean><br><gray>Clic para abrir menú 3x3</gray>'><dark_blue><underlined>Platos Limpios</underlined></dark_blue></hover></click><black>.</black>
+      <black>2. Úsalos al cocinar platos emplatados.</black>
+      <black>3. Al comer recibes un Plato Sucio.</black>
     page_3: |
-      <gold><bold>Filtro Listo para Cocinar</bold></gold>
-      <black>En Recetas Culinarias, activa el filtro del caldero para ver solo los platos que ya puedes preparar con tu inventario.</black>
+      <shift:44><glyph:croppy:guide/plate_dirty>
 
-      <click:run_command:'/croppy guide'><hover:show_text:'<gray>Volver a las Guías'><dark_green><underlined>« Volver a Guías</underlined></dark_green></hover></click>
+      <dark_purple><bold>Lavar la Vajilla</bold></dark_purple>
+      <black>• <dark_blue>Caldero</dark_blue>: Clic derecho lava 1 plato (gasta 1 nivel).</black>
+      <black>• <dark_aqua>Agua</dark_aqua>: Agáchate + clic derecho en agua o bloque anegado para lavar todo el stack.</black>
+    page_4: |
+      <dark_purple><bold>¿No Se Lava?</bold></dark_purple>
+      <black>Revisa permisos de tu zona y que el caldero tenga agua. Agáchate en agua para stacks.</black>
+
+      <click:run_command:'/croppy guide read croppy:cooking_and_recipes'><hover:show_text:'<gray>Cap. 6: Cocina y Recetas'><dark_blue><underlined>« Ant.</underlined></dark_blue></hover></click><dark_gray> | </dark_gray><click:run_command:'/croppy guide'><hover:show_text:'<gray>Índice de Guías'><dark_green><underlined>Índice</underlined></dark_green></hover></click><dark_gray> | </dark_gray><click:run_command:'/croppy guide read croppy:food_and_effects'><hover:show_text:'<gray>Cap. 8: Comida y Efectos'><dark_blue><underlined>Sig. »</underlined></dark_blue></hover></click>
+
+  food_and_effects:
+    title: "<gold><bold>Comida y Efectos</bold></gold>"
+    subtitle: "<gray>Nutrición escalada por calidad, efectos de estado, leche y antídotos.</gray>"
+    page_1: |
+      <shift:44><glyph:croppy:guide/fried_egg>
+
+      <gold><bold>¡A la Mesa!</bold></gold>
+      <black>Los platos de Croppy hacen más que quitar el hambre: mejor calidad da mejores beneficios.</black>
+    page_2: |
+      <gold><bold>Escala de Calidad</bold></gold>
+      <black>Los grados de calidad (0–3) aumentan nutrición, saturación y duración de efectos.</black>
+      <black>Consulta detalles en </black><click:run_command:'/croppy recipes'><hover:show_text:'<gray>Abrir Recetas Culinarias'><dark_blue><underlined>/croppy recipes</underlined></dark_blue></hover></click><black>.</black>
+    page_3: |
+      <gold><bold>Efectos y Curas</bold></gold>
+      <black>• Los platos pueden curar o dar efectos y estados propios.</black>
+      <black>• Algunos extras exigen calidad mínima.</black>
+      <black>• La leche reduce o limpia estados; los antídotos curan uno puntual.</black>
+    page_4: |
+      <gold><bold>¿Sin Efecto Extra?</bold></gold>
+      <black>Revisa la calidad del plato y si tiene enfriamiento. ¡Completaste el manual de campo!</black>
+
+      <click:run_command:'/croppy guide read croppy:serving_plates'><hover:show_text:'<gray>Cap. 7: Platos de Servicio'><dark_blue><underlined>« Ant.</underlined></dark_blue></hover></click><dark_gray> | </dark_gray><click:run_command:'/croppy guide'><hover:show_text:'<gray>Índice de Guías'><dark_green><underlined>Índice</underlined></dark_green></hover></click>
 
 thermal:
   zone:

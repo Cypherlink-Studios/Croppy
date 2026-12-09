@@ -1,0 +1,12 @@
+id: "croppy:watering_and_rain"
+category: "croppy:farming"
+order: 30
+icon: "croppy:wooden_can"
+title: "<i18n:guide.watering_and_rain.title>"
+subtitle: "<i18n:guide.watering_and_rain.subtitle>"
+author: "Croppy"
+pages:
+  - "<i18n:guide.watering_and_rain.page_1>"
+  - "<i18n:guide.watering_and_rain.page_2>"
+  - "<i18n:guide.watering_and_rain.page_3>"
+  - "<i18n:guide.watering_and_rain.page_4>"

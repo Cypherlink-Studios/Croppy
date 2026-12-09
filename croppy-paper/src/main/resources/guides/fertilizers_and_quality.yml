@@ -1,0 +1,12 @@
+id: "croppy:fertilizers_and_quality"
+category: "croppy:farming"
+order: 40
+icon: "croppy:growth_fertilizer"
+title: "<i18n:guide.fertilizers_and_quality.title>"
+subtitle: "<i18n:guide.fertilizers_and_quality.subtitle>"
+author: "Croppy"
+pages:
+  - "<i18n:guide.fertilizers_and_quality.page_1>"
+  - "<i18n:guide.fertilizers_and_quality.page_2>"
+  - "<i18n:guide.fertilizers_and_quality.page_3>"
+  - "<i18n:guide.fertilizers_and_quality.page_4>"

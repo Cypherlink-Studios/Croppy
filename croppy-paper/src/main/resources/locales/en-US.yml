@@ -361,7 +361,8 @@ compendium:
       getting_started: "Getting Started"
       farming: "Farming & Soil"
       stations: "Stations & Heat"
-      cooking: "Cooking & Discovery"
+      cooking: "Cooking & Heat"
+      table: "Table & Dining"
 
 prompt:
   temperature-prompt: "<yellow>Enter target temperature (</yellow><white><min>°C - <max>°C</white><yellow>) in chat, or type </yellow><click:suggest_command:cancel><hover:show_text:'<gray>Click to cancel'><red>'cancel'</red></hover></click><yellow>:</yellow>"
@@ -680,97 +681,212 @@ content:
 guide:
   getting_started:
     title: "<dark_green><bold>Getting Started</bold></dark_green>"
-    subtitle: "<gray>Essential tools, commands, and your first steps in Croppy.</gray>"
+    subtitle: "<gray>Your Seed-to-Table journey, starter tools, and Compendium shortcuts.</gray>"
     page_1: |
       <shift:44><glyph:croppy:guide/recipe_book>
 
       <dark_green><bold>Welcome to Croppy!</bold></dark_green>
-      <black>Croppy connects farming, soil care, thermal stations, and sequential cooking.</black>
+      <black>Grow living crops, tend soil, cook on heated stations, and serve hearty meals.</black>
 
       <dark_gray>Open the hub anytime:</dark_gray>
-      <click:run_command:'/croppy compendium'><hover:show_text:'<gray>Click to open Hub'><dark_blue><underlined>/croppy compendium</underlined></dark_blue></hover></click>
+      <click:run_command:'/croppy compendium'><hover:show_text:'<gray>Open Compendium Hub'><dark_blue><underlined>/croppy compendium</underlined></dark_blue></hover></click>
     page_2: |
       <shift:44><glyph:croppy:guide/inspection_tool>
 
       <dark_green><bold>Starter Tools</bold></dark_green>
-      <black>Craft these essentials first:</black>
-      <black>• </black><click:run_command:'/croppy crafting view croppy:inspector'><hover:show_text:'<gray>View 3x3 recipe'><dark_blue><underlined>Crop Inspector</underlined></dark_blue></hover></click>
-      <black>• </black><click:run_command:'/croppy crafting view croppy:thermometer'><hover:show_text:'<gray>View 3x3 recipe'><dark_blue><underlined>Thermometer</underlined></dark_blue></hover></click>
-      <black>• </black><click:run_command:'/croppy crafting view croppy:wooden_can'><hover:show_text:'<gray>View 3x3 recipe'><dark_blue><underlined>Wooden Can</underlined></dark_blue></hover></click>
+      <black>Craft these three first:</black>
+      <black>1. </black><click:run_command:'/croppy crafting view croppy:inspector'><hover:show_text:'<gold>Crop Inspector</gold><br><craft_preview:croppy:inspector><br><gray>Click to open 3x3 menu</gray>'><dark_blue><underlined>Crop Inspector</underlined></dark_blue></hover></click>
+      <black>2. </black><click:run_command:'/croppy crafting view croppy:wooden_can'><hover:show_text:'<gold>Wooden Watering Can</gold><br><craft_preview:croppy:wooden_can><br><gray>Click to open 3x3 menu</gray>'><dark_blue><underlined>Wooden Can</underlined></dark_blue></hover></click>
+      <black>3. </black><click:run_command:'/croppy crafting view croppy:thermometer'><hover:show_text:'<gold>Thermometer</gold><br><craft_preview:croppy:thermometer><br><gray>Click to open 3x3 menu</gray>'><dark_blue><underlined>Thermometer</underlined></dark_blue></hover></click>
     page_3: |
       <dark_green><bold>Quick Shortcuts</bold></dark_green>
+      <black>Jump right to any catalog:</black>
       <black>• </black><click:run_command:'/croppy recipes'><hover:show_text:'<gray>Open Culinary Recipes'><dark_blue><underlined>Culinary Recipes</underlined></dark_blue></hover></click>
       <black>• </black><click:run_command:'/croppy crafting'><hover:show_text:'<gray>Open 3x3 Crafting'><dark_blue><underlined>3x3 Crafting List</underlined></dark_blue></hover></click>
-      <black>• </black><click:run_command:'/croppy guide'><hover:show_text:'<gray>Return to Guides'><dark_green><underlined>« Back to Guides</underlined></dark_green></hover></click>
+      <black>• </black><click:run_command:'/croppy items'><hover:show_text:'<gray>Open Item Catalog'><dark_blue><underlined>Item Catalog</underlined></dark_blue></hover></click>
+      <black>• </black><click:run_command:'/croppy guide'><hover:show_text:'<gray>Open Guide Index'><dark_blue><underlined>Field Manual</underlined></dark_blue></hover></click>
+    page_4: |
+      <dark_green><bold>Quick Check</bold></dark_green>
+      <black>Lost your Compendium item? Use </black><click:run_command:'/croppy compendium'><hover:show_text:'<gray>Open Hub'><dark_blue><underlined>/croppy compendium</underlined></dark_blue></hover></click><black> anytime.</black>
 
-  farming_basics:
-    title: "<dark_green><bold>Farming & Soil</bold></dark_green>"
-    subtitle: "<gray>Hydration, light levels, watering cans, and fertilizers.</gray>"
+      <dark_gray>Next: planting crops!</dark_gray>
+
+      <click:run_command:'/croppy guide'><hover:show_text:'<gray>Guide Index'><dark_green><underlined>Index</underlined></dark_green></hover></click><dark_gray> | </dark_gray><click:run_command:'/croppy guide read croppy:crops_and_soil'><hover:show_text:'<gray>Ch 2: Crops & Soil'><dark_blue><underlined>Next »</underlined></dark_blue></hover></click>
+
+  crops_and_soil:
+    title: "<dark_green><bold>Crops & Soil</bold></dark_green>"
+    subtitle: "<gray>Planting seeds, light and water needs, regrowth, and Crop Inspector.</gray>"
+    page_1: |
+      <shift:44><glyph:croppy:guide/tomato_seeds>
+
+      <dark_green><bold>From Seed to Sprout</bold></dark_green>
+      <black>Tools ready? Time to plant! Croppy crops grow through stages when light and moisture needs are met.</black>
+    page_2: |
+      <shift:44><glyph:croppy:guide/inspection_tool>
+
+      <dark_green><bold>Plant & Inspect</bold></dark_green>
+      <black>1. Plant seeds on tilled farmland (or water for Paddy Rice).</black>
+      <black>2. Right-click with </black><click:run_command:'/croppy crafting view croppy:inspector'><hover:show_text:'<gold>Crop Inspector</gold><br><craft_preview:croppy:inspector><br><gray>Click to open 3x3 menu</gray>'><dark_blue><underlined>Crop Inspector</underlined></dark_blue></hover></click><black> to check progress, light, and water.</black>
+    page_3: |
+      <dark_green><bold>Key Rules</bold></dark_green>
+      <black>• Most crops need light 9+ and daily water.</black>
+      <black>• <dark_aqua>Paddy Rice</dark_aqua> grows 2 blocks tall in water sources.</black>
+      <black>• Multi-harvest crops regrow after picking.</black>
+    page_4: |
+      <dark_green><bold>Not Growing?</bold></dark_green>
+      <black>Use the Inspector: check light level, hydration, and clearance above tall crops like rice.</black>
+
+      <click:run_command:'/croppy guide read croppy:getting_started'><hover:show_text:'<gray>Ch 1: Getting Started'><dark_blue><underlined>« Prev</underlined></dark_blue></hover></click><dark_gray> | </dark_gray><click:run_command:'/croppy guide'><hover:show_text:'<gray>Guide Index'><dark_green><underlined>Index</underlined></dark_green></hover></click><dark_gray> | </dark_gray><click:run_command:'/croppy guide read croppy:watering_and_rain'><hover:show_text:'<gray>Ch 3: Watering & Rain'><dark_blue><underlined>Next »</underlined></dark_blue></hover></click>
+
+  watering_and_rain:
+    title: "<dark_aqua><bold>Watering & Rain</bold></dark_aqua>"
+    subtitle: "<gray>Daily hydration, 6 watering can tiers, refilling, and natural rain.</gray>"
     page_1: |
       <shift:44><glyph:croppy:guide/wooden_can>
 
-      <dark_green><bold>Watering & Light</bold></dark_green>
-      <black>Crops grow when soil hydration and light conditions are met. Right-click crops with a watering can to hydrate soil.</black>
-
-      <click:run_command:'/croppy crafting view croppy:wooden_can'><hover:show_text:'<gray>View Watering Can recipe'><dark_blue><underlined>View Watering Can</underlined></dark_blue></hover></click>
+      <dark_aqua><bold>Daily Hydration</bold></dark_aqua>
+      <black>Seeds in the soil need water! Farmland crops dry out each new day and need watering to keep growing.</black>
     page_2: |
+      <dark_aqua><bold>Water & Refill</bold></dark_aqua>
+      <black>1. Craft a </black><click:run_command:'/croppy crafting view croppy:wooden_can'><hover:show_text:'<gold>Wooden Watering Can</gold><br><craft_preview:croppy:wooden_can><br><gray>Click to open 3x3 menu</gray>'><dark_blue><underlined>Wooden Can</underlined></dark_blue></hover></click><black>.</black>
+      <black>2. Right-click crops to hydrate the plot.</black>
+      <black>3. Refill on water sources, waterlogged blocks, or cauldrons.</black>
+    page_3: |
+      <dark_aqua><bold>Can Tiers & Rain</bold></dark_aqua>
+      <black>• Wood 1x1 (20) • Copper 1x3 (50)</black>
+      <black>• Iron 1x3 (100) • Gold 3x3 (250)</black>
+      <black>• Diamond 3x3 (500) • Neth. 5x5 (1000)</black>
+      <black>• Rain waters open-sky crops!</black>
+    page_4: |
+      <dark_aqua><bold>Still Dry?</bold></dark_aqua>
+      <black>Rain only waters plots open to the sky—check for roofs. Empty can? Right-click water to refill.</black>
+
+      <click:run_command:'/croppy guide read croppy:crops_and_soil'><hover:show_text:'<gray>Ch 2: Crops & Soil'><dark_blue><underlined>« Prev</underlined></dark_blue></hover></click><dark_gray> | </dark_gray><click:run_command:'/croppy guide'><hover:show_text:'<gray>Guide Index'><dark_green><underlined>Index</underlined></dark_green></hover></click><dark_gray> | </dark_gray><click:run_command:'/croppy guide read croppy:fertilizers_and_quality'><hover:show_text:'<gray>Ch 4: Fertilizers & Quality'><dark_blue><underlined>Next »</underlined></dark_blue></hover></click>
+
+  fertilizers_and_quality:
+    title: "<dark_green><bold>Fertilizers & Quality</bold></dark_green>"
+    subtitle: "<gray>Growth, hydrating, and quality nutrients plus harvest quality tiers.</gray>"
+    page_1: |
       <shift:44><glyph:croppy:guide/growth_fertilizer>
 
-      <dark_green><bold>Fertilizers</bold></dark_green>
-      <black>• <dark_green>Growth</dark_green>: +25% speed</black>
-      <black>• <dark_aqua>Hydrating</dark_aqua>: Keeps soil wet</black>
-      <black>• <gold>Quality</gold>: Higher harvest tier</black>
-
-      <click:run_command:'/croppy crafting view croppy:growth_fertilizer'><hover:show_text:'<gray>View Fertilizer recipe'><dark_blue><underlined>View Fertilizer</underlined></dark_blue></hover></click>
+      <dark_green><bold>Enrich Your Soil</bold></dark_green>
+      <black>Once watered, boost your harvest! Fertilizers speed growth, hold water, or raise crop quality.</black>
+    page_2: |
+      <dark_green><bold>Applying Nutrients</bold></dark_green>
+      <black>Right-click a crop or empty farmland:</black>
+      <black>• </black><click:run_command:'/croppy crafting view croppy:growth_fertilizer'><hover:show_text:'<gold>Growth Fertilizer</gold><br><craft_preview:croppy:growth_fertilizer><br><gray>Click to open 3x3 menu</gray>'><dark_blue><underlined>Growth</underlined></dark_blue></hover></click><black>: +25% speed</black>
+      <black>• </black><click:run_command:'/croppy crafting view croppy:hydrating_fertilizer'><hover:show_text:'<gold>Hydrating Fertilizer</gold><br><craft_preview:croppy:hydrating_fertilizer><br><gray>Click to open 3x3 menu</gray>'><dark_blue><underlined>Hydrating</underlined></dark_blue></hover></click><black>: 33% stay wet</black>
+      <black>• </black><click:run_command:'/croppy crafting view croppy:quality_fertilizer'><hover:show_text:'<gold>Quality Fertilizer</gold><br><craft_preview:croppy:quality_fertilizer><br><gray>Click to open 3x3 menu</gray>'><dark_blue><underlined>Quality</underlined></dark_blue></hover></click><black>: higher tiers</black>
     page_3: |
-      <dark_green><bold>Inspecting Crops</bold></dark_green>
-      <black>Right-click any planted crop with the Crop Inspector to view growth %, hydration, light, and active nutrients.</black>
+      <dark_green><bold>Soil Rules & Tiers</bold></dark_green>
+      <black>• Max <dark_red>1</dark_red> fertilizer per crop.</black>
+      <black>• Empty soil holds it for 30s.</black>
+      <black>• Regrowing crops keep nutrients.</black>
+      <black>• Quality grades run 0 to 3.</black>
+    page_4: |
+      <dark_green><bold>Won't Apply?</bold></dark_green>
+      <black>A plot can only hold one nutrient at a time. Check active nutrients with the Crop Inspector.</black>
 
-      <click:run_command:'/croppy guide'><hover:show_text:'<gray>Return to Guides'><dark_green><underlined>« Back to Guides</underlined></dark_green></hover></click>
+      <click:run_command:'/croppy guide read croppy:watering_and_rain'><hover:show_text:'<gray>Ch 3: Watering & Rain'><dark_blue><underlined>« Prev</underlined></dark_blue></hover></click><dark_gray> | </dark_gray><click:run_command:'/croppy guide'><hover:show_text:'<gray>Guide Index'><dark_green><underlined>Index</underlined></dark_green></hover></click><dark_gray> | </dark_gray><click:run_command:'/croppy guide read croppy:stations_and_heat'><hover:show_text:'<gray>Ch 5: Stations & Heat'><dark_blue><underlined>Next »</underlined></dark_blue></hover></click>
 
   stations_and_heat:
     title: "<dark_red><bold>Stations & Heat</bold></dark_red>"
-    subtitle: "<gray>Setting up your Stove, cookware, fuel, and target temperatures.</gray>"
+    subtitle: "<gray>Rustic Stove, cookware, thermal zones, Thermometer, and burn safety.</gray>"
     page_1: |
+      <shift:44><glyph:croppy:guide/stove>
+
+      <dark_red><bold>Build Your Kitchen</bold></dark_red>
+      <black>Harvest in hand? Set up your hearth! Cookware needs a heat source below to reach cooking temperatures.</black>
+    page_2: |
+      <dark_red><bold>Heat & Cookware</bold></dark_red>
+      <black>Place cookware over a </black><click:run_command:'/croppy crafting view croppy:stove'><hover:show_text:'<gold>Rustic Stove</gold><br><craft_preview:croppy:stove><br><gray>Click to open 3x3 menu</gray>'><dark_blue><underlined>Rustic Stove</underlined></dark_blue></hover></click><black> (or campfire, furnace, magma):</black>
+      <black>• </black><click:run_command:'/croppy crafting view croppy:cooking_pot'><hover:show_text:'<gold>Cooking Pot</gold><br><craft_preview:croppy:cooking_pot><br><gray>Click to open 3x3 menu</gray>'><dark_blue><underlined>Cooking Pot</underlined></dark_blue></hover></click><black>: soups & stews</black>
+      <black>• </black><click:run_command:'/croppy crafting view croppy:skillet'><hover:show_text:'<gold>Skillet</gold><br><craft_preview:croppy:skillet><br><gray>Click to open 3x3 menu</gray>'><dark_blue><underlined>Skillet</underlined></dark_blue></hover></click><black>: frying & searing</black>
+    page_3: |
       <shift:44><glyph:croppy:guide/thermometer>
 
-      <dark_red><bold>Heat & Stoves</bold></dark_red>
-      <black>Place a Cooking Pot or Skillet on top of a Rustic Stove. Fuel the stove and adjust its target temperature.</black>
+      <dark_red><bold>Stove & 6 Zones</bold></dark_red>
+      <black>Fuel the Stove and tune °C (+/- or chat; hotter burns faster).</black>
+      <black>Zones: Cold, Warm, Simmer, Boil, Sear, Scorch (>220°C). Check with </black><click:run_command:'/croppy crafting view croppy:thermometer'><hover:show_text:'<gold>Thermometer</gold><br><craft_preview:croppy:thermometer><br><gray>Click to open 3x3 menu</gray>'><dark_blue><underlined>Thermometer</underlined></dark_blue></hover></click><black>.</black>
+    page_4: |
+      <dark_red><bold>Hot Hands & Cold Pots</bold></dark_red>
+      <black>Scorching cookware burns bare hands! Station cold? Check stove fuel and target °C.</black>
 
-      <click:run_command:'/croppy crafting view croppy:stove'><hover:show_text:'<gray>View Stove recipe'><dark_blue><underlined>View Rustic Stove</underlined></dark_blue></hover></click>
-    page_2: |
-      <dark_red><bold>Cookware</bold></dark_red>
-      <black>• </black><click:run_command:'/croppy crafting view croppy:cooking_pot'><hover:show_text:'<gray>View Cooking Pot'><dark_blue><underlined>Cooking Pot</underlined></dark_blue></hover></click><black>: Soups & stews</black>
-      <black>• </black><click:run_command:'/croppy crafting view croppy:skillet'><hover:show_text:'<gray>View Skillet'><dark_blue><underlined>Skillet</underlined></dark_blue></hover></click><black>: Frying & searing</black>
-      <black>Check required heat in Recipe Details.</black>
-    page_3: |
-      <shift:44><glyph:croppy:guide/burnt_food>
+      <click:run_command:'/croppy guide read croppy:fertilizers_and_quality'><hover:show_text:'<gray>Ch 4: Fertilizers & Quality'><dark_blue><underlined>« Prev</underlined></dark_blue></hover></click><dark_gray> | </dark_gray><click:run_command:'/croppy guide'><hover:show_text:'<gray>Guide Index'><dark_green><underlined>Index</underlined></dark_green></hover></click><dark_gray> | </dark_gray><click:run_command:'/croppy guide read croppy:cooking_and_recipes'><hover:show_text:'<gray>Ch 6: Cooking & Recipes'><dark_blue><underlined>Next »</underlined></dark_blue></hover></click>
 
-      <dark_red><bold>Avoid Burning!</bold></dark_red>
-      <black>Watch phase temperatures and timers. Overheating or ignoring manual steps can spoil ingredients into Burnt Food.</black>
-
-      <click:run_command:'/croppy guide'><hover:show_text:'<gray>Return to Guides'><dark_green><underlined>« Back to Guides</underlined></dark_green></hover></click>
-
-  cooking_and_discovery:
-    title: "<gold><bold>Cooking & Discovery</bold></gold>"
-    subtitle: "<gray>Sequential phases, manual steps, and unlocking new recipes.</gray>"
+  cooking_and_recipes:
+    title: "<gold><bold>Cooking & Recipes</bold></gold>"
+    subtitle: "<gray>Sequential phases, manual steps, recipe discovery, and Ready-to-Cook.</gray>"
     page_1: |
       <shift:44><glyph:croppy:guide/tomato_soup>
 
-      <gold><bold>Sequential Cooking</bold></gold>
-      <black>Recipes run step-by-step: timed simmering phases and manual interactions (stirring, flipping, or adding tools).</black>
-
-      <click:run_command:'/croppy recipes'><hover:show_text:'<gray>Open Culinary Recipes'><dark_blue><underlined>Open Culinary Recipes</underlined></dark_blue></hover></click>
+      <gold><bold>Step-by-Step Cooking</bold></gold>
+      <black>Stove heated? Time to cook! Recipes run in sequential timed heat phases and manual actions.</black>
     page_2: |
+      <gold><bold>How to Cook</bold></gold>
+      <black>1. Add ingredients to cookware.</black>
+      <black>2. Match the required heat zone.</black>
+      <black>3. Follow stir, flip, or tool prompts.</black>
+      <black>Browse dishes: </black><click:run_command:'/croppy recipes'><hover:show_text:'<gray>Open Culinary Recipes'><dark_blue><underlined>/croppy recipes</underlined></dark_blue></hover></click>
+    page_3: |
+      <gold><bold>Discovery & Filter</bold></gold>
+      <black>• Experiment with ingredients in stations to discover recipes (Unknown → Hinted → Discovered).</black>
+      <black>• Toggle the Cauldron in Recipes for Ready-to-Cook dishes.</black>
+    page_4: |
+      <shift:44><glyph:croppy:guide/burnt_food>
+
+      <gold><bold>Burnt Your Dish?</bold></gold>
+      <black>Overheating or skipping a manual step spoils food into Burnt Food. Watch timers!</black>
+
+      <click:run_command:'/croppy guide read croppy:stations_and_heat'><hover:show_text:'<gray>Ch 5: Stations & Heat'><dark_blue><underlined>« Prev</underlined></dark_blue></hover></click><dark_gray> | </dark_gray><click:run_command:'/croppy guide'><hover:show_text:'<gray>Guide Index'><dark_green><underlined>Index</underlined></dark_green></hover></click><dark_gray> | </dark_gray><click:run_command:'/croppy guide read croppy:serving_plates'><hover:show_text:'<gray>Ch 7: Serving Plates'><dark_blue><underlined>Next »</underlined></dark_blue></hover></click>
+
+  serving_plates:
+    title: "<dark_purple><bold>Serving Plates</bold></dark_purple>"
+    subtitle: "<gray>Crafting clean plates, plated meals, and washing dirty plates.</gray>"
+    page_1: |
       <shift:44><glyph:croppy:guide/plate_clean>
 
-      <gold><bold>Discovering Dishes</bold></gold>
-      <black>Experiment with ingredients inside workstations to discover hidden recipes and unlock full step details in your cookbook.</black>
+      <dark_purple><bold>Ready to Plate</bold></dark_purple>
+      <black>Some hot dishes need plating! Clean Serving Plates let you finish plated meals like Fried Eggs.</black>
+    page_2: |
+      <dark_purple><bold>Craft & Reuse</bold></dark_purple>
+      <black>1. Place 2 Quartz Blocks side-by-side (2x2 or 3x3) for 3 </black><click:run_command:'/croppy crafting view croppy:plate_clean'><hover:show_text:'<gold>Clean Plate</gold><br><craft_preview:croppy:plate_clean><br><gray>Click to open 3x3 menu</gray>'><dark_blue><underlined>Clean Plates</underlined></dark_blue></hover></click><black>.</black>
+      <black>2. Cook plated dishes with them.</black>
+      <black>3. Eating returns a Dirty Plate.</black>
     page_3: |
-      <gold><bold>Ready-to-Cook Filter</bold></gold>
-      <black>Inside Culinary Recipes, toggle the Cauldron filter to show only dishes you already have ingredients for.</black>
+      <shift:44><glyph:croppy:guide/plate_dirty>
 
-      <click:run_command:'/croppy guide'><hover:show_text:'<gray>Return to Guides'><dark_green><underlined>« Back to Guides</underlined></dark_green></hover></click>
+      <dark_purple><bold>Washing Dishes</bold></dark_purple>
+      <black>• <dark_blue>Cauldron</dark_blue>: Right-click to wash 1 plate (uses 1 water level).</black>
+      <black>• <dark_aqua>Water Block</dark_aqua>: Sneak-right-click water or waterlogged blocks to wash a full stack!</black>
+    page_4: |
+      <dark_purple><bold>Won't Wash?</bold></dark_purple>
+      <black>Check claim permissions and verify the cauldron has water. Sneak at water for full stacks.</black>
+
+      <click:run_command:'/croppy guide read croppy:cooking_and_recipes'><hover:show_text:'<gray>Ch 6: Cooking & Recipes'><dark_blue><underlined>« Prev</underlined></dark_blue></hover></click><dark_gray> | </dark_gray><click:run_command:'/croppy guide'><hover:show_text:'<gray>Guide Index'><dark_green><underlined>Index</underlined></dark_green></hover></click><dark_gray> | </dark_gray><click:run_command:'/croppy guide read croppy:food_and_effects'><hover:show_text:'<gray>Ch 8: Food & Effects'><dark_blue><underlined>Next »</underlined></dark_blue></hover></click>
+
+  food_and_effects:
+    title: "<gold><bold>Food & Effects</bold></gold>"
+    subtitle: "<gray>Quality-scaled nutrition, custom status effects, milk, and antidotes.</gray>"
+    page_1: |
+      <shift:44><glyph:croppy:guide/fried_egg>
+
+      <gold><bold>Dinner Is Served!</bold></gold>
+      <black>Croppy dishes do more than fill hunger—higher quality and careful cooking unlock stronger benefits.</black>
+    page_2: |
+      <gold><bold>Quality Scaling</bold></gold>
+      <black>Higher quality tiers (0–3) boost nutrition, saturation, and effect durations on scaled meals.</black>
+      <black>Inspect dish perks in </black><click:run_command:'/croppy recipes'><hover:show_text:'<gray>Open Culinary Recipes'><dark_blue><underlined>/croppy recipes</underlined></dark_blue></hover></click><black>.</black>
+    page_3: |
+      <gold><bold>Effects & Cures</bold></gold>
+      <black>• Dishes can heal or grant buffs and custom status effects.</black>
+      <black>• Some perks require a minimum quality tier.</black>
+      <black>• Milk reduces/clears effects; antidotes cure specific ones.</black>
+    page_4: |
+      <gold><bold>No Bonus Effect?</bold></gold>
+      <black>Check the dish's quality tier and wait for any cooldown. You've completed the Seed-to-Table manual!</black>
+
+      <click:run_command:'/croppy guide read croppy:serving_plates'><hover:show_text:'<gray>Ch 7: Serving Plates'><dark_blue><underlined>« Prev</underlined></dark_blue></hover></click><dark_gray> | </dark_gray><click:run_command:'/croppy guide'><hover:show_text:'<gray>Guide Index'><dark_green><underlined>Index</underlined></dark_green></hover></click>
 
 thermal:
   zone:

@@ -1,0 +1,12 @@
+id: "croppy:cooking_and_recipes"
+category: "croppy:cooking"
+order: 60
+icon: "croppy:tomato_soup"
+title: "<i18n:guide.cooking_and_recipes.title>"
+subtitle: "<i18n:guide.cooking_and_recipes.subtitle>"
+author: "Croppy"
+pages:
+  - "<i18n:guide.cooking_and_recipes.page_1>"
+  - "<i18n:guide.cooking_and_recipes.page_2>"
+  - "<i18n:guide.cooking_and_recipes.page_3>"
+  - "<i18n:guide.cooking_and_recipes.page_4>"

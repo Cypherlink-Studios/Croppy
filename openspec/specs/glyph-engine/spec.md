@@ -69,3 +69,33 @@ The system SHALL provide a configurable `resource-pack.glyph-mode` setting (`AUT
 #### Scenario: Handling unregistered glyph keys gracefully
 - **WHEN** a template references `<glyph:croppy:nonexistent>`
 - **THEN** `GlyphTagResolver` returns an empty component without throwing exceptions or breaking surrounding MiniMessage tags
+
+### Requirement: Semantic Crafting Preview Hover Tag Resolution
+`GlyphTagResolver` SHALL support a `<craft_preview:ns:id>` (and unnamespaced `<craft_preview:id>`) MiniMessage tag that resolves the auto-registered `<ns>:craft_preview/<id>` bitmap glyph with calibrated vertical padding lines when glyphs are enabled, and renders a clean single-line fallback component with zero empty padding lines when glyphs are disabled.
+
+#### Scenario: Rendering crafting preview tag inside a hover tooltip with glyphs enabled
+- **WHEN** MiniMessage renders `<hover:show_text:'<gold>Rustic Stove</gold>\n<craft_preview:croppy:stove>'>` with glyphs enabled and `croppy:craft_preview/stove` registered in `GlyphRegistry`
+- **THEN** `<craft_preview:croppy:stove>` resolves to a `NamedTextColor.WHITE` `croppy:glyphs` PUA glyph component accompanied by the calibrated newline padding required to prevent Minecraft tooltip clipping
+
+#### Scenario: Degrading crafting preview tag cleanly without the resource pack
+- **WHEN** `resource-pack.glyph-mode` is `AUTO` and a player without the companion resource pack views `<craft_preview:croppy:stove>` inside a hover tooltip
+- **THEN** the tag renders only the glyph's single-line MiniMessage fallback text without emitting blank vertical padding lines
+
+#### Scenario: Handling unknown crafting preview recipe gracefully
+- **WHEN** a template references `<craft_preview:croppy:nonexistent>` and no matching preview glyph is registered
+- **THEN** `GlyphTagResolver` renders a safe fallback or empty component without throwing exceptions or breaking the surrounding hover tag
+
+### Requirement: Free-Use Inline and Large Item Icon Tag Resolution
+`GlyphTagResolver` SHALL support `<icon:ns:id>`, `<icon:id>`, `<icon:ns:id:lg>`, and `<icon:id:lg>` MiniMessage tags that resolve auto-generated item and 3D station icon glyphs (`<ns>:item_icon/<id>` or `<ns>:item_icon_lg/<id>`) as `NamedTextColor.WHITE` components in font `croppy:glyphs` when glyphs are enabled, and degrade cleanly to empty components when glyphs are disabled or unregistered.
+
+#### Scenario: Rendering an inline 3D station icon in menus or chat with glyphs enabled
+- **WHEN** MiniMessage renders `<gold><icon:croppy:cooking_pot> Cooking Pot</gold>` with glyphs enabled and `croppy:item_icon/cooking_pot` registered
+- **THEN** `<icon:croppy:cooking_pot>` resolves to a `NamedTextColor.WHITE` `croppy:glyphs` PUA component while ` Cooking Pot` retains `<gold>` styling
+
+#### Scenario: Rendering a large 16px icon variant via :lg suffix
+- **WHEN** MiniMessage renders `<icon:croppy:stove:lg>` with glyphs enabled and `croppy:item_icon_lg/stove` registered
+- **THEN** `<icon:croppy:stove:lg>` resolves to the PUA codepoint assigned to `croppy:item_icon_lg/stove`
+
+#### Scenario: Degrading cleanly without the resource pack or for unknown keys
+- **WHEN** a player without the resource pack views `<icon:croppy:stove>` in `AUTO` mode, or a template references `<icon:croppy:nonexistent>`
+- **THEN** the tag resolves to an empty component without throwing exceptions or leaving broken characters

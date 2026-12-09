@@ -1,0 +1,12 @@
+id: "croppy:crops_and_soil"
+category: "croppy:farming"
+order: 20
+icon: "croppy:tomato_seeds"
+title: "<i18n:guide.crops_and_soil.title>"
+subtitle: "<i18n:guide.crops_and_soil.subtitle>"
+author: "Croppy"
+pages:
+  - "<i18n:guide.crops_and_soil.page_1>"
+  - "<i18n:guide.crops_and_soil.page_2>"
+  - "<i18n:guide.crops_and_soil.page_3>"
+  - "<i18n:guide.crops_and_soil.page_4>"
