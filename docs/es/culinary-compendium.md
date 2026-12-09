@@ -70,9 +70,20 @@ La sección de Crafteos 3x3 (`croppy:crafting_menu`) muestra siempre todas las `
 Al ejecutar `/croppy guide` se abre un índice por temas (`croppy:guide_menu`) alimentado por archivos `guides/*.yml` del core y addons (o `/croppy guide <id>` para abrir un capítulo directamente):
 
 * **Libro Escrito Nativo**: Al hacer clic en un capítulo se abre la interfaz nativa de libro (`player.openBook(Book)`) sin entregar ítems al inventario, 100% compatible con Minecraft 1.21.4–1.21.11.
-* **Ilustraciones y Enlaces Clicables**: Cada página resuelve traducciones `<i18n:...>`, gráficos `<glyph:...>` y desplazamientos `<shift:N>` (degradando limpiamente a texto si el jugador no cargó el resource pack) junto con botones `<click:run_command:...>` hacia crafteos 3x3, recetas o el índice.
-* **4 Guías Base Incluidas (`en-US` y `es-ES`)**:
-  1. `croppy:getting_started` — Herramientas iniciales, navegación y accesos rápidos.
-  2. `croppy:farming_basics` — Riego, luz, regaderas y fertilizantes.
-  3. `croppy:stations_and_heat` — Estufa rústica, utensilios, combustible y temperaturas.
-  4. `croppy:cooking_and_discovery` — Fases secuenciales, pasos manuales y descubrimiento de recetas.
+* **Ilustraciones y Enlaces Clicables**: Cada página resuelve traducciones `<i18n:...>`, gráficos `<glyph:...>`, desplazamientos `<shift:N>`, vistas previas `<craft_preview:...>`, iconos `<icon:...>` y enlaces clicables (`« Anterior | Índice | Siguiente »`, crafteos 3x3 y recetas culinarias).
+* **Manual Core de 8 Capítulos "De la Semilla a la Mesa" (`en-US` y `es-ES`)**:
+  1. `croppy:getting_started` *(Primeros Pasos)* — Centro del Compendio, herramientas iniciales y accesos rápidos.
+  2. `croppy:crops_and_soil` *(Agricultura y Suelo)* — Plantación, luz/agua, rebrote e Inspector de Cultivos.
+  3. `croppy:watering_and_rain` *(Agricultura y Suelo)* — Hidratación diaria, 6 niveles de regadera, recarga y lluvia natural.
+  4. `croppy:fertilizers_and_quality` *(Agricultura y Suelo)* — Fertilizantes de Crecimiento/Hidratante/Calidad, regla de 1 nutriente activo, búfer de 30s y grados de calidad.
+  5. `croppy:stations_and_heat` *(Cocina y Calor)* — Fuentes de calor vanilla vs. Estufa Rústica, control de °C objetivo, 6 zonas térmicas, Termómetro y peligro de quemaduras.
+  6. `croppy:cooking_and_recipes` *(Cocina y Calor)* — Fases secuenciales por tiempo y manuales, comida quemada, descubrimiento experimental y filtro Listo para Cocinar.
+  7. `croppy:serving_plates` *(Mesa y Consumo)* — Crafteo de platos limpios, ciclo plato limpio/sucio y lavado en caldero o agua (Shift+Clic derecho lava el stack completo).
+  8. `croppy:food_and_effects` *(Mesa y Consumo)* — Nutrición y duración escaladas por calidad, efectos de estado personalizados, leche y antídotos.
+
+## 6. Previews 3×3 en Hover y Tag Libre de Iconos 3D
+
+Al compilar el companion resource pack, Croppy genera automáticamente glifos pixel-art para todos los ítems y crafteos del core y addons (renderizando estaciones y utensilios 3D de Blockbench en isométrico mediante `ModelIsometricRenderer`):
+
+* **`<craft_preview:ns:id>`** (o `<craft_preview:id>`): Muestra la cuadrícula 3×3 con ingredientes y resultado dentro de `<hover:show_text:'...'>` con relleno vertical calibrado cuando el resource pack está cargado, degradando limpiamente a una sola línea de texto sin líneas vacías cuando está desactivado.
+* **`<icon:ns:id>` / `<icon:ns:id:lg>`**: Tag MiniMessage de libre uso en menús, lore, chat, actionbars, hologramas de estaciones y guías para mostrar cualquier ítem 2D o estación 3D isométrica en tamaño inline (`10px`) o grande (`16px`), aislado en `WHITE` (`croppy:glyphs`) y degradando a texto vacío sin el resource pack.

@@ -70,9 +70,20 @@ The 3x3 Crafting section (`croppy:crafting_menu`) always displays every register
 Executing `/croppy guide` opens a categorized chapter index GUI (`croppy:guide_menu`) backed by core and addon `guides/*.yml` definitions (or `/croppy guide <id>` to open a chapter directly):
 
 * **Native Written Book UI**: Clicking a chapter calls Paper's `player.openBook(Book)` without modifying the player's inventory, compatible across Minecraft 1.21.4–1.21.11.
-* **Rich Illustrations & Clickable Links**: Pages resolve per-player `<i18n:...>` templates, inline `<glyph:...>` / `<shift:N>` bitmap graphics (automatically falling back to readable text when a player has not loaded the companion resource pack), and interactive `<click:run_command:...>` links to 3x3 recipes, culinary recipes, and the guide index.
-* **Bundled Core Starter Guides (`en-US` & `es-ES`)**:
-  1. `croppy:getting_started` — Essential tools, hub navigation, and quick shortcuts.
-  2. `croppy:farming_basics` — Hydration, light levels, watering cans, and fertilizers.
-  3. `croppy:stations_and_heat` — Rustic Stove, cookware, fuel, and thermal ranges.
-  4. `croppy:cooking_and_discovery` — Sequential cooking phases, manual steps, and recipe discovery.
+* **Rich Illustrations & Clickable Links**: Pages resolve per-player `<i18n:...>` templates, inline `<glyph:...>` / `<shift:N>` bitmap graphics, `<craft_preview:...>` hover tooltips, `<icon:...>` inline icons, and interactive `<click:run_command:...>` links (`« Prev | Index | Next »`, 3x3 crafting recipes, and culinary recipes).
+* **Bundled 8-Chapter "Seed to Table" Core Manual (`en-US` & `es-ES`)**:
+  1. `croppy:getting_started` *(Getting Started)* — Compendium Hub, starter tools, and quick navigation.
+  2. `croppy:crops_and_soil` *(Farming & Soil)* — Planting, light/fluid requirements, regrowth, and Crop Inspector.
+  3. `croppy:watering_and_rain` *(Farming & Soil)* — Daily hydration, 6 watering can tiers, refilling, and natural rain exposure.
+  4. `croppy:fertilizers_and_quality` *(Farming & Soil)* — Growth/Hydrating/Quality fertilizers, 1-nutrient rule, 30s soil buffer, and quality tiers.
+  5. `croppy:stations_and_heat` *(Cooking & Heat)* — Vanilla heat sources vs. Rustic Stove, target temperature control, 6 thermal zones, Thermometer, and burn hazard.
+  6. `croppy:cooking_and_recipes` *(Cooking & Heat)* — Sequential timed/manual phases, burnt food prevention, experimental discovery, and Ready-to-Cook filtering.
+  7. `croppy:serving_plates` *(Table & Dining)* — Clean plate crafting, plated dish remainder cycle, and cauldron/water plate washing (Sneak+Right-Click washes a full stack).
+  8. `croppy:food_and_effects` *(Table & Dining)* — Quality-scaled nutrition/effect duration, custom status effects, milk reduction, and antidotes.
+
+## 6. Crafting Hover Previews & Inline 3D Icon Tags
+
+When Croppy compiles its companion resource pack, it automatically synthesizes pixel-art preview glyphs for all core and addon items and crafting recipes (rendering 3D Blockbench stations and cookware isometrically via `ModelIsometricRenderer`):
+
+* **`<craft_preview:ns:id>`** (or `<craft_preview:id>`): Renders a live 3×3 crafting grid tooltip inside `<hover:show_text:'...'>` with calibrated vertical padding when the resource pack is loaded, degrading cleanly to a single-line fallback text with zero blank lines when disabled.
+* **`<icon:ns:id>` / `<icon:ns:id:lg>`**: Free-use MiniMessage tag usable in menus, lore, chat, actionbars, station holograms, and guides to render any registered 2D item or 3D isometric station icon inline (`10px`) or large (`16px`), isolated in `WHITE` (`croppy:glyphs`) and degrading cleanly to empty text without the resource pack.

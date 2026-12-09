@@ -30,6 +30,17 @@ versions:
   # -------------------------------------------------------------
   # CURRENT VERSION (LATEST) -> Always index 0
   # -------------------------------------------------------------
+  - version: "0.26.0"
+    releaseDate: "2026-12-09"
+    reference: "v0.26.0"
+    downloadUrl: https://github.com/Cypherlink-Studios/Croppy/releases
+    changelog: "Redesigned the bundled core guidebook into an 8-chapter Seed-to-Table field guide across 4 categories (en-US/es-ES), added automatic 3x3 crafting hover preview glyphs (<craft_preview:ns:id>) with 3D isometric Blockbench rendering (ModelIsometricRenderer) and build-time vanilla icon extraction, and introduced free-use inline/large <icon:ns:id[:lg]> MiniMessage tags."
+    minecraft:
+      - "1.21.4–1.21.11"
+
+  # -------------------------------------------------------------
+  # ARCHIVED VERSIONS (HISTORICAL)
+  # -------------------------------------------------------------
   - version: "0.23.0"
     releaseDate: "2026-12-07"
     reference: "v0.23.0"
