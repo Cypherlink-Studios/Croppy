@@ -51,13 +51,18 @@ Croppy follows a strict **Hexagonal Architecture (Ports and Adapters)** to decou
 
 ## 2. Deterministic Fallback Resolution
 
-When resolving a message for an audience (such as a `Player`), the catalog evaluates the following 5-tier fallback chain:
+When resolving a message for an audience (such as a `Player`), the catalog evaluates the following per-key fallback chain within the target namespace:
 
-1. **Exact Player Locale Tag**: Matches the player's Minecraft client locale (e.g. `es-MX`).
-2. **Base Language Fallback**: If `es-MX` is missing the key, falls back to the base language catalog (e.g. `es-ES` or `es`).
-3. **Configured Server Default Locale**: Configured via `locale.default` in `config.yml` (with legacy `messages.default-locale` fallback; defaults to `en-US`).
-4. **Bundled Canonical Source Locale**: Canonical fallback `en-US` embedded in the plugin or owning addon JAR.
-5. **Safe Missing Key Token**: If the key is missing from all catalogs within that namespace, returns `<missing:namespace:value>` without throwing exceptions or crashing the game tick. Missing keys are logged as warnings with rate-limiting to prevent log spam.
+1. **Exact Player Locale Tag**: Matches the player's Minecraft client locale (e.g. `es-VE`).
+2. **Base Language Fallback**: Checks the bare base language catalog (e.g. `es`).
+3. **Configured Base-Language Primary Fallback**: Checks `locale.fallbacks.<lang>` in `config.yml` (e.g. `es: "es-ES"`).
+4. **Same-Language Regional Sibling**: Deterministically resolves from another loaded variant sharing the same base language (e.g. `es-VE` → `es-ES`), allowing partial regional files (such as `es-AR.yml`) to inherit remaining keys per key.
+5. **Configured Server Default Locale**: Configured via `locale.default` in `config.yml` (with legacy `messages.default-locale` fallback; defaults to `en-US`).
+6. **Bundled Canonical Source Locale**: Canonical fallback `en-US` embedded in the plugin or owning addon JAR.
+7. **Safe Missing Key Token**: If the key is missing from all catalogs within that namespace, returns `<missing:namespace:value>` without throwing exceptions or crashing the game tick. Missing keys are logged as warnings with rate-limiting to prevent log spam.
+
+> [!TIP]
+> In `HYBRID_RESOURCE_PACK` mode, `ResourcePackLangCompiler` also expands active languages into official Minecraft client regional `assets/<ns>/lang/<mc_locale>.json` files (such as `es_ar.json`, `es_ve.json`, `es_uy.json`, `es_ec.json`, `es_mx.json`, `es_cl.json`) unless disabled or overridden under `locale.resource-pack-variants` in `config.yml`.
 
 ---
 

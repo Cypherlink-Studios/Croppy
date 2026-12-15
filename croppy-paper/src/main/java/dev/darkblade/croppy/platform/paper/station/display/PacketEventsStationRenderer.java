@@ -42,6 +42,18 @@ import java.util.logging.Logger;
  */
 public class PacketEventsStationRenderer {
 
+    /**
+     * Per-face clearance margin (0.5 Minecraft pixel = 0.03125 blocks) added beyond a masked 1x1x1 barrier block
+     * so virtual Interaction entities intercept Survival clicks on all six faces.
+     */
+    public static final float BARRIER_CLEARANCE_MARGIN = 0.03125f;
+
+    /**
+     * Minimum width and height (1.0625 blocks) required for a virtual Interaction entity to protrude by
+     * {@link #BARRIER_CLEARANCE_MARGIN} on both opposite faces of a 1x1x1 masked barrier block.
+     */
+    public static final float MIN_BARRIER_INTERACTION_SIZE = 1.0f + 2.0f * BARRIER_CLEARANCE_MARGIN;
+
     private final CroppyLogger logger;
     private final Supplier<DisplayMetadataLayout> layoutSupplier;
 
@@ -342,20 +354,32 @@ public class PacketEventsStationRenderer {
     }
 
     /**
-     * Spawns a virtual Interaction entity for player clicks and attacks.
+     * Spawns a virtual Interaction entity for player clicks and attacks anchored at the block base Y.
      *
      * @param player  target player
      * @param display packet station display container
      * @param box     interaction box dimensions
      */
     public void spawnInteraction(Player player, PacketStationDisplay display, dev.darkblade.croppy.api.station.visual.StationInteractionBox box) {
+        spawnInteraction(player, display, box, 0.0);
+    }
+
+    /**
+     * Spawns a virtual Interaction entity for player clicks and attacks with a vertical spawn offset.
+     *
+     * @param player  target player
+     * @param display packet station display container
+     * @param box     interaction box dimensions
+     * @param yOffset vertical offset in blocks applied to {@code pos.y()} (for example {@code -BARRIER_CLEARANCE_MARGIN})
+     */
+    public void spawnInteraction(Player player, PacketStationDisplay display, dev.darkblade.croppy.api.station.visual.StationInteractionBox box, double yOffset) {
         if (box == null) return;
 
         BlockPosition pos = display.getPosition();
         int entityId = display.getEntityId(VisualTier.INTERACTION);
         UUID uuid = display.getEntityUuid(VisualTier.INTERACTION);
 
-        Vector3d spawnPos = new Vector3d(pos.x() + 0.5, pos.y(), pos.z() + 0.5);
+        Vector3d spawnPos = new Vector3d(pos.x() + 0.5, pos.y() + yOffset, pos.z() + 0.5);
         WrapperPlayServerSpawnEntity spawnPacket = new WrapperPlayServerSpawnEntity(
                 entityId,
                 Optional.of(uuid),

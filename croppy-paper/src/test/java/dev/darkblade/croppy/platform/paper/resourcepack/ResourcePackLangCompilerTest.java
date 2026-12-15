@@ -36,7 +36,7 @@ class ResourcePackLangCompilerTest {
                 )
         ));
 
-        int written = ResourcePackLangCompiler.compile(catalog, tempDir);
+        int written = ResourcePackLangCompiler.compile(catalog, tempDir, false, Map.of());
         assertEquals(4, written);
 
         Path coreEn = tempDir.resolve("assets/croppy/lang/en_us.json");
@@ -74,7 +74,7 @@ class ResourcePackLangCompilerTest {
                 )
         ));
 
-        int written = ResourcePackLangCompiler.compile(catalog, tempDir);
+        int written = ResourcePackLangCompiler.compile(catalog, tempDir, false, Map.of());
         assertEquals(1, written);
 
         Path paintingsEs = tempDir.resolve("assets/croppy_paintings/lang/es_es.json");
@@ -82,5 +82,56 @@ class ResourcePackLangCompilerTest {
         String json = Files.readString(paintingsEs, StandardCharsets.UTF_8);
         assertTrue(json.contains("\"painting.croppy_paintings.asado_evening.title\": \"Noche de Asado\""));
         assertTrue(json.contains("\"painting.croppy_paintings.asado_evening.author\": \"Pinturas Croppy\""));
+    }
+
+    @Test
+    void testExpandsSpanishVariantsAndMergesPartialRegionalOverrides(@TempDir Path tempDir) throws Exception {
+        DefaultMessageCatalog catalog = new DefaultMessageCatalog(LocaleRef.EN_US, LocaleRef.EN_US);
+        catalog.setLanguageFallbacks(Map.of("es", LocaleRef.ES_ES));
+        catalog.setNamespaceCatalogs("croppy_paintings", Map.of(
+                LocaleRef.ES_ES, Map.of(
+                        "content.painting.asado_evening.title", "<red>Noche de Asado</red>",
+                        "content.painting.asado_evening.author", "<gray>Pinturas Croppy</gray>"
+                ),
+                LocaleRef.of("es", "AR"), Map.of(
+                        "content.painting.asado_evening.title", "<red>Asado Porteño</red>"
+                )
+        ));
+
+        int written = ResourcePackLangCompiler.compile(catalog, tempDir);
+        assertEquals(7, written);
+
+        for (String mcLocale : new String[]{"es_ar", "es_cl", "es_ec", "es_es", "es_mx", "es_uy", "es_ve"}) {
+            assertTrue(Files.exists(tempDir.resolve("assets/croppy_paintings/lang/" + mcLocale + ".json")),
+                    "Missing variant: " + mcLocale);
+        }
+
+        String esVeJson = Files.readString(tempDir.resolve("assets/croppy_paintings/lang/es_ve.json"), StandardCharsets.UTF_8);
+        assertTrue(esVeJson.contains("\"painting.croppy_paintings.asado_evening.title\": \"Noche de Asado\""));
+        assertTrue(esVeJson.contains("\"painting.croppy_paintings.asado_evening.author\": \"Pinturas Croppy\""));
+
+        String esArJson = Files.readString(tempDir.resolve("assets/croppy_paintings/lang/es_ar.json"), StandardCharsets.UTF_8);
+        assertTrue(esArJson.contains("\"painting.croppy_paintings.asado_evening.title\": \"Asado Porteño\""));
+        assertTrue(esArJson.contains("\"painting.croppy_paintings.asado_evening.author\": \"Pinturas Croppy\""));
+    }
+
+    @Test
+    void testCustomVariantOverridesRestrictEmittedFiles(@TempDir Path tempDir) throws Exception {
+        DefaultMessageCatalog catalog = new DefaultMessageCatalog(LocaleRef.EN_US, LocaleRef.EN_US);
+        catalog.setCatalogs(Map.of(
+                LocaleRef.ES_ES, Map.of("content.item.croppy.wheat.name", "Trigo")
+        ));
+
+        int written = ResourcePackLangCompiler.compile(
+                catalog,
+                tempDir,
+                true,
+                Map.of("es", java.util.List.of(LocaleRef.of("es", "VE"), LocaleRef.of("es", "UY")))
+        );
+        assertEquals(3, written); // es_es (loaded) + es_ve + es_uy
+        assertTrue(Files.exists(tempDir.resolve("assets/croppy/lang/es_es.json")));
+        assertTrue(Files.exists(tempDir.resolve("assets/croppy/lang/es_ve.json")));
+        assertTrue(Files.exists(tempDir.resolve("assets/croppy/lang/es_uy.json")));
+        assertFalse(Files.exists(tempDir.resolve("assets/croppy/lang/es_mx.json")));
     }
 }

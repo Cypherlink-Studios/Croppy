@@ -1961,10 +1961,12 @@ public class CroppyPlugin extends JavaPlugin {
                 this.croppyLogger);
         if (this.messageService != null) {
             this.messageService.getCatalog().setDefaultLocale(defaultLocale);
+            this.messageService.getCatalog().setLanguageFallbacks(this.pluginConfig.getLocaleFallbacks());
             this.messageService.getCatalog().setCatalogs(loaded);
         } else {
             dev.darkblade.croppy.core.i18n.DefaultMessageCatalog catalog = new dev.darkblade.croppy.core.i18n.DefaultMessageCatalog(
                     defaultLocale, dev.darkblade.croppy.api.i18n.LocaleRef.EN_US);
+            catalog.setLanguageFallbacks(this.pluginConfig.getLocaleFallbacks());
             catalog.setCatalogs(loaded);
             this.messageService = new dev.darkblade.croppy.platform.paper.i18n.PaperMessageService(catalog,
                     this.croppyLogger);

@@ -131,4 +131,69 @@ class DefaultMessageCatalogTest {
         var lines = catalog.getTemplateList(LocaleRef.EN_US, MessageKey.of("croppy_coffee", "menu.lore")).orElseThrow();
         assertEquals(java.util.List.of("Line 1", "Line 2", "Line 3"), lines);
     }
+
+    @Test
+    void testRegionalSiblingFallbackWithoutBaseLocale() {
+        DefaultMessageCatalog regionalCatalog = new DefaultMessageCatalog(LocaleRef.EN_US, LocaleRef.EN_US);
+        regionalCatalog.setCatalogs(Map.of(
+                LocaleRef.EN_US, Map.of("greeting", "Hello!", "only_en", "English only"),
+                LocaleRef.ES_ES, Map.of("greeting", "¡Hola!")
+        ));
+
+        // es-VE, es-AR, es-UY, es-EC should all resolve to es-ES instead of en-US
+        for (String country : new String[]{"VE", "AR", "UY", "EC"}) {
+            LocaleRef variant = LocaleRef.of("es", country);
+            assertEquals("¡Hola!", regionalCatalog.getTemplate(variant, MessageKey.of("greeting")).orElseThrow());
+            assertEquals("English only", regionalCatalog.getTemplate(variant, MessageKey.of("only_en")).orElseThrow());
+        }
+    }
+
+    @Test
+    void testPartialRegionalOverrideInheritsRemainingKeysFromSibling() {
+        DefaultMessageCatalog regionalCatalog = new DefaultMessageCatalog(LocaleRef.EN_US, LocaleRef.EN_US);
+        regionalCatalog.setCatalogs(Map.of(
+                LocaleRef.EN_US, Map.of("greeting", "Hello!", "farewell", "Goodbye!"),
+                LocaleRef.ES_ES, Map.of("greeting", "¡Hola!", "farewell", "¡Adiós!"),
+                LocaleRef.of("es", "AR"), Map.of("greeting", "¡Che, hola!")
+        ));
+
+        LocaleRef esAR = LocaleRef.of("es", "AR");
+        assertEquals("¡Che, hola!", regionalCatalog.getTemplate(esAR, MessageKey.of("greeting")).orElseThrow());
+        assertEquals("¡Adiós!", regionalCatalog.getTemplate(esAR, MessageKey.of("farewell")).orElseThrow());
+    }
+
+    @Test
+    void testConfiguredLanguageFallbackDisambiguatesMultipleVariants() {
+        DefaultMessageCatalog multiVariantCatalog = new DefaultMessageCatalog(LocaleRef.EN_US, LocaleRef.EN_US);
+        multiVariantCatalog.setCatalogs(Map.of(
+                LocaleRef.EN_US, Map.of("greeting", "Hello!"),
+                LocaleRef.ES_ES, Map.of("greeting", "¡Hola (ES)!"),
+                LocaleRef.of("es", "MX"), Map.of("greeting", "¡Hola (MX)!")
+        ));
+
+        // Default sorted order picks es-ES first; configuring es -> es-MX flips priority
+        assertEquals("¡Hola (ES)!", multiVariantCatalog.getTemplate(LocaleRef.of("es", "VE"), MessageKey.of("greeting")).orElseThrow());
+
+        multiVariantCatalog.setLanguageFallbacks(Map.of("es", LocaleRef.of("es", "MX")));
+        assertEquals("¡Hola (MX)!", multiVariantCatalog.getTemplate(LocaleRef.of("es", "VE"), MessageKey.of("greeting")).orElseThrow());
+    }
+
+    @Test
+    void testRegionalFallbackRespectsAddonNamespaceIsolation() {
+        DefaultMessageCatalog addonCatalog = new DefaultMessageCatalog(LocaleRef.EN_US, LocaleRef.EN_US);
+        addonCatalog.setCatalogs(Map.of(
+                LocaleRef.EN_US, Map.of("core.key", "Core EN"),
+                LocaleRef.ES_ES, Map.of("core.key", "Core ES")
+        ));
+        addonCatalog.setNamespaceCatalogs("croppy_cuisine", Map.of(
+                LocaleRef.EN_US, Map.of("dish.name", "Pasta"),
+                LocaleRef.of("es", "MX"), Map.of("dish.name", "Pasta MX")
+        ));
+        addonCatalog.setLanguageFallbacks(Map.of("es", LocaleRef.ES_ES));
+
+        // Addon lacks es-ES, so es-VE falls back to addon's es-MX sibling
+        assertEquals("Pasta MX", addonCatalog.getTemplate(LocaleRef.of("es", "VE"), MessageKey.of("croppy_cuisine", "dish.name")).orElseThrow());
+        // Core key does not leak into addon namespace
+        assertTrue(addonCatalog.getTemplate(LocaleRef.of("es", "VE"), MessageKey.of("croppy_cuisine", "core.key")).isEmpty());
+    }
 }

@@ -215,4 +215,42 @@ class PluginConfigTest {
         assertFalse(config.isUpdatesCheckOnStartup());
         assertEquals(dev.darkblade.croppy.api.update.UpdateChannel.BETA, config.getUpdatesChannel());
     }
+
+    @Test
+    @DisplayName("Should parse locale.fallbacks and locale.resource-pack-variants settings")
+    void shouldParseLocaleFallbacksAndResourcePackVariants() {
+        PluginConfig defaults = new PluginConfig();
+        assertTrue(defaults.getLocaleFallbacks().isEmpty());
+        assertTrue(defaults.isResourcePackVariantsEnabled());
+        assertTrue(defaults.getResourcePackVariantOverrides().isEmpty());
+
+        String yaml = """
+                locale:
+                  default: "en-US"
+                  fallbacks:
+                    es: "es-ES"
+                    pt: "pt-BR"
+                  resource-pack-variants:
+                    enabled: false
+                    overrides:
+                      es:
+                        - "es_ar"
+                        - "es-VE"
+                """;
+
+        YamlConfiguration fileConfig = YamlConfiguration.loadConfiguration(new StringReader(yaml));
+        PluginConfig config = new PluginConfig();
+        config.load(fileConfig);
+
+        assertEquals(dev.darkblade.croppy.api.i18n.LocaleRef.ES_ES, config.getLocaleFallbacks().get("es"));
+        assertEquals(dev.darkblade.croppy.api.i18n.LocaleRef.of("pt", "BR"), config.getLocaleFallbacks().get("pt"));
+        assertFalse(config.isResourcePackVariantsEnabled());
+        assertEquals(
+                java.util.List.of(
+                        dev.darkblade.croppy.api.i18n.LocaleRef.of("es", "AR"),
+                        dev.darkblade.croppy.api.i18n.LocaleRef.of("es", "VE")
+                ),
+                config.getResourcePackVariantOverrides().get("es")
+        );
+    }
 }

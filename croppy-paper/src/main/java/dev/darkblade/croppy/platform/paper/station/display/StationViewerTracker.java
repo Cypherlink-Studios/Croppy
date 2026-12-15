@@ -147,6 +147,26 @@ public class StationViewerTracker {
     }
 
     /**
+     * Resolves the effective virtual interaction bounding box, enforcing the minimum 0.5-pixel-per-face
+     * barrier clearance envelope ({@code 1.0625 x 1.0625}) whenever {@code hideBaseBlock} is enabled.
+     */
+    static StationInteractionBox resolveEffectiveInteractionBox(StationInteractionBox configuredBox, boolean hideBaseBlock) {
+        if (!hideBaseBlock) {
+            return configuredBox;
+        }
+        float minSize = PacketEventsStationRenderer.MIN_BARRIER_INTERACTION_SIZE;
+        if (configuredBox == null) {
+            return new StationInteractionBox(minSize, minSize);
+        }
+        float effectiveWidth = Math.max(configuredBox.width(), minSize);
+        float effectiveHeight = Math.max(configuredBox.height(), minSize);
+        if (effectiveWidth == configuredBox.width() && effectiveHeight == configuredBox.height()) {
+            return configuredBox;
+        }
+        return new StationInteractionBox(effectiveWidth, effectiveHeight);
+    }
+
+    /**
      * Evaluates player distances and synchronizes virtual display packets for a single station.
      */
     public void syncStation(StationInstance station, World world, ProcessInstance process) {
@@ -382,7 +402,8 @@ public class StationViewerTracker {
             }
         }
 
-        StationInteractionBox effectiveInteractBox = activeStateOpt.flatMap(StationStateDefinition::getHitbox).orElse(interactBox);
+        StationInteractionBox rawInteractBox = activeStateOpt.flatMap(StationStateDefinition::getHitbox).orElse(interactBox);
+        StationInteractionBox effectiveInteractBox = resolveEffectiveInteractionBox(rawInteractBox, hideBaseBlock);
 
         Integer ambientBrightness = computeAmbientBrightness(station, world);
         boolean brightnessChanged = !Objects.equals(display.getLastBrightnessOverride(), ambientBrightness);
@@ -526,7 +547,11 @@ public class StationViewerTracker {
                 boolean viewing = display.isViewing(VisualTier.INTERACTION, playerId);
                 if (inRange && !viewing) {
                     display.addViewer(VisualTier.INTERACTION, playerId);
-                    renderer.spawnInteraction(player, display, effectiveInteractBox);
+                    if (hideBaseBlock) {
+                        renderer.spawnInteraction(player, display, effectiveInteractBox, -PacketEventsStationRenderer.BARRIER_CLEARANCE_MARGIN);
+                    } else {
+                        renderer.spawnInteraction(player, display, effectiveInteractBox);
+                    }
                     if (hideBaseBlock && barrierData != null && blockLoc != null) {
                         player.sendBlockChange(blockLoc, barrierData);
                     }

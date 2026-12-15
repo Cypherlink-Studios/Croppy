@@ -193,7 +193,12 @@ public class PaperResourcePackService implements ResourcePackService, Listener {
                     tempGeneratedRoot = Files.createTempDirectory("croppy-rp-gen-");
                     boolean hasGenerated = false;
                     if (compileLang) {
-                        int langCount = ResourcePackLangCompiler.compile(plugin.getMessageService().getCatalog(), tempGeneratedRoot);
+                        int langCount = ResourcePackLangCompiler.compile(
+                                plugin.getMessageService().getCatalog(),
+                                tempGeneratedRoot,
+                                config.isResourcePackVariantsEnabled(),
+                                config.getResourcePackVariantOverrides()
+                        );
                         if (langCount > 0) {
                             hasGenerated = true;
                         }

@@ -44,14 +44,21 @@ class PacketEventsStationRendererTest {
 
     @BeforeAll
     static void initPacketEvents() {
-        if (PacketEvents.getAPI() == null) {
+        if (PacketEvents.getAPI() == null || PacketEvents.getAPI().getServerManager() == null) {
+            ServerManager serverManager = (ServerManager) Proxy.newProxyInstance(
+                    PacketEventsStationRendererTest.class.getClassLoader(),
+                    new Class<?>[]{ServerManager.class},
+                    (proxy, method, args) -> "getVersion".equals(method.getName())
+                            ? com.github.retrooper.packetevents.manager.server.ServerVersion.V_1_21_4
+                            : null
+            );
             PacketEvents.setAPI(new PacketEventsAPI<Object>() {
                 @Override public boolean isLoaded() { return true; }
                 @Override public void init() {}
                 @Override public boolean isInitialized() { return true; }
                 @Override public boolean isTerminated() { return false; }
                 @Override public Object getPlugin() { return null; }
-                @Override public ServerManager getServerManager() { return null; }
+                @Override public ServerManager getServerManager() { return serverManager; }
                 @Override public ProtocolManager getProtocolManager() { return null; }
                 @Override public PlayerManager getPlayerManager() { return null; }
                 @Override public NettyManager getNettyManager() { return null; }
@@ -215,6 +222,57 @@ class PacketEventsStationRendererTest {
         assertEquals(Byte.valueOf((byte) -1), findData(metadata, layout.textOpacity()));
         assertEquals(Integer.valueOf(0), findData(metadata, layout.backgroundColor()));
         assertEquals(Byte.valueOf((byte) 0x01), findData(metadata, layout.textFlags()));
+    }
+
+    @Test
+    void testSpawnInteractionAppliesVerticalOffsetAndBoxMetadata() {
+        List<PacketWrapper<?>> captured = new ArrayList<>();
+        PacketEventsStationRenderer capturingRenderer = new PacketEventsStationRenderer(Logger.getLogger("test")) {
+            @Override
+            public void sendPacket(Player player, PacketWrapper<?> packet) {
+                captured.add(packet);
+            }
+        };
+
+        Player dummyPlayer = (Player) Proxy.newProxyInstance(
+                getClass().getClassLoader(),
+                new Class<?>[]{Player.class},
+                (proxy, method, args) -> "isOnline".equals(method.getName()) ? true : null
+        );
+
+        StationDefinition def = new StationDefinition(
+                Key.of("croppy", "skillet"),
+                "Skillet",
+                "minecraft:barrier",
+                StationInteractionType.PHYSICAL,
+                1, 1, true,
+                List.of(), Map.of()
+        );
+        DefaultStationInstance station = new DefaultStationInstance(def.key(), new BlockPosition("world", 10, 64, 20), def);
+        PacketStationDisplay display = new PacketStationDisplay(station);
+        dev.darkblade.croppy.api.station.visual.StationInteractionBox box =
+                new dev.darkblade.croppy.api.station.visual.StationInteractionBox(1.0625f, 1.0625f);
+
+        capturingRenderer.spawnInteraction(dummyPlayer, display, box, -PacketEventsStationRenderer.BARRIER_CLEARANCE_MARGIN);
+
+        assertEquals(2, captured.size());
+        WrapperPlayServerSpawnEntity spawnPacket = assertInstanceOf(WrapperPlayServerSpawnEntity.class, captured.get(0));
+        assertEquals(10.5, spawnPacket.getPosition().getX(), 1e-6);
+        assertEquals(64.0 - 0.03125, spawnPacket.getPosition().getY(), 1e-6);
+        assertEquals(20.5, spawnPacket.getPosition().getZ(), 1e-6);
+
+        WrapperPlayServerEntityMetadata metaPacket = assertInstanceOf(WrapperPlayServerEntityMetadata.class, captured.get(1));
+        DisplayMetadataLayout layout = DisplayMetadataLayout.V_1_21_4_TO_1_21_11;
+        List<EntityData<?>> metadata = metaPacket.getEntityMetadata();
+        assertEquals(1.0625f, findData(metadata, layout.interactionWidth()), 1e-5f);
+        assertEquals(1.0625f, findData(metadata, layout.interactionHeight()), 1e-5f);
+        assertEquals(Boolean.TRUE, findData(metadata, layout.interactionResponse()));
+
+        // Default 3-arg overload must anchor at pos.y() with yOffset = 0.0
+        captured.clear();
+        capturingRenderer.spawnInteraction(dummyPlayer, display, new dev.darkblade.croppy.api.station.visual.StationInteractionBox(0.8f, 0.5f));
+        WrapperPlayServerSpawnEntity defaultSpawn = assertInstanceOf(WrapperPlayServerSpawnEntity.class, captured.get(0));
+        assertEquals(64.0, defaultSpawn.getPosition().getY(), 1e-6);
     }
 
     @SuppressWarnings("unchecked")

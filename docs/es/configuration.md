@@ -80,6 +80,15 @@ locale:
   #   durante /croppy pack build y renderiza ítems mediante Component.translatable (extrayendo el color
   #   inicial en tags por carácter como <gradient>) para traducción nativa por cliente.
   item-mode: "SERVER_DEFAULT"
+  # Mapeo opcional idioma base -> variante regional primaria (ej. es-VE/es-AR -> es-ES).
+  # Útil cuando coexisten múltiples variantes del mismo idioma.
+  fallbacks:
+    es: "es-ES"
+  # Expansión de variantes regionales al compilar lang/*.json en HYBRID_RESOURCE_PACK.
+  # Expande cada idioma activo a los locales oficiales del cliente de Minecraft (ej. es_ar, es_ve).
+  resource-pack-variants:
+    enabled: true
+    overrides: {}
 ```
 
 * **`default`**: Código BCP-47 utilizado cuando un cliente carece de traducción o para los avisos en la consola del servidor. Por defecto: `en-US`.

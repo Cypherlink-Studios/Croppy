@@ -39,6 +39,7 @@ class StationViewerTrackerTest {
         dev.darkblade.croppy.api.station.visual.DisplayTransform lastUpdateBaseTransform;
         int spawnInteractionCallCount = 0;
         dev.darkblade.croppy.api.station.visual.StationInteractionBox lastSpawnInteractionBox;
+        double lastSpawnInteractionYOffset = Double.NaN;
         int updateInteractionCallCount = 0;
         float lastUpdateInteractionWidth = 0.0f;
         float lastUpdateInteractionHeight = 0.0f;
@@ -64,8 +65,14 @@ class StationViewerTrackerTest {
 
         @Override
         public void spawnInteraction(Player player, PacketStationDisplay display, dev.darkblade.croppy.api.station.visual.StationInteractionBox box) {
+            spawnInteraction(player, display, box, 0.0);
+        }
+
+        @Override
+        public void spawnInteraction(Player player, PacketStationDisplay display, dev.darkblade.croppy.api.station.visual.StationInteractionBox box, double yOffset) {
             spawnInteractionCallCount++;
             lastSpawnInteractionBox = box;
+            lastSpawnInteractionYOffset = yOffset;
         }
 
         @Override
@@ -963,5 +970,148 @@ class StationViewerTrackerTest {
         assertEquals("Parrilla (0/4)", PlainTextComponentSerializer.plainText().serialize(spawnedByPlayer.get(esId)));
         String esMini = net.kyori.adventure.text.minimessage.MiniMessage.miniMessage().serialize(spawnedByPlayer.get(esId));
         assertTrue(esMini.toLowerCase().contains("gradient:#ff6600:#ffcc33"), "Gradient must be preserved per viewer: " + esMini);
+    }
+
+    @Test
+    void testResolveEffectiveInteractionBoxBarrierClearanceRules() {
+        float min = PacketEventsStationRenderer.MIN_BARRIER_INTERACTION_SIZE;
+        assertEquals(1.0625f, min, 1e-6f);
+
+        // hideBaseBlock = true clamps undersized boxes
+        var clamped = StationViewerTracker.resolveEffectiveInteractionBox(
+                new dev.darkblade.croppy.api.station.visual.StationInteractionBox(0.6f, 0.8f), true);
+        assertEquals(min, clamped.width(), 1e-6f);
+        assertEquals(min, clamped.height(), 1e-6f);
+
+        // hideBaseBlock = true preserves oversized dimensions
+        var oversized = StationViewerTracker.resolveEffectiveInteractionBox(
+                new dev.darkblade.croppy.api.station.visual.StationInteractionBox(1.01f, 1.25f), true);
+        assertEquals(min, oversized.width(), 1e-6f);
+        assertEquals(1.25f, oversized.height(), 1e-6f);
+
+        // hideBaseBlock = true falls back to 1.0625 x 1.0625 when omitted
+        var fallback = StationViewerTracker.resolveEffectiveInteractionBox(null, true);
+        assertNotNull(fallback);
+        assertEquals(min, fallback.width(), 1e-6f);
+        assertEquals(min, fallback.height(), 1e-6f);
+
+        // hideBaseBlock = false preserves exact box or null
+        var exact = new dev.darkblade.croppy.api.station.visual.StationInteractionBox(0.6f, 0.3f);
+        assertSame(exact, StationViewerTracker.resolveEffectiveInteractionBox(exact, false));
+        assertNull(StationViewerTracker.resolveEffectiveInteractionBox(null, false));
+    }
+
+    @Test
+    void testHiddenBaseBlockStationClampsHitboxOffsetsYAndClampsStateUpdates() {
+        dev.darkblade.croppy.api.station.visual.StationInteractionBox undersizedBase =
+                new dev.darkblade.croppy.api.station.visual.StationInteractionBox(0.6f, 0.3f);
+        dev.darkblade.croppy.api.station.visual.StationInteractionBox boilingStateHitbox =
+                new dev.darkblade.croppy.api.station.visual.StationInteractionBox(0.9f, 1.2f);
+
+        dev.darkblade.croppy.api.station.StationStateDefinition boilingState =
+                new dev.darkblade.croppy.api.station.StationStateDefinition(
+                        "boiling", 20, "temperature > 100", null, boilingStateHitbox
+                );
+
+        StationDefinition hiddenDef = new StationDefinition(
+                Key.of("croppy", "hidden_pot"),
+                "Hidden Pot",
+                "minecraft:barrier",
+                StationInteractionType.HYBRID,
+                1, 1, null, true,
+                List.of(), Map.of(),
+                new dev.darkblade.croppy.api.station.visual.StationVisualDefinition(
+                        null, null, null, true, undersizedBase
+                ),
+                dev.darkblade.croppy.api.species.RotationMode.CARDINAL_4,
+                List.of(boilingState)
+        );
+
+        DefaultStationInstance station = new DefaultStationInstance(hiddenDef.key(), new BlockPosition("world", 10, 64, 20), hiddenDef);
+        station.setComponent(dev.darkblade.croppy.api.station.component.DisplayComponent.class,
+                new dev.darkblade.croppy.core.station.component.DefaultDisplayComponent());
+        var thermal = new dev.darkblade.croppy.core.station.component.DefaultThermalComponent(20.0, 20.0, false);
+        station.setComponent(dev.darkblade.croppy.api.station.component.ThermalComponent.class, thermal);
+
+        UUID playerId = UUID.randomUUID();
+        Player dummyPlayer = (Player) java.lang.reflect.Proxy.newProxyInstance(
+                getClass().getClassLoader(),
+                new Class<?>[]{Player.class},
+                (proxy, method, args) -> {
+                    if ("getUniqueId".equals(method.getName())) return playerId;
+                    if ("getLocation".equals(method.getName())) return new org.bukkit.Location(null, 10.5, 64.0, 20.5);
+                    return null;
+                }
+        );
+        org.bukkit.World dummyWorld = (org.bukkit.World) java.lang.reflect.Proxy.newProxyInstance(
+                getClass().getClassLoader(),
+                new Class<?>[]{org.bukkit.World.class},
+                (proxy, method, args) -> {
+                    if ("getPlayers".equals(method.getName())) return List.of(dummyPlayer);
+                    if ("getName".equals(method.getName())) return "world";
+                    return null;
+                }
+        );
+
+        // 1. Initial spawn with hideBaseBlock=true clamps to 1.0625 x 1.0625 and offsets Y by -0.03125
+        tracker.syncStation(station, dummyWorld, null);
+        assertEquals(1, testRenderer.spawnInteractionCallCount);
+        assertEquals(1.0625f, testRenderer.lastSpawnInteractionBox.width(), 1e-6f);
+        assertEquals(1.0625f, testRenderer.lastSpawnInteractionBox.height(), 1e-6f);
+        assertEquals(-0.03125, testRenderer.lastSpawnInteractionYOffset, 1e-6);
+
+        // 2. State transition clamps width (0.9 -> 1.0625) while preserving taller height (1.2)
+        thermal.setTemperature(120.0);
+        tracker.syncStation(station, dummyWorld, null);
+        assertEquals(1, testRenderer.updateInteractionCallCount);
+        assertEquals(1.0625f, testRenderer.lastUpdateInteractionWidth, 1e-6f);
+        assertEquals(1.2f, testRenderer.lastUpdateInteractionHeight, 1e-6f);
+    }
+
+    @Test
+    void testHiddenBaseBlockWithoutExplicitInteractionBoxSpawnsDefaultClearanceHitbox() {
+        StationDefinition omittedBoxDef = new StationDefinition(
+                Key.of("croppy", "hidden_no_box"),
+                "Hidden No Box",
+                "minecraft:barrier",
+                StationInteractionType.HYBRID,
+                1, 1, null, true,
+                List.of(), Map.of(),
+                new dev.darkblade.croppy.api.station.visual.StationVisualDefinition(
+                        null, null, null, true, null
+                ),
+                dev.darkblade.croppy.api.species.RotationMode.CARDINAL_4,
+                List.of()
+        );
+
+        DefaultStationInstance station = new DefaultStationInstance(omittedBoxDef.key(), new BlockPosition("world", 10, 64, 20), omittedBoxDef);
+        station.setComponent(dev.darkblade.croppy.api.station.component.DisplayComponent.class,
+                new dev.darkblade.croppy.core.station.component.DefaultDisplayComponent());
+
+        UUID playerId = UUID.randomUUID();
+        Player dummyPlayer = (Player) java.lang.reflect.Proxy.newProxyInstance(
+                getClass().getClassLoader(),
+                new Class<?>[]{Player.class},
+                (proxy, method, args) -> {
+                    if ("getUniqueId".equals(method.getName())) return playerId;
+                    if ("getLocation".equals(method.getName())) return new org.bukkit.Location(null, 10.5, 64.0, 20.5);
+                    return null;
+                }
+        );
+        org.bukkit.World dummyWorld = (org.bukkit.World) java.lang.reflect.Proxy.newProxyInstance(
+                getClass().getClassLoader(),
+                new Class<?>[]{org.bukkit.World.class},
+                (proxy, method, args) -> {
+                    if ("getPlayers".equals(method.getName())) return List.of(dummyPlayer);
+                    if ("getName".equals(method.getName())) return "world";
+                    return null;
+                }
+        );
+
+        tracker.syncStation(station, dummyWorld, null);
+        assertEquals(1, testRenderer.spawnInteractionCallCount);
+        assertEquals(1.0625f, testRenderer.lastSpawnInteractionBox.width(), 1e-6f);
+        assertEquals(1.0625f, testRenderer.lastSpawnInteractionBox.height(), 1e-6f);
+        assertEquals(-0.03125, testRenderer.lastSpawnInteractionYOffset, 1e-6);
     }
 }

@@ -5,6 +5,7 @@ import dev.darkblade.croppy.api.identifier.Key;
 import dev.darkblade.croppy.api.item.VanillaInteractionType;
 import dev.darkblade.croppy.api.sound.SoundPlaybackMode;
 import dev.darkblade.croppy.api.i18n.ItemLocaleMode;
+import dev.darkblade.croppy.api.i18n.LocaleRef;
 import dev.darkblade.croppy.api.logging.CroppyLogger;
 import dev.darkblade.croppy.api.logging.LogChannel;
 import dev.darkblade.croppy.api.logging.LogLevel;
@@ -37,6 +38,9 @@ public class PluginConfig {
     private String storageType = "pdc";
     private String defaultLocale = "en-US";
     private ItemLocaleMode itemLocaleMode = ItemLocaleMode.SERVER_DEFAULT;
+    private Map<String, LocaleRef> localeFallbacks = Collections.emptyMap();
+    private boolean resourcePackVariantsEnabled = true;
+    private Map<String, List<LocaleRef>> resourcePackVariantOverrides = Collections.emptyMap();
     private AddonExtractionPolicy addonExtractionPolicy = AddonExtractionPolicy.defaults();
     private VanillaInteractionPolicy vanillaInteractionPolicy = VanillaInteractionPolicy.defaults();
 
@@ -116,6 +120,10 @@ public class PluginConfig {
         }
         this.defaultLocale = (rawLocale != null && !rawLocale.isBlank()) ? rawLocale.trim() : "en-US";
         this.itemLocaleMode = ItemLocaleMode.parse(config.getString("locale.item-mode", "SERVER_DEFAULT"));
+        this.localeFallbacks = parseLocaleFallbacks(config.getConfigurationSection("locale.fallbacks"), log);
+        this.resourcePackVariantsEnabled = config.getBoolean("locale.resource-pack-variants.enabled", true);
+        this.resourcePackVariantOverrides = parseResourcePackVariantOverrides(
+                config.getConfigurationSection("locale.resource-pack-variants.overrides"), log);
         this.addonExtractionPolicy = parseAddonExtractionPolicy(config.getConfigurationSection("addons.extraction"));
         this.vanillaInteractionPolicy = parseVanillaInteractionPolicy(
                 config.getConfigurationSection("items.vanilla-interactions"), log);
@@ -337,6 +345,57 @@ public class PluginConfig {
         return new AddonExtractionPolicy(globals, overrides);
     }
 
+    private static Map<String, LocaleRef> parseLocaleFallbacks(ConfigurationSection section, CroppyLogger log) {
+        if (section == null) {
+            return Collections.emptyMap();
+        }
+        Map<String, LocaleRef> fallbacks = new HashMap<>();
+        for (String rawLang : section.getKeys(false)) {
+            String rawTarget = section.getString(rawLang);
+            if (rawLang == null || rawLang.isBlank() || rawTarget == null || rawTarget.isBlank()) {
+                continue;
+            }
+            try {
+                fallbacks.put(rawLang.trim().toLowerCase(java.util.Locale.ROOT), LocaleRef.parse(rawTarget));
+            } catch (IllegalArgumentException e) {
+                log.warn(LogChannel.I18N,
+                        "Invalid locale fallback '" + rawLang + " -> " + rawTarget + "' under locale.fallbacks; ignored.");
+            }
+        }
+        return Collections.unmodifiableMap(fallbacks);
+    }
+
+    private static Map<String, List<LocaleRef>> parseResourcePackVariantOverrides(
+            ConfigurationSection section,
+            CroppyLogger log
+    ) {
+        if (section == null) {
+            return Collections.emptyMap();
+        }
+        Map<String, List<LocaleRef>> overrides = new HashMap<>();
+        for (String rawLang : section.getKeys(false)) {
+            if (rawLang == null || rawLang.isBlank()) {
+                continue;
+            }
+            List<String> rawTargets = section.getStringList(rawLang);
+            List<LocaleRef> parsed = new java.util.ArrayList<>();
+            for (String rawTarget : rawTargets) {
+                if (rawTarget == null || rawTarget.isBlank()) {
+                    continue;
+                }
+                try {
+                    parsed.add(LocaleRef.parse(rawTarget));
+                } catch (IllegalArgumentException e) {
+                    log.warn(LogChannel.I18N,
+                            "Invalid resource pack locale variant '" + rawTarget + "' for '" + rawLang
+                                    + "' under locale.resource-pack-variants.overrides; ignored.");
+                }
+            }
+            overrides.put(rawLang.trim().toLowerCase(java.util.Locale.ROOT), List.copyOf(parsed));
+        }
+        return Collections.unmodifiableMap(overrides);
+    }
+
     public boolean isWorldGuardEnabled() {
         return worldGuardEnabled;
     }
@@ -395,6 +454,18 @@ public class PluginConfig {
 
     public SoundPlaybackMode getResourcePackSoundMode() {
         return resourcePackSoundMode;
+    }
+
+    public Map<String, LocaleRef> getLocaleFallbacks() {
+        return localeFallbacks;
+    }
+
+    public boolean isResourcePackVariantsEnabled() {
+        return resourcePackVariantsEnabled;
+    }
+
+    public Map<String, List<LocaleRef>> getResourcePackVariantOverrides() {
+        return resourcePackVariantOverrides;
     }
 
     public LogLevel getLoggingLevel() {

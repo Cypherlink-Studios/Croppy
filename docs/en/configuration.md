@@ -80,6 +80,15 @@ locale:
   #   files on /croppy pack build and renders items via Component.translatable (leading color
   #   applied for per-character tags like <gradient>) for native per-client translation.
   item-mode: "SERVER_DEFAULT"
+  # Optional base-language -> primary regional fallback mapping (e.g., es-VE/es-AR -> es-ES).
+  # Useful when multiple variants of the same language are loaded.
+  fallbacks:
+    es: "es-ES"
+  # Regional variant expansion for HYBRID_RESOURCE_PACK lang/*.json compilation.
+  # Expands each active language to official Minecraft client regional locales (e.g. es_ar, es_ve).
+  resource-pack-variants:
+    enabled: true
+    overrides: {}
 ```
 
 * **`default`**: The BCP-47 locale tag used when a player's client language is not translated or when messages are dispatched to the server console. Default: `en-US`.

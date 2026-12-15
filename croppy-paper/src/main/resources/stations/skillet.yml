@@ -9,8 +9,8 @@ has_display: true
 visual:
   hide_base_block: true
   interaction:
-    width: 1.01
-    height: 0.30
+    width: 1.0625
+    height: 1.0625
   base_model:
     enabled: true
     type: "ITEM"

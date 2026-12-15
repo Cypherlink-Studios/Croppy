@@ -4,9 +4,12 @@ import dev.darkblade.croppy.api.i18n.LocaleRef;
 import dev.darkblade.croppy.api.i18n.MessageKey;
 import dev.darkblade.croppy.api.i18n.TranslationProvider;
 
+import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
@@ -25,12 +28,14 @@ public class DefaultMessageCatalog implements TranslationProvider {
     private final Set<String> reportedMissingKeys;
     private volatile LocaleRef defaultLocale;
     private volatile LocaleRef sourceLocale;
+    private volatile Map<String, LocaleRef> languageFallbacks;
 
     public DefaultMessageCatalog(LocaleRef defaultLocale, LocaleRef sourceLocale) {
         this.defaultLocale = Objects.requireNonNull(defaultLocale, "defaultLocale cannot be null");
         this.sourceLocale = Objects.requireNonNull(sourceLocale, "sourceLocale cannot be null");
         this.namespacesRef = new AtomicReference<>(Collections.emptyMap());
         this.reportedMissingKeys = ConcurrentHashMap.newKeySet();
+        this.languageFallbacks = Collections.emptyMap();
     }
 
     public DefaultMessageCatalog() {
@@ -152,49 +157,92 @@ public class DefaultMessageCatalog implements TranslationProvider {
             return Optional.empty();
         }
 
-        // 1. Requested Locale
-        String template = lookup(catalogs, locale, key);
+        // 1. Requested Locale + same-language fallback chain
+        String template = resolveForLanguage(catalogs, locale, key);
         if (template != null) {
             return Optional.of(template);
         }
 
-        // 2. Base Language of requested locale (e.g. es-AR -> es)
-        if (locale.hasCountry()) {
-            template = lookup(catalogs, locale.baseLanguage(), key);
-            if (template != null) {
-                return Optional.of(template);
-            }
-        }
-
-        // 3. Server Default Locale
+        // 2. Server Default Locale + its same-language fallback chain
         if (!locale.equals(defaultLocale)) {
-            template = lookup(catalogs, defaultLocale, key);
+            template = resolveForLanguage(catalogs, defaultLocale, key);
             if (template != null) {
                 return Optional.of(template);
-            }
-            if (defaultLocale.hasCountry()) {
-                template = lookup(catalogs, defaultLocale.baseLanguage(), key);
-                if (template != null) {
-                    return Optional.of(template);
-                }
             }
         }
 
-        // 4. Source Locale (en-US)
+        // 3. Source Locale (en-US) + its same-language fallback chain
         if (!locale.equals(sourceLocale) && !defaultLocale.equals(sourceLocale)) {
-            template = lookup(catalogs, sourceLocale, key);
+            template = resolveForLanguage(catalogs, sourceLocale, key);
             if (template != null) {
                 return Optional.of(template);
-            }
-            if (sourceLocale.hasCountry()) {
-                template = lookup(catalogs, sourceLocale.baseLanguage(), key);
-                if (template != null) {
-                    return Optional.of(template);
-                }
             }
         }
 
         return Optional.empty();
+    }
+
+    /**
+     * Resolves a translation key strictly within the target locale's own language family
+     * (exact -> base language -> configured fallback -> deterministic same-language sibling),
+     * without falling back to {@code defaultLocale} or {@code sourceLocale}.
+     */
+    public Optional<String> getTemplateWithinLanguage(LocaleRef targetLocale, MessageKey key) {
+        Objects.requireNonNull(key, "key cannot be null");
+        LocaleRef locale = (targetLocale != null) ? targetLocale : defaultLocale;
+        Map<LocaleRef, Map<String, String>> catalogs = namespacesRef.get().get(key.namespace());
+        if (catalogs == null || catalogs.isEmpty()) {
+            return Optional.empty();
+        }
+        return Optional.ofNullable(resolveForLanguage(catalogs, locale, key));
+    }
+
+    private String resolveForLanguage(Map<LocaleRef, Map<String, String>> catalogs, LocaleRef target, MessageKey key) {
+        // 1. Exact locale match
+        String template = lookup(catalogs, target, key);
+        if (template != null) {
+            return template;
+        }
+
+        // 2. Base language of target locale (e.g. es-AR -> es)
+        LocaleRef base = target.baseLanguage();
+        if (target.hasCountry()) {
+            template = lookup(catalogs, base, key);
+            if (template != null) {
+                return template;
+            }
+        }
+
+        // 3. Configured primary fallback for base language (e.g. es -> es-ES)
+        LocaleRef configuredFallback = languageFallbacks.get(target.language());
+        if (configuredFallback != null && !configuredFallback.equals(target) && !configuredFallback.equals(base)) {
+            template = lookup(catalogs, configuredFallback, key);
+            if (template != null) {
+                return template;
+            }
+        }
+
+        // 4. Deterministic same-language sibling in this namespace (e.g. es-VE -> es-ES)
+        List<LocaleRef> siblings = new ArrayList<>();
+        for (LocaleRef candidate : catalogs.keySet()) {
+            if (candidate.language().equals(target.language())
+                    && !candidate.equals(target)
+                    && !candidate.equals(base)
+                    && !candidate.equals(configuredFallback)) {
+                siblings.add(candidate);
+            }
+        }
+        if (!siblings.isEmpty()) {
+            siblings.sort(Comparator.naturalOrder());
+            for (LocaleRef sibling : siblings) {
+                template = lookup(catalogs, sibling, key);
+                if (template != null) {
+                    return template;
+                }
+            }
+        }
+
+        return null;
     }
 
     private String lookup(Map<LocaleRef, Map<String, String>> catalogs, LocaleRef locale, MessageKey key) {
@@ -245,6 +293,24 @@ public class DefaultMessageCatalog implements TranslationProvider {
 
     public void setSourceLocale(LocaleRef sourceLocale) {
         this.sourceLocale = Objects.requireNonNull(sourceLocale, "sourceLocale cannot be null");
+    }
+
+    public Map<String, LocaleRef> getLanguageFallbacks() {
+        return languageFallbacks;
+    }
+
+    public void setLanguageFallbacks(Map<String, LocaleRef> fallbacks) {
+        if (fallbacks == null || fallbacks.isEmpty()) {
+            this.languageFallbacks = Collections.emptyMap();
+            return;
+        }
+        Map<String, LocaleRef> normalized = new HashMap<>();
+        for (Map.Entry<String, LocaleRef> entry : fallbacks.entrySet()) {
+            if (entry.getKey() != null && !entry.getKey().isBlank() && entry.getValue() != null) {
+                normalized.put(entry.getKey().trim().toLowerCase(Locale.ROOT), entry.getValue());
+            }
+        }
+        this.languageFallbacks = Collections.unmodifiableMap(normalized);
     }
 
     /**

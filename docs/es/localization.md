@@ -51,13 +51,18 @@ Croppy sigue una estricta **Arquitectura Hexagonal (Puertos y Adaptadores)** par
 
 ## 2. Resolución Determinista en Cascada (Fallback)
 
-Al resolver un mensaje para una audiencia (como un `Player`), el catálogo evalúa la siguiente cadena de fallback de 5 niveles:
+Al resolver un mensaje para una audiencia (como un `Player`), el catálogo evalúa por clave la siguiente cadena de fallback dentro del namespace objetivo:
 
-1. **Etiqueta Exacta del Cliente**: Coincide con el idioma del cliente Minecraft del jugador (ej. `es-MX`).
-2. **Fallback al Idioma Base**: Si a `es-MX` le falta la clave, recurre al catálogo del idioma base (ej. `es-ES` o `es`).
-3. **Idioma Predeterminado del Servidor**: Configurado mediante `locale.default` en `config.yml` (con respaldo heredado de `messages.default-locale`; por defecto `en-US`).
-4. **Idioma Fuente Canónico Embebido**: Fallback canónico `en-US` integrado dentro del JAR del plugin o del addon propietario.
-5. **Token Seguro de Clave Faltante**: Si la clave falta en todos los catálogos de ese namespace, devuelve `<missing:namespace:value>` sin lanzar excepciones ni detener el tick del servidor. Las claves faltantes se registran con limitación de frecuencia para evitar saturación de logs.
+1. **Etiqueta Exacta del Cliente**: Coincide con el idioma del cliente Minecraft del jugador (ej. `es-VE`).
+2. **Fallback al Idioma Base**: Consulta el catálogo del idioma base sin región (ej. `es`).
+3. **Fallback Primario Configurado**: Consulta `locale.fallbacks.<lang>` en `config.yml` (ej. `es: "es-ES"`).
+4. **Hermano Regional del Mismo Idioma**: Resuelve de forma determinista desde otra variante cargada que comparta el mismo idioma base (ej. `es-VE` → `es-ES`), permitiendo que archivos regionales parciales (como `es-AR.yml`) hereden el resto de claves.
+5. **Idioma Predeterminado del Servidor**: Configurado mediante `locale.default` en `config.yml` (con respaldo heredado de `messages.default-locale`; por defecto `en-US`).
+6. **Idioma Fuente Canónico Embebido**: Fallback canónico `en-US` integrado dentro del JAR del plugin o del addon propietario.
+7. **Token Seguro de Clave Faltante**: Si la clave falta en todos los catálogos de ese namespace, devuelve `<missing:namespace:value>` sin lanzar excepciones ni detener el tick del servidor. Las claves faltantes se registran con limitación de frecuencia para evitar saturación de logs.
+
+> [!TIP]
+> En modo `HYBRID_RESOURCE_PACK`, `ResourcePackLangCompiler` también expande los idiomas activos a los archivos regionales oficiales del cliente de Minecraft en `assets/<ns>/lang/<mc_locale>.json` (como `es_ar.json`, `es_ve.json`, `es_uy.json`, `es_ec.json`, `es_mx.json`, `es_cl.json`), salvo que se desactive o personalice en `locale.resource-pack-variants` dentro de `config.yml`.
 
 ---
 

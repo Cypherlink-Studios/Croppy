@@ -9,8 +9,8 @@ has_display: true
 visual:
   hide_base_block: true
   interaction:
-    width: 1.01
-    height: 1.01
+    width: 1.0625
+    height: 1.0625
   base_model:
     enabled: true
     type: "ITEM"
@@ -47,7 +47,7 @@ states:
       rotation_pitch: 0.0
       scale: [1.0, 1.0, 1.0]
     hitbox:
-      width: 1.01
+      width: 1.0625
       height: 1.1
     effects:
       particle:
