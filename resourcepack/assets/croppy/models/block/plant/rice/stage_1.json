@@ -3,8 +3,8 @@
 	"credit": "Made with Blockbench",
 	"ambientocclusion": false,
 	"texture_size": [
-		32,
-		32
+		128,
+		128
 	],
 	"textures": {
 		"0": "croppy:block/plant/rice/stage_1",
@@ -12,583 +12,136 @@
 	},
 	"elements": [
 		{
-			"name": "submerged_culm_cluster",
+			"name": "plane_z1",
 			"from": [
-				6.5,
 				0,
-				6.5
-			],
-			"to": [
-				9.5,
-				8,
-				9.5
-			],
-			"rotation": {
-				"angle": 0,
-				"axis": "y",
-				"origin": [
-					8,
-					0,
-					8
-				]
-			},
-			"faces": {
-				"north": {
-					"uv": [
-						12,
-						12,
-						14,
-						16
-					],
-					"texture": "#0"
-				},
-				"east": {
-					"uv": [
-						14,
-						12,
-						16,
-						16
-					],
-					"texture": "#0"
-				},
-				"south": {
-					"uv": [
-						12,
-						12,
-						14,
-						16
-					],
-					"texture": "#0"
-				},
-				"west": {
-					"uv": [
-						14,
-						12,
-						16,
-						16
-					],
-					"texture": "#0"
-				},
-				"up": {
-					"uv": [
-						12,
-						10,
-						14,
-						12
-					],
-					"texture": "#0"
-				},
-				"down": {
-					"uv": [
-						14,
-						10,
-						16,
-						12
-					],
-					"texture": "#0"
-				}
-			}
-		},
-		{
-			"name": "aerial_stalks_pos45",
-			"from": [
-				3,
 				0,
-				8
+				3.98
 			],
 			"to": [
-				13,
-				17.5,
-				8
+				16,
+				19,
+				4.02
 			],
-			"rotation": {
-				"angle": 45,
-				"axis": "y",
-				"origin": [
-					8,
-					0,
-					8
-				]
-			},
 			"faces": {
 				"north": {
 					"uv": [
 						0,
 						0,
-						5,
-						9
+						4,
+						4.75
 					],
-					"texture": "#0"
-				},
-				"east": {
-					"uv": [
-						0,
-						0,
-						0.5,
-						0.5
-					],
-					"texture": "#0"
+					"texture": "#missing"
 				},
 				"south": {
 					"uv": [
-						5,
 						0,
 						0,
-						9
+						4,
+						4.75
 					],
-					"texture": "#0"
-				},
-				"west": {
-					"uv": [
-						0,
-						0,
-						0.5,
-						0.5
-					],
-					"texture": "#0"
-				},
-				"up": {
-					"uv": [
-						0,
-						0,
-						0.5,
-						0.5
-					],
-					"texture": "#0"
-				},
-				"down": {
-					"uv": [
-						0,
-						0,
-						0.5,
-						0.5
-					],
-					"texture": "#0"
+					"texture": "#missing"
 				}
 			}
 		},
 		{
-			"name": "aerial_stalks_neg45",
+			"name": "plane_z2",
 			"from": [
-				3,
 				0,
-				8
-			],
-			"to": [
-				13,
-				17.5,
-				8
-			],
-			"rotation": {
-				"angle": -45,
-				"axis": "y",
-				"origin": [
-					8,
-					0,
-					8
-				]
-			},
-			"faces": {
-				"north": {
-					"uv": [
-						5,
-						0,
-						10,
-						9
-					],
-					"texture": "#0"
-				},
-				"east": {
-					"uv": [
-						0,
-						0,
-						0.5,
-						0.5
-					],
-					"texture": "#0"
-				},
-				"south": {
-					"uv": [
-						10,
-						0,
-						5,
-						9
-					],
-					"texture": "#0"
-				},
-				"west": {
-					"uv": [
-						0,
-						0,
-						0.5,
-						0.5
-					],
-					"texture": "#0"
-				},
-				"up": {
-					"uv": [
-						0,
-						0,
-						0.5,
-						0.5
-					],
-					"texture": "#0"
-				},
-				"down": {
-					"uv": [
-						0,
-						0,
-						0.5,
-						0.5
-					],
-					"texture": "#0"
-				}
-			}
-		},
-		{
-			"name": "arching_blade_north",
-			"from": [
-				5,
-				11,
-				7
-			],
-			"to": [
-				11,
-				17.5,
-				7
-			],
-			"rotation": {
-				"angle": -18.5,
-				"axis": "x",
-				"origin": [
-					8,
-					11,
-					7
-				]
-			},
-			"faces": {
-				"north": {
-					"uv": [
-						0,
-						9,
-						3,
-						12.5
-					],
-					"texture": "#0"
-				},
-				"east": {
-					"uv": [
-						0,
-						0,
-						0.5,
-						0.5
-					],
-					"texture": "#0"
-				},
-				"south": {
-					"uv": [
-						3,
-						9,
-						0,
-						12.5
-					],
-					"texture": "#0"
-				},
-				"west": {
-					"uv": [
-						0,
-						0,
-						0.5,
-						0.5
-					],
-					"texture": "#0"
-				},
-				"up": {
-					"uv": [
-						0,
-						0,
-						0.5,
-						0.5
-					],
-					"texture": "#0"
-				},
-				"down": {
-					"uv": [
-						0,
-						0,
-						0.5,
-						0.5
-					],
-					"texture": "#0"
-				}
-			}
-		},
-		{
-			"name": "arching_blade_south",
-			"from": [
-				5,
-				11,
-				9
-			],
-			"to": [
-				11,
-				17.5,
-				9
-			],
-			"rotation": {
-				"angle": 18.5,
-				"axis": "x",
-				"origin": [
-					8,
-					11,
-					9
-				]
-			},
-			"faces": {
-				"north": {
-					"uv": [
-						0,
-						9,
-						3,
-						12.5
-					],
-					"texture": "#0"
-				},
-				"east": {
-					"uv": [
-						0,
-						0,
-						0.5,
-						0.5
-					],
-					"texture": "#0"
-				},
-				"south": {
-					"uv": [
-						3,
-						9,
-						0,
-						12.5
-					],
-					"texture": "#0"
-				},
-				"west": {
-					"uv": [
-						0,
-						0,
-						0.5,
-						0.5
-					],
-					"texture": "#0"
-				},
-				"up": {
-					"uv": [
-						0,
-						0,
-						0.5,
-						0.5
-					],
-					"texture": "#0"
-				},
-				"down": {
-					"uv": [
-						0,
-						0,
-						0.5,
-						0.5
-					],
-					"texture": "#0"
-				}
-			}
-		},
-		{
-			"name": "arching_blade_west",
-			"from": [
-				7,
-				11.5,
-				5
-			],
-			"to": [
-				7,
-				17.5,
-				11
-			],
-			"rotation": {
-				"angle": 22.5,
-				"axis": "z",
-				"origin": [
-					7,
-					11.5,
-					8
-				]
-			},
-			"faces": {
-				"north": {
-					"uv": [
-						0,
-						0,
-						0.5,
-						0.5
-					],
-					"texture": "#0"
-				},
-				"east": {
-					"uv": [
-						3,
-						9,
-						6,
-						12
-					],
-					"texture": "#0"
-				},
-				"south": {
-					"uv": [
-						0,
-						0,
-						0.5,
-						0.5
-					],
-					"texture": "#0"
-				},
-				"west": {
-					"uv": [
-						6,
-						9,
-						3,
-						12
-					],
-					"texture": "#0"
-				},
-				"up": {
-					"uv": [
-						0,
-						0,
-						0.5,
-						0.5
-					],
-					"texture": "#0"
-				},
-				"down": {
-					"uv": [
-						0,
-						0,
-						0.5,
-						0.5
-					],
-					"texture": "#0"
-				}
-			}
-		},
-		{
-			"name": "arching_blade_east",
-			"from": [
-				9,
-				11.5,
-				5
-			],
-			"to": [
-				9,
-				17.5,
-				11
-			],
-			"rotation": {
-				"angle": -22.5,
-				"axis": "z",
-				"origin": [
-					9,
-					11.5,
-					8
-				]
-			},
-			"faces": {
-				"north": {
-					"uv": [
-						0,
-						0,
-						0.5,
-						0.5
-					],
-					"texture": "#0"
-				},
-				"east": {
-					"uv": [
-						3,
-						9,
-						6,
-						12
-					],
-					"texture": "#0"
-				},
-				"south": {
-					"uv": [
-						0,
-						0,
-						0.5,
-						0.5
-					],
-					"texture": "#0"
-				},
-				"west": {
-					"uv": [
-						6,
-						9,
-						3,
-						12
-					],
-					"texture": "#0"
-				},
-				"up": {
-					"uv": [
-						0,
-						0,
-						0.5,
-						0.5
-					],
-					"texture": "#0"
-				},
-				"down": {
-					"uv": [
-						0,
-						0,
-						0.5,
-						0.5
-					],
-					"texture": "#0"
-				}
-			}
-		}
-	],
-	"groups": [
-		{
-			"name": "submerged_base",
-			"origin": [
-				8,
 				0,
-				8
+				11.98
 			],
-			"scope": 0,
-			"color": 0,
-			"children": [
+			"to": [
+				16,
+				19,
+				12.02
+			],
+			"faces": {
+				"north": {
+					"uv": [
+						4,
+						0,
+						8,
+						4.75
+					],
+					"texture": "#missing"
+				},
+				"south": {
+					"uv": [
+						4,
+						0,
+						8,
+						4.75
+					],
+					"texture": "#missing"
+				}
+			}
+		},
+		{
+			"name": "plane_x1",
+			"from": [
+				3.98,
+				0,
 				0
-			]
+			],
+			"to": [
+				4.02,
+				19,
+				16
+			],
+			"faces": {
+				"east": {
+					"uv": [
+						8,
+						0,
+						12,
+						4.75
+					],
+					"texture": "#missing"
+				},
+				"west": {
+					"uv": [
+						8,
+						0,
+						12,
+						4.75
+					],
+					"texture": "#missing"
+				}
+			}
 		},
 		{
-			"name": "emergent_foliage",
-			"origin": [
-				8,
+			"name": "plane_x2",
+			"from": [
+				11.98,
 				0,
-				8
+				0
 			],
-			"scope": 0,
-			"color": 0,
-			"children": [
-				1,
-				2,
-				3,
-				4,
-				5,
-				6
-			]
+			"to": [
+				12.02,
+				19,
+				16
+			],
+			"faces": {
+				"east": {
+					"uv": [
+						12,
+						0,
+						16,
+						4.75
+					],
+					"texture": "#missing"
+				},
+				"west": {
+					"uv": [
+						12,
+						0,
+						16,
+						4.75
+					],
+					"texture": "#missing"
+				}
+			}
 		}
 	],
 	"render_type": "minecraft:cutout",

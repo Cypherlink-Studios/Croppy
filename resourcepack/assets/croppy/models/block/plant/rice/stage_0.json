@@ -8,334 +8,136 @@
 	},
 	"elements": [
 		{
-			"name": "submerged_shoot_neg30",
+			"name": "plane_z1",
 			"from": [
-				5,
 				0,
-				8
+				0,
+				3.98
 			],
 			"to": [
-				11,
-				9.5,
-				8
-			],
-			"rotation": {
-				"angle": -30,
-				"axis": "y",
-				"origin": [
-					8,
-					0,
-					8
-				]
-			},
-			"faces": {
-				"north": {
-					"uv": [
-						0,
-						6,
-						6,
-						16
-					],
-					"texture": "#0"
-				},
-				"east": {
-					"uv": [
-						0,
-						0,
-						1,
-						1
-					],
-					"texture": "#0"
-				},
-				"south": {
-					"uv": [
-						6,
-						6,
-						0,
-						16
-					],
-					"texture": "#0"
-				},
-				"west": {
-					"uv": [
-						0,
-						0,
-						1,
-						1
-					],
-					"texture": "#0"
-				},
-				"up": {
-					"uv": [
-						0,
-						0,
-						1,
-						1
-					],
-					"texture": "#0"
-				},
-				"down": {
-					"uv": [
-						0,
-						0,
-						1,
-						1
-					],
-					"texture": "#0"
-				}
-			}
-		},
-		{
-			"name": "submerged_shoot_center",
-			"from": [
-				5,
-				0,
-				8
-			],
-			"to": [
-				11,
-				9.5,
-				8
-			],
-			"rotation": {
-				"angle": 0,
-				"axis": "y",
-				"origin": [
-					8,
-					0,
-					8
-				]
-			},
-			"faces": {
-				"north": {
-					"uv": [
-						6,
-						6,
-						12,
-						16
-					],
-					"texture": "#0"
-				},
-				"east": {
-					"uv": [
-						0,
-						0,
-						1,
-						1
-					],
-					"texture": "#0"
-				},
-				"south": {
-					"uv": [
-						12,
-						6,
-						6,
-						16
-					],
-					"texture": "#0"
-				},
-				"west": {
-					"uv": [
-						0,
-						0,
-						1,
-						1
-					],
-					"texture": "#0"
-				},
-				"up": {
-					"uv": [
-						0,
-						0,
-						1,
-						1
-					],
-					"texture": "#0"
-				},
-				"down": {
-					"uv": [
-						0,
-						0,
-						1,
-						1
-					],
-					"texture": "#0"
-				}
-			}
-		},
-		{
-			"name": "submerged_shoot_pos30",
-			"from": [
-				5,
-				0,
-				8
-			],
-			"to": [
-				11,
-				9.5,
-				8
-			],
-			"rotation": {
-				"angle": 30,
-				"axis": "y",
-				"origin": [
-					8,
-					0,
-					8
-				]
-			},
-			"faces": {
-				"north": {
-					"uv": [
-						0,
-						6,
-						6,
-						16
-					],
-					"texture": "#0"
-				},
-				"east": {
-					"uv": [
-						0,
-						0,
-						1,
-						1
-					],
-					"texture": "#0"
-				},
-				"south": {
-					"uv": [
-						6,
-						6,
-						0,
-						16
-					],
-					"texture": "#0"
-				},
-				"west": {
-					"uv": [
-						0,
-						0,
-						1,
-						1
-					],
-					"texture": "#0"
-				},
-				"up": {
-					"uv": [
-						0,
-						0,
-						1,
-						1
-					],
-					"texture": "#0"
-				},
-				"down": {
-					"uv": [
-						0,
-						0,
-						1,
-						1
-					],
-					"texture": "#0"
-				}
-			}
-		},
-		{
-			"name": "root_crown_base",
-			"from": [
-				7,
-				0,
-				7
-			],
-			"to": [
+				16,
 				9,
-				1.5,
-				9
+				4.02
 			],
-			"rotation": {
-				"angle": 0,
-				"axis": "y",
-				"origin": [
-					8,
-					0,
-					8
-				]
-			},
 			"faces": {
 				"north": {
 					"uv": [
-						12,
-						14,
-						14,
-						16
+						0,
+						0,
+						4,
+						2.25
 					],
-					"texture": "#0"
-				},
-				"east": {
-					"uv": [
-						14,
-						14,
-						16,
-						16
-					],
-					"texture": "#0"
+					"texture": "#missing"
 				},
 				"south": {
 					"uv": [
-						12,
-						14,
-						14,
-						16
+						0,
+						0,
+						4,
+						2.25
 					],
-					"texture": "#0"
+					"texture": "#missing"
+				}
+			}
+		},
+		{
+			"name": "plane_z2",
+			"from": [
+				0,
+				0,
+				11.98
+			],
+			"to": [
+				16,
+				9,
+				12.02
+			],
+			"faces": {
+				"north": {
+					"uv": [
+						4,
+						0,
+						8,
+						2.25
+					],
+					"texture": "#missing"
+				},
+				"south": {
+					"uv": [
+						4,
+						0,
+						8,
+						2.25
+					],
+					"texture": "#missing"
+				}
+			}
+		},
+		{
+			"name": "plane_x1",
+			"from": [
+				3.98,
+				0,
+				0
+			],
+			"to": [
+				4.02,
+				9,
+				16
+			],
+			"faces": {
+				"east": {
+					"uv": [
+						8,
+						0,
+						12,
+						2.25
+					],
+					"texture": "#missing"
 				},
 				"west": {
 					"uv": [
-						14,
-						14,
-						16,
-						16
-					],
-					"texture": "#0"
-				},
-				"up": {
-					"uv": [
+						8,
+						0,
 						12,
-						12,
-						14,
-						14
+						2.25
 					],
-					"texture": "#0"
-				},
-				"down": {
-					"uv": [
-						14,
-						12,
-						16,
-						14
-					],
-					"texture": "#0"
+					"texture": "#missing"
 				}
 			}
-		}
-	],
-	"groups": [
+		},
 		{
-			"name": "submerged_tillers",
-			"origin": [
-				8,
+			"name": "plane_x2",
+			"from": [
+				11.98,
 				0,
-				8
+				0
 			],
-			"scope": 0,
-			"color": 0,
-			"children": [
-				0,
-				1,
-				2,
-				3
-			]
+			"to": [
+				12.02,
+				9,
+				16
+			],
+			"faces": {
+				"east": {
+					"uv": [
+						12,
+						0,
+						16,
+						2.25
+					],
+					"texture": "#missing"
+				},
+				"west": {
+					"uv": [
+						12,
+						0,
+						16,
+						2.25
+					],
+					"texture": "#missing"
+				}
+			}
 		}
 	],
 	"render_type": "minecraft:cutout",
@@ -386,5 +188,9 @@
 				0.5
 			]
 		}
-	}
+	},
+	"texture_size": [
+		128,
+		128
+	]
 }

@@ -8,470 +8,134 @@
 	},
 	"elements": [
 		{
-			"name": "central_stem",
+			"name": "plane_z1",
 			"from": [
-				7.5,
 				0,
-				7.5
+				0,
+				3.98
 			],
 			"to": [
-				8.5,
-				3.5,
-				8.5
+				16,
+				6,
+				4.02
 			],
-			"rotation": {
-				"angle": 0,
-				"axis": "y",
-				"origin": [
-					8,
-					0,
-					8
-				]
-			},
 			"faces": {
 				"north": {
 					"uv": [
 						0,
 						0,
-						1,
-						4
+						4,
+						1.5
 					],
-					"texture": "#0"
-				},
-				"east": {
-					"uv": [
-						2,
-						0,
-						3,
-						4
-					],
-					"texture": "#0"
+					"texture": "#missing"
 				},
 				"south": {
 					"uv": [
-						1,
 						0,
-						2,
-						4
-					],
-					"texture": "#0"
-				},
-				"west": {
-					"uv": [
-						3,
 						0,
 						4,
-						4
+						1.5
 					],
-					"texture": "#0"
-				},
-				"up": {
-					"uv": [
-						4,
-						0,
-						5,
-						1
-					],
-					"texture": "#0"
-				},
-				"down": {
-					"uv": [
-						5,
-						0,
-						6,
-						1
-					],
-					"texture": "#0"
+					"texture": "#missing"
 				}
 			}
 		},
 		{
-			"name": "cotyledon_leaf_west",
+			"name": "plane_z2",
 			"from": [
-				5,
-				3.5,
-				7
+				0,
+				0,
+				11.98
 			],
 			"to": [
-				8,
-				4.25,
-				9
+				16,
+				6,
+				12.02
 			],
-			"rotation": {
-				"angle": 15,
-				"axis": "z",
-				"origin": [
-					8,
-					3.5,
-					8
-				]
-			},
 			"faces": {
 				"north": {
 					"uv": [
+						4,
 						0,
-						10,
-						3,
-						11
-					],
-					"texture": "#0"
-				},
-				"east": {
-					"uv": [
-						6,
-						10,
 						8,
-						11
+						1.5
 					],
-					"texture": "#0"
+					"texture": "#missing"
 				},
 				"south": {
 					"uv": [
-						3,
-						10,
-						6,
-						11
+						4,
+						0,
+						8,
+						1.5
 					],
-					"texture": "#0"
+					"texture": "#missing"
+				}
+			}
+		},
+		{
+			"name": "plane_x1",
+			"from": [
+				3.98,
+				0,
+				0
+			],
+			"to": [
+				4.02,
+				6,
+				16
+			],
+			"faces": {
+				"east": {
+					"uv": [
+						8,
+						0,
+						12,
+						1.5
+					],
+					"texture": "#missing"
 				},
 				"west": {
 					"uv": [
 						8,
-						10,
-						10,
-						11
+						0,
+						12,
+						1.5
 					],
-					"texture": "#0"
-				},
-				"up": {
+					"texture": "#missing"
+				}
+			}
+		},
+		{
+			"name": "plane_x2",
+			"from": [
+				11.98,
+				0,
+				0
+			],
+			"to": [
+				12.02,
+				6,
+				16
+			],
+			"faces": {
+				"east": {
 					"uv": [
-						10,
-						10,
-						13,
-						12
-					],
-					"texture": "#0"
-				},
-				"down": {
-					"uv": [
-						13,
-						10,
+						12,
+						0,
 						16,
-						12
+						1.5
 					],
-					"texture": "#0"
-				}
-			}
-		},
-		{
-			"name": "cotyledon_leaf_east",
-			"from": [
-				8,
-				3.5,
-				7
-			],
-			"to": [
-				11,
-				4.25,
-				9
-			],
-			"rotation": {
-				"angle": -15,
-				"axis": "z",
-				"origin": [
-					8,
-					3.5,
-					8
-				]
-			},
-			"faces": {
-				"north": {
-					"uv": [
-						0,
-						12,
-						3,
-						13
-					],
-					"texture": "#0"
-				},
-				"east": {
-					"uv": [
-						6,
-						12,
-						8,
-						13
-					],
-					"texture": "#0"
-				},
-				"south": {
-					"uv": [
-						3,
-						12,
-						6,
-						13
-					],
-					"texture": "#0"
+					"texture": "#missing"
 				},
 				"west": {
 					"uv": [
-						8,
 						12,
-						10,
-						13
-					],
-					"texture": "#0"
-				},
-				"up": {
-					"uv": [
-						10,
-						12,
-						13,
-						14
-					],
-					"texture": "#0"
-				},
-				"down": {
-					"uv": [
-						13,
-						12,
+						0,
 						16,
-						14
+						1.5
 					],
-					"texture": "#0"
-				}
-			}
-		},
-		{
-			"name": "cotyledon_leaf_north",
-			"from": [
-				7,
-				3.8,
-				5
-			],
-			"to": [
-				9,
-				4.55,
-				8
-			],
-			"rotation": {
-				"angle": -15,
-				"axis": "x",
-				"origin": [
-					8,
-					3.8,
-					8
-				]
-			},
-			"faces": {
-				"north": {
-					"uv": [
-						0,
-						4,
-						2,
-						5
-					],
-					"texture": "#0"
-				},
-				"east": {
-					"uv": [
-						4,
-						4,
-						7,
-						5
-					],
-					"texture": "#0"
-				},
-				"south": {
-					"uv": [
-						2,
-						4,
-						4,
-						5
-					],
-					"texture": "#0"
-				},
-				"west": {
-					"uv": [
-						7,
-						4,
-						10,
-						5
-					],
-					"texture": "#0"
-				},
-				"up": {
-					"uv": [
-						10,
-						4,
-						12,
-						7
-					],
-					"texture": "#0"
-				},
-				"down": {
-					"uv": [
-						12,
-						4,
-						14,
-						7
-					],
-					"texture": "#0"
-				}
-			}
-		},
-		{
-			"name": "cotyledon_leaf_south",
-			"from": [
-				7,
-				3.8,
-				8
-			],
-			"to": [
-				9,
-				4.55,
-				11
-			],
-			"rotation": {
-				"angle": 15,
-				"axis": "x",
-				"origin": [
-					8,
-					3.8,
-					8
-				]
-			},
-			"faces": {
-				"north": {
-					"uv": [
-						0,
-						7,
-						2,
-						8
-					],
-					"texture": "#0"
-				},
-				"east": {
-					"uv": [
-						4,
-						7,
-						7,
-						8
-					],
-					"texture": "#0"
-				},
-				"south": {
-					"uv": [
-						2,
-						7,
-						4,
-						8
-					],
-					"texture": "#0"
-				},
-				"west": {
-					"uv": [
-						7,
-						7,
-						10,
-						8
-					],
-					"texture": "#0"
-				},
-				"up": {
-					"uv": [
-						10,
-						7,
-						12,
-						10
-					],
-					"texture": "#0"
-				},
-				"down": {
-					"uv": [
-						12,
-						7,
-						14,
-						10
-					],
-					"texture": "#0"
-				}
-			}
-		},
-		{
-			"name": "apical_shoot_tip",
-			"from": [
-				7.25,
-				3.5,
-				7.25
-			],
-			"to": [
-				8.75,
-				5.5,
-				8.75
-			],
-			"rotation": {
-				"angle": 45,
-				"axis": "y",
-				"origin": [
-					8,
-					3.5,
-					8
-				]
-			},
-			"faces": {
-				"north": {
-					"uv": [
-						0,
-						14,
-						2,
-						16
-					],
-					"texture": "#0"
-				},
-				"east": {
-					"uv": [
-						4,
-						14,
-						6,
-						16
-					],
-					"texture": "#0"
-				},
-				"south": {
-					"uv": [
-						2,
-						14,
-						4,
-						16
-					],
-					"texture": "#0"
-				},
-				"west": {
-					"uv": [
-						6,
-						14,
-						8,
-						16
-					],
-					"texture": "#0"
-				},
-				"up": {
-					"uv": [
-						8,
-						14,
-						10,
-						16
-					],
-					"texture": "#0"
-				},
-				"down": {
-					"uv": [
-						10,
-						14,
-						12,
-						16
-					],
-					"texture": "#0"
+					"texture": "#missing"
 				}
 			}
 		}
@@ -524,37 +188,9 @@
 			]
 		}
 	},
-	"groups": [
-		{
-			"name": "stem",
-			"origin": [
-				8,
-				0,
-				8
-			],
-			"scope": 0,
-			"color": 0,
-			"children": [
-				0
-			]
-		},
-		{
-			"name": "cotyledons",
-			"origin": [
-				8,
-				3.5,
-				8
-			],
-			"scope": 0,
-			"color": 0,
-			"children": [
-				1,
-				2,
-				3,
-				4,
-				5
-			]
-		}
-	],
-	"render_type": "minecraft:cutout"
+	"render_type": "minecraft:cutout",
+	"texture_size": [
+		128,
+		128
+	]
 }
