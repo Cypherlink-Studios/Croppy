@@ -24,6 +24,19 @@ dependencies {
         exclude(group = "*")
     }
 
+    testImplementation("com.sk89q.worldguard:worldguard-bukkit:7.0.12") {
+        exclude(group = "*")
+    }
+    testImplementation("com.sk89q.worldguard:worldguard-core:7.0.12") {
+        exclude(group = "*")
+    }
+    testImplementation("com.sk89q.worldedit:worldedit-bukkit:7.3.10") {
+        exclude(group = "*")
+    }
+    testImplementation("com.sk89q.worldedit:worldedit-core:7.3.10") {
+        exclude(group = "*")
+    }
+
     testImplementation(platform("org.junit:junit-bom:5.10.2"))
     testImplementation("org.junit.jupiter:junit-jupiter")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")

@@ -1,0 +1,46 @@
+glyphs:
+  inspector/tool:
+    texture: "croppy:item/inspection_tool"
+    height: 9
+    ascent: 8
+    fallback: "<green>✦</green>"
+  inspector/hydrated:
+    texture: "croppy:item/wooden_can"
+    height: 9
+    ascent: 8
+    fallback: "<aqua>●</aqua>"
+  inspector/dry:
+    texture: "croppy:item/burnt_food"
+    height: 9
+    ascent: 8
+    fallback: "<red>✖</red>"
+  inspector/fertilizer:
+    texture: "croppy:item/growth_fertilizer"
+    height: 9
+    ascent: 8
+    fallback: "<green>♦</green>"
+  inspector/light:
+    texture: "croppy:item/golden_can"
+    height: 9
+    ascent: 8
+    fallback: "<yellow>☀</yellow>"
+  inspector/water:
+    texture: "croppy:item/hydrating_fertilizer"
+    height: 9
+    ascent: 8
+    fallback: "<aqua>≈</aqua>"
+  inspector/growing:
+    texture: "croppy:item/tomato_seeds"
+    height: 9
+    ascent: 8
+    fallback: "<green>▲</green>"
+  inspector/paused:
+    texture: "croppy:item/thermometer"
+    height: 9
+    ascent: 8
+    fallback: "<gold>❚❚</gold>"
+  inspector/mature:
+    texture: "croppy:item/tomato"
+    height: 9
+    ascent: 8
+    fallback: "<aqua>★</aqua>"

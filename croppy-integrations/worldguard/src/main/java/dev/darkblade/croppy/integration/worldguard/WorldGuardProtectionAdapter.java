@@ -63,11 +63,11 @@ public class WorldGuardProtectionAdapter implements ProtectionPort {
         RegionContainer container = WorldGuard.getInstance().getPlatform().getRegionContainer();
         RegionQuery query = container.createQuery();
 
-        // 1. Evaluate custom Croppy flags if configured
+        // 1. Evaluate explicitly configured custom Croppy flags (queryValue returns null when unset)
         if (useCustomFlags) {
             StateFlag customFlag = resolveCustomFlag(action);
             if (customFlag != null) {
-                StateFlag.State state = query.queryState(wgLoc, localPlayer, customFlag);
+                StateFlag.State state = query.queryValue(wgLoc, localPlayer, customFlag);
                 if (state != null) {
                     return state == StateFlag.State.ALLOW;
                 }

@@ -49,11 +49,11 @@ public final class WorldGuardFlags {
 
         try {
             FlagRegistry registry = WorldGuard.getInstance().getFlagRegistry();
-            CROPPY_PLANT = registerStateFlag(registry, "croppy-plant", false, log);
-            CROPPY_HARVEST = registerStateFlag(registry, "croppy-harvest", false, log);
-            CROPPY_WATER = registerStateFlag(registry, "croppy-water", false, log);
-            CROPPY_FERTILIZE = registerStateFlag(registry, "croppy-fertilize", false, log);
-            CROPPY_COOK = registerStateFlag(registry, "croppy-cook", false, log);
+            CROPPY_PLANT = registerStateFlag(registry, "croppy-plant", true, log);
+            CROPPY_HARVEST = registerStateFlag(registry, "croppy-harvest", true, log);
+            CROPPY_WATER = registerStateFlag(registry, "croppy-water", true, log);
+            CROPPY_FERTILIZE = registerStateFlag(registry, "croppy-fertilize", true, log);
+            CROPPY_COOK = registerStateFlag(registry, "croppy-cook", true, log);
             registered = true;
             log.debug(LogChannel.INTEGRATION, "Successfully registered custom WorldGuard flags for Croppy.");
         } catch (Throwable t) {

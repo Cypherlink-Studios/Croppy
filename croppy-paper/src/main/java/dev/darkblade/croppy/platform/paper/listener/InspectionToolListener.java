@@ -114,7 +114,7 @@ public class InspectionToolListener implements Listener {
 
         // 3. Inspect resolved crop or send localized not-found feedback
         if (targetPos != null) {
-            Optional<Component> card = inspectorService.inspect(targetPos, player);
+            Optional<Component> card = inspectorService.inspect(targetPos, player, player.isSneaking());
             if (card.isPresent()) {
                 player.sendMessage(card.get());
                 return;

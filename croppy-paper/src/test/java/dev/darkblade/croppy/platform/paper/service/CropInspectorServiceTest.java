@@ -73,21 +73,21 @@ class CropInspectorServiceTest {
     @Test
     void testProgressBarMath() {
         String zero = CropInspectorService.renderProgressBar(0.0, 10);
-        assertTrue(zero.contains("□□□□□□□□□□"));
+        assertTrue(zero.contains("▫▫▫▫▫▫▫▫▫▫"));
 
         String half = CropInspectorService.renderProgressBar(0.5, 10);
-        assertTrue(half.contains("■■■■■"));
-        assertTrue(half.contains("□□□□□"));
+        assertTrue(half.contains("▪▪▪▪▪"));
+        assertTrue(half.contains("▫▫▫▫▫"));
 
         String full = CropInspectorService.renderProgressBar(1.0, 10);
-        assertTrue(full.contains("■■■■■■■■■■"));
+        assertTrue(full.contains("▪▪▪▪▪▪▪▪▪▪"));
 
         // Clamping bounds
         String clampedNegative = CropInspectorService.renderProgressBar(-0.2, 10);
-        assertTrue(clampedNegative.contains("□□□□□□□□□□"));
+        assertTrue(clampedNegative.contains("▫▫▫▫▫▫▫▫▫▫"));
 
         String clampedOver = CropInspectorService.renderProgressBar(1.5, 10);
-        assertTrue(clampedOver.contains("■■■■■■■■■■"));
+        assertTrue(clampedOver.contains("▪▪▪▪▪▪▪▪▪▪"));
     }
 
     @Test
@@ -110,7 +110,7 @@ class CropInspectorServiceTest {
         String plainText = PlainTextComponentSerializer.plainText().serialize(result.get());
         assertTrue(plainText.contains("Crop Inspection"));
         assertTrue(plainText.contains("Golden Wheat"));
-        assertTrue(plainText.contains("croppy:golden_wheat"));
+        assertFalse(plainText.contains("croppy:golden_wheat"), "Default view should hide raw key in hover tooltip");
         assertTrue(plainText.contains("Stage: 1/3"));
         assertTrue(plainText.contains("50.0%"));
         assertTrue(plainText.contains("Growing"));
@@ -162,12 +162,20 @@ class CropInspectorServiceTest {
         String textWatered = PlainTextComponentSerializer.plainText().serialize(cardWatered);
         assertTrue(textWatered.contains("Watered today"));
         assertTrue(textWatered.contains("Fertilizer: croppy:growth_fertilizer"));
-        assertTrue(textWatered.contains("Unwatered Policy: PAUSE"));
 
         // When currentDay is 7 (dry for 2 days)
         Component cardDry = inspectorService.formatCropCard(crop, testSpecies, env, 7L);
         String textDry = PlainTextComponentSerializer.plainText().serialize(cardDry);
         assertTrue(textDry.contains("Dry (2 day(s) ago)"));
+        assertTrue(textDry.contains("Paused (Needs Watering)"));
+
+        // When never watered (lastWateredDay < 0) on day 19250
+        DefaultCropInstance neverWatered = new DefaultCropInstance(testSpecies.getKey(), pos);
+        Component cardNeverWatered = inspectorService.formatCropCard(neverWatered, testSpecies, env, 19250L);
+        String textNeverWatered = PlainTextComponentSerializer.plainText().serialize(cardNeverWatered);
+        assertTrue(textNeverWatered.contains("Unwatered"));
+        assertFalse(textNeverWatered.contains("19251"), "Must not compute currentDay + 1 for never-watered crops");
+        assertTrue(textNeverWatered.contains("Paused (Needs Watering)"));
     }
 
     @Test
@@ -197,10 +205,11 @@ class CropInspectorServiceTest {
         Component card = localizedInspector.formatCropCard(crop, testSpecies, CropEnvironment.of(15, 8), 5L, null);
         String text = PlainTextComponentSerializer.plainText().serialize(card);
         assertTrue(text.contains("Inspección de Cultivo"));
-        assertTrue(text.contains("Regado hoy 💧"));
+        assertTrue(text.contains("Regado hoy"));
         assertTrue(text.contains("Ninguno"));
         assertFalse(text.contains("<green>"), "Should not leak <green> tag");
         assertFalse(text.contains("<blue>"), "Should not leak <blue> tag");
+        assertFalse(text.contains("<aqua>"), "Should not leak <aqua> tag");
         assertFalse(text.contains("<dark_gray>"), "Should not leak <dark_gray> tag");
         assertFalse(text.contains("<color>"), "Should not leak <color> tag");
     }
@@ -255,9 +264,55 @@ class CropInspectorServiceTest {
         assertFalse(text.contains("<blue>"), "Should not leak <blue> tag in water");
         assertFalse(text.contains("<dark_gray>"), "Should not leak <dark_gray> tag in progress bar");
         assertFalse(text.contains("<color>"), "Should not leak <color> placeholder tag");
-        assertTrue(text.contains("15 (Min: 9)"));
-        assertTrue(text.contains("8/8 (Min: 1)"));
-        assertTrue(text.contains("■■■■■■■■■■"));
+        assertTrue(text.contains("15 (Min 9)"));
+        assertTrue(text.contains("8/8 (Min 1)"));
+        assertTrue(text.contains("▪▪▪▪▪▪▪▪▪▪"));
+    }
+
+    @Test
+    void testFormatCropCardDebugModeAndUnwateredPolicies() {
+        BlockPosition pos = new BlockPosition("world", 10, 64, 10);
+        DefaultCropInstance dryCrop = new DefaultCropInstance(testSpecies.getKey(), pos);
+        CropEnvironment env = CropEnvironment.of(15, 8);
+
+        Component debugCard = inspectorService.formatCropCard(dryCrop, testSpecies, env, 5L, null, true);
+        String debugText = PlainTextComponentSerializer.plainText().serialize(debugCard);
+        assertTrue(debugText.contains("Debug: croppy:golden_wheat"));
+        assertTrue(debugText.contains("pos=world@10,64,10"));
+        assertTrue(debugText.contains("wateredDay=-1"));
+        assertTrue(debugText.contains("policy=PAUSE"));
+
+        Species slowSpecies = new Species() {
+            @Override public Key getKey() { return Key.croppy("slow_crop"); }
+            @Override public String getName() { return "Slow Crop"; }
+            @Override public CropDisplay getDisplay() { return new CropDisplay("vanilla", "minecraft:wheat", "minecraft:wheat_seeds"); }
+            @Override public List<StageDefinition> getStages() { return List.of(new StageDefinition("seed", 100.0, 0), new StageDefinition("mature", 0.0, 1)); }
+            @Override public CropRequirements getRequirements() { return new CropRequirements(9, 1); }
+            @Override public HarvestDefinition getHarvest() { return null; }
+            @Override public dev.darkblade.croppy.api.growth.UnwateredPolicy getUnwateredPolicy() {
+                return dev.darkblade.croppy.api.growth.UnwateredPolicy.slow(0.5);
+            }
+        };
+        String slowText = PlainTextComponentSerializer.plainText().serialize(
+                inspectorService.formatCropCard(dryCrop, slowSpecies, env, 5L, null, false)
+        );
+        assertTrue(slowText.contains("Growing Slowly (Unwatered)"));
+
+        Species witherSpecies = new Species() {
+            @Override public Key getKey() { return Key.croppy("wither_crop"); }
+            @Override public String getName() { return "Wither Crop"; }
+            @Override public CropDisplay getDisplay() { return new CropDisplay("vanilla", "minecraft:wheat", "minecraft:wheat_seeds"); }
+            @Override public List<StageDefinition> getStages() { return List.of(new StageDefinition("seed", 100.0, 0), new StageDefinition("mature", 0.0, 1)); }
+            @Override public CropRequirements getRequirements() { return new CropRequirements(9, 1); }
+            @Override public HarvestDefinition getHarvest() { return null; }
+            @Override public dev.darkblade.croppy.api.growth.UnwateredPolicy getUnwateredPolicy() {
+                return dev.darkblade.croppy.api.growth.UnwateredPolicy.wither(2);
+            }
+        };
+        String witherText = PlainTextComponentSerializer.plainText().serialize(
+                inspectorService.formatCropCard(dryCrop, witherSpecies, env, 5L, null, false)
+        );
+        assertTrue(witherText.contains("At Risk (Unwatered)"));
     }
 
     @Test

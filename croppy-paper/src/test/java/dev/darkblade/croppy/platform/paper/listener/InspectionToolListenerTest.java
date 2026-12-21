@@ -66,6 +66,7 @@ class InspectionToolListenerTest {
     private AtomicReference<Component> sentPlayerMessage;
     private World mockWorld;
     private Player mockPlayer;
+    private boolean playerSneaking;
 
     @BeforeEach
     void setUp() throws Exception {
@@ -113,6 +114,7 @@ class InspectionToolListenerTest {
                     if ("getLocation".equals(method.getName())) return new Location(mockWorld, 10, 65, 10);
                     if ("getEyeLocation".equals(method.getName())) return new Location(mockWorld, 10, 66.6, 10);
                     if ("isOnline".equals(method.getName())) return true;
+                    if ("isSneaking".equals(method.getName())) return playerSneaking;
                     if ("sendMessage".equals(method.getName()) && args != null && args.length > 0 && args[0] instanceof Component comp) {
                         sentPlayerMessage.set(comp);
                         return null;
@@ -290,5 +292,27 @@ class InspectionToolListenerTest {
         assertFalse(event.isCancelled(), "Event must not be cancelled for normal items");
         assertNull(sentPlayerMessage.get(), "No message sent");
         assertNull(sentMessageKey.get(), "No error key sent");
+    }
+
+    @Test
+    @DisplayName("Sneak right click block with inspection tool includes debug output")
+    void testSneakRightClickIncludesDebugOutput() {
+        BlockPosition cropPos = BlockPosition.of("world", 10, 65, 10);
+        CropInstance crop = new DefaultCropInstance(Key.croppy("wheat"), cropPos);
+        cropManager.registerCrop(crop, 1);
+
+        InspectionToolListener listener = new InspectionToolListener(mockPlugin, inspectorService);
+        Block block = createMockBlock(10, 65, 10);
+        ItemStack tool = createInspectionTool();
+
+        playerSneaking = true;
+        PlayerInteractEvent event = new PlayerInteractEvent(mockPlayer, Action.RIGHT_CLICK_BLOCK, tool, block, BlockFace.UP, EquipmentSlot.HAND);
+        listener.onPlayerInteract(event);
+
+        assertTrue(event.isCancelled());
+        assertNotNull(sentPlayerMessage.get());
+        String plain = net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText().serialize(sentPlayerMessage.get());
+        assertTrue(plain.contains("Debug: croppy:wheat"));
+        assertTrue(plain.contains("pos=world@10,65,10"));
     }
 }

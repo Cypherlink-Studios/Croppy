@@ -754,6 +754,7 @@ public class CroppyPlugin extends JavaPlugin {
             }
         }
         saveResourceIfNotExists("glyphs/guides.yml");
+        saveResourceIfNotExists("glyphs/inspector.yml");
         if (!Files.isDirectory(glyphsDir) || core.getGlyphRegistry() == null) {
             return;
         }
